@@ -30,6 +30,10 @@ npm run build      # בנייה לתיקיית dist
 npm run preview    # הצגה של הגרסה הבנויה
 ```
 
+## בדיקות אוטומטיות (CI)
+
+בכל Pull Request ובכל עדכון של `main`, ‏GitHub Actions מריץ את הבדיקות ואת ה-build (`.github/workflows/ci.yml`). V ירוק ב-PR אומר שהכל תקין.
+
 ## העלאה חינמית ל-Cloudflare Pages
 
 ### אפשרות א' – דרך GitHub (מומלץ, מתעדכן לבד)
