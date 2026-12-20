@@ -151,7 +151,7 @@ export default function MyBook({ recipes, onImport }: { recipes: Recipe[]; onImp
         </section>
       )}
 
-      <p className="footer-love">נבנה באהבה, בשביל אמא 💛</p>
+      <p className="footer-love">נבנה באהבה, בשבילך אמא ❤️</p>
     </div>
   );
 }
