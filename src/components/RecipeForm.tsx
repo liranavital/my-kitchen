@@ -27,6 +27,8 @@ export default function RecipeForm({ initial, onSave }: Props) {
   const [ingredients, setIngredients] = useState(initial?.ingredients.join('\n') ?? '');
   const [steps, setSteps] = useState(initial?.steps.join('\n') ?? '');
   const [secret, setSecret] = useState(initial?.secretNotes ?? '');
+  const [from, setFrom] = useState(initial?.from ?? '');
+  const [story, setStory] = useState(initial?.story ?? '');
   const [image, setImage] = useState<string | undefined>(initial?.image);
   const [showPaste, setShowPaste] = useState(false);
   const [error, setError] = useState('');
@@ -67,6 +69,10 @@ export default function RecipeForm({ initial, onSave }: Props) {
       ingredients: toLines(ingredients),
       steps: toLines(steps),
       secretNotes: secret.trim(),
+      from: from.trim() || undefined,
+      story: story.trim() || undefined,
+      cookedCount: initial?.cookedCount,
+      lastCooked: initial?.lastCooked,
       image,
       emoji: initial?.emoji,
       favorite: initial?.favorite ?? false,
@@ -163,6 +169,26 @@ export default function RecipeForm({ initial, onSave }: Props) {
           <span>👣 שלבי הכנה</span>
           <small className="field-hint">שלב בכל שורה. זמנים כמו "20 דקות" יהפכו לטיימר במצב בישול</small>
           <textarea rows={8} value={steps} onChange={(e) => mark(setSteps)(e.target.value)} placeholder={'מחממים תנור ל-180 מעלות\nמערבבים הכל בקערה\nאופים 30 דקות'} />
+        </label>
+
+        <div className="field-row two">
+          <label className="field">
+            <span>📜 של מי המתכון?</span>
+            <input value={from} onChange={(e) => mark(setFrom)(e.target.value)} placeholder="סבתא רחל, דודה מזל…" list="from-suggestions" />
+            <datalist id="from-suggestions">
+              <option value="אמא" />
+              <option value="סבתא" />
+              <option value="סבא" />
+              <option value="דודה" />
+              <option value="שכנה" />
+            </datalist>
+          </label>
+        </div>
+
+        <label className="field story-field">
+          <span>📖 הסיפור של המתכון</span>
+          <small className="field-hint">מאיפה הוא הגיע? מתי מכינים אותו? זיכרון קטן לנכדים</small>
+          <textarea rows={3} value={story} onChange={(e) => mark(setStory)(e.target.value)} placeholder="את המתכון הזה סבתא הביאה מ…" />
         </label>
 
         <label className="field secret-field">

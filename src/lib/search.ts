@@ -31,7 +31,7 @@ export function scoreRecipe(recipe: Recipe, query: string): number {
   const title = normalize(recipe.title);
   const ingredients = normalize(recipe.ingredients.join(' \n '));
   const category = normalize(categoryOf(recipe.category).label);
-  const extra = normalize(`${recipe.steps.join(' ')} ${recipe.secretNotes}`);
+  const extra = normalize(`${recipe.from ?? ''} ${recipe.story ?? ''} ${recipe.steps.join(' ')} ${recipe.secretNotes}`);
 
   let score = 0;
   for (const term of terms) {

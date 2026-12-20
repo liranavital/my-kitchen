@@ -34,6 +34,13 @@ export interface Recipe {
   steps: string[];
   /** הסודות של אמא */
   secretNotes: string;
+  /** של מי המתכון במקור ("סבתא רחל") */
+  from?: string;
+  /** הסיפור מאחורי המתכון – זיכרון, מאיפה הגיע, מתי מכינים */
+  story?: string;
+  /** כמה פעמים בושל (נרשם בסוף מצב בישול) */
+  cookedCount?: number;
+  lastCooked?: number;
   /** תמונה כ-data URL (דחוסה) */
   image?: string;
   emoji?: string;

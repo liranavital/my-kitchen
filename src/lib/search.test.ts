@@ -50,3 +50,9 @@ describe('searchRecipes', () => {
     expect(titles(searchRecipes(recipes, { query: 'קינוחים' }))).toEqual(['עוגת שוקולד בחושה']);
   });
 });
+
+describe('family attribution', () => {
+  it('finds recipes by who they came from', () => {
+    expect(titles(searchRecipes(recipes, { query: 'סבתא' }))).toContain('מרק עוף של סבתא');
+  });
+});

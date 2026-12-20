@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { formatClock } from '../lib/timers';
 
 export interface KitchenTimer {
   id: string;
@@ -7,6 +8,8 @@ export interface KitchenTimer {
   endAt: number; // זמן סיום (ms) כשהטיימר רץ
   pausedRemaining: number | null; // שניות שנותרו כשהטיימר מושהה
   ringing: boolean;
+  /** המתכון שממנו הופעל הטיימר – לחיצה על הטיימר חוזרת אליו */
+  recipeId?: string;
 }
 
 const STORAGE_KEY = 'mk:timers';
@@ -46,7 +49,7 @@ export function remainingSeconds(t: KitchenTimer, now: number): number {
   return Math.max(0, (t.endAt - now) / 1000);
 }
 
-export function useTimers() {
+function useTimersState() {
   const [timers, setTimers] = useState<KitchenTimer[]>(() => {
     try {
       return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '[]');
@@ -93,10 +96,10 @@ export function useTimers() {
     };
   }, [anyRinging]);
 
-  const start = useCallback((label: string, seconds: number) => {
+  const start = useCallback((label: string, seconds: number, recipeId?: string) => {
     unlockAudio();
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setTimers((list) => [...list, { id, label, total: seconds, endAt: Date.now() + seconds * 1000, pausedRemaining: null, ringing: false }]);
+    setTimers((list) => [...list, { id, label, total: seconds, endAt: Date.now() + seconds * 1000, pausedRemaining: null, ringing: false, recipeId }]);
     setNow(Date.now());
   }, []);
 
@@ -126,6 +129,33 @@ export function useTimers() {
   }, []);
 
   const remove = useCallback((id: string) => setTimers((list) => list.filter((t) => t.id !== id)), []);
+  const stopRinging = useCallback(() => setTimers((list) => list.filter((t) => !t.ringing)), []);
 
-  return { timers, now, start, togglePause, addMinute, remove };
+  // הזמן שנותר מופיע גם בכותרת הלשונית
+  useEffect(() => {
+    const base = 'המטבח של אמא';
+    const running = timers.filter((t) => t.pausedRemaining === null && !t.ringing);
+    if (timers.some((t) => t.ringing)) document.title = `⏰ הזמן נגמר! · ${base}`;
+    else if (running.length) {
+      const next = Math.min(...running.map((t) => remainingSeconds(t, now)));
+      document.title = `⏱️ ${formatClock(next)} · ${base}`;
+    } else document.title = base;
+  }, [timers, now]);
+
+  return { timers, now, start, togglePause, addMinute, remove, stopRinging };
+}
+
+export type TimersApi = ReturnType<typeof useTimersState>;
+const TimersContext = createContext<TimersApi | null>(null);
+
+/** הטיימרים חיים ברמת האפליקציה: ממשיכים לרוץ ולהיראות גם כשעוברים מסך */
+export function TimersProvider({ children }: { children: ReactNode }) {
+  const api = useTimersState();
+  return createElement(TimersContext.Provider, { value: api }, children);
+}
+
+export function useTimers(): TimersApi {
+  const ctx = useContext(TimersContext);
+  if (!ctx) throw new Error('useTimers must be used inside TimersProvider');
+  return ctx;
 }

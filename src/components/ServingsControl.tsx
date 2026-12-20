@@ -18,7 +18,7 @@ export default function ServingsControl({
     else if (dir === -1 && value > 0.5) onChange(Math.max(0.5, value / 2));
   };
   return (
-    <div className="servings">
+    <div className="servings no-print">
       <div className="servings-row">
         <button className="round-btn" onClick={() => step(-1)} aria-label="פחות מנות">
           −
