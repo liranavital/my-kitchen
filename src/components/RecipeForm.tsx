@@ -1,17 +1,24 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES, type CategoryId, type Recipe } from '../types';
 import { compressImage, newId } from '../lib/storage';
 import { goBack } from '../hooks/useHashRoute';
 import PageHeader from './PageHeader';
+import { petalRain } from '../lib/celebrate';
+import { PROFILE } from '../data/profile';
 import { OCCASIONS, type OccasionId } from '../lib/hebcal';
 import SmartPaste from './SmartPaste';
 import ScanRecipe from './ScanRecipe';
+import { scanStatus } from '../lib/scanClient';
 import { RecipeImage } from './RecipeCard';
 import { useToast } from './Toast';
 
 interface Props {
   initial?: Recipe;
   onSave: (r: Recipe) => void;
+  /** זה המתכון הראשון שהיא מוסיפה בעצמה – חוגגים */
+  isFirstOwn?: boolean;
+  /** נפתח מכרטיס חג ("להוסיף מתכון לחנוכה") – החג כבר מסומן */
+  initialOccasion?: string;
 }
 
 const toLines = (text: string) =>
@@ -20,7 +27,7 @@ const toLines = (text: string) =>
     .map((l) => l.trim())
     .filter(Boolean);
 
-export default function RecipeForm({ initial, onSave }: Props) {
+export default function RecipeForm({ initial, onSave, isFirstOwn = false, initialOccasion }: Props) {
   const toast = useToast();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [category, setCategory] = useState<CategoryId>(initial?.category ?? 'mains');
@@ -31,11 +38,22 @@ export default function RecipeForm({ initial, onSave }: Props) {
   const [steps, setSteps] = useState(initial?.steps.join('\n') ?? '');
   const [secret, setSecret] = useState(initial?.secretNotes ?? '');
   const [from, setFrom] = useState(initial?.from ?? '');
-  const [occasions, setOccasions] = useState<OccasionId[]>(initial?.occasions ?? []);
+  const [occasions, setOccasions] = useState<OccasionId[]>(
+    initial?.occasions ?? (initialOccasion && initialOccasion in OCCASIONS ? [initialOccasion as OccasionId] : []),
+  );
   const [story, setStory] = useState(initial?.story ?? '');
   const [image, setImage] = useState<string | undefined>(initial?.image);
   const [showPaste, setShowPaste] = useState(false);
   const [showScan, setShowScan] = useState(false);
+  const [scanEnabled, setScanEnabled] = useState(false);
+  const [uncertain, setUncertain] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    scanStatus().then((s) => alive && setScanEnabled(s.enabled));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [error, setError] = useState('');
   const [dirty, setDirty] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -85,7 +103,10 @@ export default function RecipeForm({ initial, onSave }: Props) {
       createdAt: initial?.createdAt ?? now,
       updatedAt: now,
     });
-    toast(initial ? 'המתכון עודכן ✓' : 'המתכון נשמר בספר ❤️');
+    if (!initial && isFirstOwn) {
+      petalRain({ count: 28 });
+      toast(`המתכון הראשון שלך בספר, ${PROFILE.name}! 🌸`);
+    } else toast(initial ? 'המתכון עודכן ✓' : 'המתכון נשמר בספר ❤️');
   };
 
   const cancel = () => {
@@ -99,13 +120,15 @@ export default function RecipeForm({ initial, onSave }: Props) {
     <div className="form-page page">
       <PageHeader title={initial ? 'עריכת מתכון' : 'מתכון חדש'} back="/" onBack={cancel} large={false} />
 
+      {scanEnabled && (
       <button className="smart-paste-cta scan-cta" onClick={() => setShowScan(true)}>
         <span className="sp-icon">📷</span>
         <span>
           <strong>סריקת מתכון בכתב יד</strong>
-          <small>מצלמים את הכרטיס של סבתא – והטופס מתמלא לבד</small>
+          <small>מצלמים דף מתכון בכתב יד – והטופס מתמלא לבד</small>
         </span>
       </button>
+      )}
 
       <button className="smart-paste-cta" onClick={() => setShowPaste(true)}>
         <span className="sp-icon">✨</span>
@@ -188,6 +211,17 @@ export default function RecipeForm({ initial, onSave }: Props) {
           </label>
         </div>
 
+        {uncertain.length > 0 && (
+          <div className="uncertain-banner" role="note">
+            <span>
+              ⚠️ היה קשה לקרוא את המילים: <strong>{uncertain.join(' · ')}</strong> – כדאי לבדוק אותן למטה.
+            </span>
+            <button className="mini-btn dark" onClick={() => setUncertain([])} aria-label="הבנתי">
+              ✓
+            </button>
+          </div>
+        )}
+
         <label className="field">
           <span>🧺 מצרכים</span>
           <small className="field-hint">מצרך בכל שורה. שורה שמסתיימת בנקודתיים היא כותרת (למשל "לבצק:")</small>
@@ -203,7 +237,7 @@ export default function RecipeForm({ initial, onSave }: Props) {
         <div className="field-row two">
           <label className="field">
             <span>📜 של מי המתכון?</span>
-            <input value={from} onChange={(e) => mark(setFrom)(e.target.value)} placeholder="סבתא רחל, דודה מזל…" list="from-suggestions" />
+            <input value={from} onChange={(e) => mark(setFrom)(e.target.value)} placeholder="למשל: מהשכנה, מחברת ישנה…" list="from-suggestions" />
             <datalist id="from-suggestions">
               <option value="אמא" />
               <option value="סבתא" />
@@ -216,8 +250,8 @@ export default function RecipeForm({ initial, onSave }: Props) {
 
         <label className="field story-field">
           <span>📖 הסיפור של המתכון</span>
-          <small className="field-hint">מאיפה הוא הגיע? מתי מכינים אותו? זיכרון קטן לנכדים</small>
-          <textarea rows={3} value={story} onChange={(e) => mark(setStory)(e.target.value)} placeholder="את המתכון הזה סבתא הביאה מ…" />
+          <small className="field-hint">מאיפה הוא הגיע? מתי מכינים אותו?</small>
+          <textarea rows={3} value={story} onChange={(e) => mark(setStory)(e.target.value)} placeholder="את המתכון הזה קיבלתי מ…" />
         </label>
 
         <label className="field secret-field">
@@ -246,10 +280,11 @@ export default function RecipeForm({ initial, onSave }: Props) {
             if (r.prepMinutes) setPrep(String(r.prepMinutes));
             if (r.cookMinutes) setCook(String(r.cookMinutes));
             if (photo) setImage(photo);
+            setUncertain(r.uncertain);
             setDirty(true);
             setError('');
             setShowScan(false);
-            toast(r.uncertain.length ? 'מילאתי את הטופס – כדאי לבדוק את המילים המסומנות ✨' : 'מילאתי את הטופס מכתב היד ✨');
+            toast('מילאתי את הטופס מכתב היד ✨');
           }}
         />
       )}

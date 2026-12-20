@@ -26,16 +26,16 @@ export interface Occasion {
 }
 
 export const OCCASIONS: Record<OccasionId, Occasion> = {
-  shabbat: { id: 'shabbat', label: 'שבת', emoji: '🕯️', greeting: 'שבת שלום', keywords: ['שבת', 'חלה', 'חמין', 'קוגל'] },
-  'rosh-hashana': { id: 'rosh-hashana', label: 'ראש השנה', emoji: '🍎', greeting: 'שנה טובה ומתוקה', keywords: ['ראש השנה', 'דבש', 'תפוח', 'רימון', 'לקח'] },
-  'yom-kippur': { id: 'yom-kippur', label: 'יום כיפור', emoji: '🤍', greeting: 'גמר חתימה טובה', keywords: ['כיפור', 'מפסקת', 'שבירת הצום'] },
-  sukkot: { id: 'sukkot', label: 'סוכות', emoji: '🌿', greeting: 'חג סוכות שמח', keywords: ['סוכות', 'ממולא'] },
-  hanukkah: { id: 'hanukkah', label: 'חנוכה', emoji: '🕎', greeting: 'חנוכה שמח', keywords: ['חנוכה', 'סופגני', 'לביבות', 'לטקס'] },
-  'tu-bishvat': { id: 'tu-bishvat', label: 'ט"ו בשבט', emoji: '🌳', greeting: 'ט"ו בשבט שמח', keywords: ['שבט', 'פירות יבשים', 'תמרים'] },
-  purim: { id: 'purim', label: 'פורים', emoji: '🎭', greeting: 'פורים שמח', keywords: ['פורים', 'אוזני המן', 'משלוח מנות'] },
-  pesach: { id: 'pesach', label: 'פסח', emoji: '🍷', greeting: 'חג פסח שמח', keywords: ['פסח', 'מצה', 'חרוסת', 'כשר לפסח', 'קניידלך'] },
-  'lag-baomer': { id: 'lag-baomer', label: 'ל"ג בעומר', emoji: '🔥', greeting: 'ל"ג בעומר שמח', keywords: ['מנגל', 'על האש', 'שיפוד'] },
-  shavuot: { id: 'shavuot', label: 'שבועות', emoji: '🧀', greeting: 'חג שבועות שמח', keywords: ['שבועות', 'גבינה', 'בלינצ', 'חלבי'] },
+  shabbat: { id: 'shabbat', label: 'שבת', emoji: '🕯️', greeting: 'שבת שלום', keywords: ['שבת', 'חלה', 'חלות', 'חמין', 'קוגל'] },
+  'rosh-hashana': { id: 'rosh-hashana', label: 'ראש השנה', emoji: '🍎', greeting: 'שנה טובה ומתוקה', keywords: ['ראש השנה', 'דבש', 'תפוח', 'תפוחים', 'רימון', 'רימונים', 'לקח', 'עוגת דבש'] },
+  'yom-kippur': { id: 'yom-kippur', label: 'יום כיפור', emoji: '🤍', greeting: 'גמר חתימה טובה', keywords: ['כיפור', 'סעודה מפסקת', 'מפסקת', 'שבירת הצום'] },
+  sukkot: { id: 'sukkot', label: 'סוכות', emoji: '🌿', greeting: 'חג סוכות שמח', keywords: ['סוכות', 'סוכה', 'ממולא', 'ממולאים'] },
+  hanukkah: { id: 'hanukkah', label: 'חנוכה', emoji: '🕎', greeting: 'חנוכה שמח', keywords: ['חנוכה', 'סופגנייה', 'סופגניה', 'סופגניות', 'לביבה', 'לביבות', 'לטקס', 'לאטקס'] },
+  'tu-bishvat': { id: 'tu-bishvat', label: 'ט"ו בשבט', emoji: '🌳', greeting: 'ט"ו בשבט שמח', keywords: ['שבט', 'פירות יבשים', 'תמרים', 'תאנים'] },
+  purim: { id: 'purim', label: 'פורים', emoji: '🎭', greeting: 'פורים שמח', keywords: ['פורים', 'אוזני המן', 'אזני המן', 'משלוח מנות', 'משלוחי מנות'] },
+  pesach: { id: 'pesach', label: 'פסח', emoji: '🍷', greeting: 'חג פסח שמח', keywords: ['פסח', 'מצה', 'מצות', 'חרוסת', 'קניידלך', 'כופתאות'] },
+  'lag-baomer': { id: 'lag-baomer', label: 'ל"ג בעומר', emoji: '🔥', greeting: 'ל"ג בעומר שמח', keywords: ['מנגל', 'על האש', 'שיפוד', 'שיפודים', 'מדורה'] },
+  shavuot: { id: 'shavuot', label: 'שבועות', emoji: '🧀', greeting: 'חג שבועות שמח', keywords: ['שבועות', 'גבינה', 'גבינות', 'בלינצס', 'חלבי', 'חלבית'] },
 };
 
 /** [חודש עברי, יום, אורך בימים] – לפי המנהג בארץ */
@@ -61,9 +61,23 @@ export function hebrewDate(date: Date): { month: string; day: number } {
   return { month: parts.find((p) => p.type === 'month')!.value, day: Number(parts.find((p) => p.type === 'day')!.value) };
 }
 
+/** מספר 1–30 באותיות עבריות, כמו בלוח שנה: י׳, ט״ו, כ״ג */
+export function hebrewNumeral(n: number): string {
+  const ones = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+  const tens = ['', 'י', 'כ', 'ל'];
+  const letters = n === 15 ? 'טו' : n === 16 ? 'טז' : tens[Math.floor(n / 10)] + ones[n % 10];
+  if (!letters) return String(n);
+  return letters.length === 1 ? `${letters}׳` : `${letters.slice(0, -1)}״${letters.slice(-1)}`;
+}
+
+/** "י׳ בטבת" */
 export function hebrewDateLabel(date: Date): string {
   const utcNoon = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12);
-  return new Intl.DateTimeFormat('he-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(utcNoon));
+  const parts = new Intl.DateTimeFormat('he-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'UTC' }).formatToParts(new Date(utcNoon));
+  const day = Number(parts.find((p) => p.type === 'day')?.value);
+  const month = parts.find((p) => p.type === 'month')?.value;
+  if (!day || !month) return parts.map((p) => p.value).join('');
+  return `${hebrewNumeral(day)} ב${month}`;
 }
 
 export interface OccasionMoment {
@@ -115,4 +129,33 @@ export function occasionHeadline(m: OccasionMoment): string {
   }
   const when = daysUntil === 1 ? 'מחר' : daysUntil === 2 ? 'בעוד יומיים' : `בעוד ${daysUntil} ימים`;
   return `${occasion.label} ${when} ${occasion.emoji}`;
+}
+
+/**
+ * ימי צום ואבל (כולל הדחיות כשהם נופלים בשבת) – ביום כזה האפליקציה שקטה: בלי משפטים שמחים.
+ * צום גדליה, יום כיפור, עשרה בטבת, תענית אסתר, יום השואה, יום הזיכרון, י"ז בתמוז, תשעה באב.
+ */
+export function isQuietDay(date: Date): boolean {
+  const { month, day } = hebrewDate(date);
+  const dow = date.getDay();
+  const postponable = (d: number) => (day === d && dow !== 6) || (day === d + 1 && dow === 0);
+  switch (month) {
+    case 'Tishri':
+      return day === 10 || postponable(3);
+    case 'Tevet':
+      return day === 10;
+    case 'Adar':
+    case 'Adar II':
+      return (day === 13 && dow !== 6) || (day === 11 && dow === 4);
+    case 'Nisan':
+      return (day === 27 && dow >= 1 && dow <= 4) || (day === 26 && dow === 4) || (day === 28 && dow === 1);
+    case 'Iyar':
+      return (day === 4 && dow === 2) || (day === 5 && dow === 1) || (dow === 3 && (day === 2 || day === 3));
+    case 'Tamuz':
+      return postponable(17);
+    case 'Av':
+      return postponable(9);
+    default:
+      return false;
+  }
 }

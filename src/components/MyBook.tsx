@@ -3,7 +3,8 @@ import type { Recipe } from '../types';
 import { buildBackup, downloadBackup, parseBackup } from '../lib/storage';
 import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from '../lib/install';
 import PageHeader from './PageHeader';
-import Logo from './Logo';
+import Bloom from './Bloom';
+import { PROFILE } from '../data/profile';
 import { applyTextSize, getTextSize, TEXT_SIZES, type TextSize } from '../lib/prefs';
 import { useToast } from './Toast';
 
@@ -57,25 +58,39 @@ export default function MyBook({ recipes, onImport }: { recipes: Recipe[]; onImp
     <div className="book-page page">
       <PageHeader title="הספר שלי" />
 
-      <section className="dedication-card">
-        <Logo size={84} />
-        <h2>המטבח של אמא ❤️</h2>
-        <p>כל הטעמים, הריחות והמתכונים האהובים במקום אחד</p>
-        <div className="stats">
-          <div>
-            <strong>{recipes.length}</strong>
-            <span>מתכונים</span>
+      <section className="book-cover" aria-label="הספר של פרח">
+        <div className="book-spine" aria-hidden="true" />
+        <div className="book-inner">
+          <Bloom size={76} animate={false} className="book-bloom" />
+          <h2>{PROFILE.appTitle}</h2>
+          <p className="book-owner">הספר של {PROFILE.name}</p>
+          <div className="book-rule" aria-hidden="true">
+            <span />✦<span />
           </div>
-          <div>
-            <strong>{favorites}</strong>
-            <span>מועדפים</span>
-          </div>
-          <div>
-            <strong>{cookedTotal}</strong>
-            <span>ארוחות בושלו</span>
+          <div className="stats">
+            <div>
+              <strong>{recipes.length}</strong>
+              <span>מתכונים</span>
+            </div>
+            <div>
+              <strong>{favorites}</strong>
+              <span>אהובים</span>
+            </div>
+            <div>
+              <strong>{cookedTotal}</strong>
+              <span>ארוחות בושלו</span>
+            </div>
           </div>
         </div>
       </section>
+      <button
+        className="btn btn-ghost btn-block replay-welcome"
+        onClick={() => {
+          window.dispatchEvent(new Event('mk:welcome'));
+        }}
+      >
+        🌸 לצפות שוב בקבלת הפנים
+      </button>
 
       <section className="panel">
         <h2>🔠 גודל הטקסט</h2>

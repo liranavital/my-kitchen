@@ -55,7 +55,7 @@ export interface ScanEnv {
 
 export type ScanResult =
   | { ok: true; recipe: ScannedRecipe }
-  | { ok: false; status: number; error: 'not_configured' | 'bad_code' | 'bad_request' | 'too_large' | 'unreadable' | 'refused' | 'bad_key' | 'busy' | 'failed' };
+  | { ok: false; status: number; error: 'not_configured' | 'bad_code' | 'bad_request' | 'too_large' | 'unreadable' | 'refused' | 'bad_key' | 'no_credit' | 'busy' | 'failed' };
 
 /** בדיקת הקלט לפני שמוציאים כסף על קריאה ל-API */
 export function validateImages(body: unknown): { images: { media_type: MediaType; data: string }[] } | { error: 'bad_request' | 'too_large' } {
@@ -65,7 +65,16 @@ export function validateImages(body: unknown): { images: { media_type: MediaType
   const clean: { media_type: MediaType; data: string }[] = [];
   for (const img of images) {
     const { media_type, data } = (img ?? {}) as ScanImage;
-    if (!MEDIA_TYPES.includes(media_type as MediaType) || typeof data !== 'string' || !/^[A-Za-z0-9+/=]+$/.test(data)) {
+    // בדיקה זולה (תחילה וסוף בלבד) – כדי לא לבזבז זמן מעבד על מגה-בייטים; ה-API ממילא בודק את כל התמונה
+    const looksBase64 = (x: string) => /^[A-Za-z0-9+/=]*$/.test(x);
+    if (
+      !MEDIA_TYPES.includes(media_type as MediaType) ||
+      typeof data !== 'string' ||
+      data.length === 0 ||
+      data.length % 4 !== 0 ||
+      !looksBase64(data.slice(0, 4096)) ||
+      !looksBase64(data.slice(-4096))
+    ) {
       return { error: 'bad_request' };
     }
     total += data.length;
@@ -116,6 +125,10 @@ export async function scanRecipe(body: unknown, familyCode: string | null, env: 
     return { ok: true, recipe };
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return { ok: false, status: 503, error: 'bad_key' };
+    // נגמר הקרדיט או הגעה לתקרת הוצאה – הודעה ברורה במקום "עומס"
+    if (err instanceof Anthropic.APIError && /credit balance|usage limit|spend limit|billing/i.test(err.message)) {
+      return { ok: false, status: 402, error: 'no_credit' };
+    }
     if (err instanceof Anthropic.RateLimitError) return { ok: false, status: 429, error: 'busy' };
     if (err instanceof Anthropic.BadRequestError) return { ok: false, status: 400, error: 'bad_request' };
     if (err instanceof Anthropic.InternalServerError) return { ok: false, status: 503, error: 'busy' };

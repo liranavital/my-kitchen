@@ -15,7 +15,7 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
 
   return (
     <div className="shopping-page page">
-      <PageHeader title="רשימת קניות" eyebrow={left > 0 ? `נשארו ${left} פריטים לקנות` : "מה צריך מהסופר?"} />
+      <PageHeader title="רשימת קניות" eyebrow={left === 1 ? 'נשאר פריט אחד לקנות' : left > 1 ? `נשארו ${left} פריטים לקנות` : 'מה צריך מהסופר?'} />
 
       <form
         className="add-item"
@@ -43,7 +43,16 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
       ) : (
         <>
           <p className="shopping-summary">
-            נשארו <strong>{left}</strong> פריטים{bought > 0 && ` · ${bought} כבר בסל`}
+            {left === 1 ? (
+              <>
+                נשאר <strong>פריט אחד</strong>
+              </>
+            ) : (
+              <>
+                נשארו <strong>{left}</strong> פריטים
+              </>
+            )}
+            {bought > 0 && ` · ${bought === 1 ? 'פריט אחד' : bought} כבר בסל`}
           </p>
           {groups.map((g) => (
             <section key={g.id} className="aisle">

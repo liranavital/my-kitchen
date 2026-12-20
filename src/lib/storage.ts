@@ -91,12 +91,40 @@ export async function deleteRecipe(id: string): Promise<void> {
 }
 
 /** בפתיחה הראשונה – מכניס את מתכוני הדוגמה, ומבקש מהדפדפן שמירה קבועה */
+const SEED_VERSION_KEY = 'my-kitchen:seedVersion';
+const SEED_VERSION = 2;
+
+/**
+ * מי שקיבלה את מתכוני הדוגמה בגרסה קודמת – מקבלת את השדות החדשים (חגים, "של מי", סיפור),
+ * רק אם הם עוד ריקים אצלה. שום דבר שהיא שינתה לא נדרס.
+ */
+export function upgradeSeeds(existing: Recipe[]): Recipe[] {
+  const byId = new Map(SEED_RECIPES.map((r) => [r.id, r]));
+  const changed: Recipe[] = [];
+  for (const r of existing) {
+    const seed = byId.get(r.id);
+    if (!seed) continue;
+    const next = { ...r };
+    let touched = false;
+    if (next.occasions === undefined && seed.occasions) (next.occasions = seed.occasions), (touched = true);
+    if (next.from === undefined && seed.from) (next.from = seed.from), (touched = true);
+    if (next.story === undefined && seed.story) (next.story = seed.story), (touched = true);
+    if (touched) changed.push(next);
+  }
+  return changed;
+}
+
 export async function loadRecipes(): Promise<Recipe[]> {
   if (!localStorage.getItem(SEEDED_KEY)) {
     const now = Date.now();
     await saveRecipes(SEED_RECIPES.map((r, i) => ({ ...r, createdAt: now - i * 1000, updatedAt: now - i * 1000 })));
     localStorage.setItem(SEEDED_KEY, '1');
+    localStorage.setItem(SEED_VERSION_KEY, String(SEED_VERSION));
     navigator.storage?.persist?.().catch(() => undefined);
+  } else if (Number(localStorage.getItem(SEED_VERSION_KEY) || 1) < SEED_VERSION) {
+    const upgraded = upgradeSeeds(await getAllRecipes());
+    if (upgraded.length) await saveRecipes(upgraded);
+    localStorage.setItem(SEED_VERSION_KEY, String(SEED_VERSION));
   }
   return getAllRecipes();
 }

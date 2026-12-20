@@ -6,7 +6,7 @@ export type Route =
   | { name: 'recipe'; id: string }
   | { name: 'cook'; id: string }
   | { name: 'edit'; id: string }
-  | { name: 'new' }
+  | { name: 'new'; occasion?: string }
   | { name: 'book' }
   | { name: 'shopping' }
   | { name: 'fridge' }
@@ -22,7 +22,7 @@ export function parseHash(hash: string): Route {
       if (parts[1]) return { name: 'recipe', id: parts[1] };
       return { name: 'home' };
     case 'new':
-      return { name: 'new' };
+      return parts[1] ? { name: 'new', occasion: parts[1] } : { name: 'new' };
     case 'book':
       return { name: 'book' };
     case 'shopping':
@@ -37,16 +37,22 @@ export function parseHash(hash: string): Route {
 }
 
 const ROUTE_EVENT = 'mk:route';
-type Direction = 'forward' | 'back' | 'tab';
+type Direction = 'forward' | 'back' | 'tab' | 'none';
 let pending: Direction = 'forward';
 
 /** מעבר מונפש בין מסכים (View Transitions – נתמך בספארי 18) */
 function transition(update: () => void, dir: Direction) {
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+  type VT = { ready?: Promise<void>; finished?: Promise<void>; updateCallbackDone?: Promise<void> };
+  const doc = document as Document & { startViewTransition?: (cb: () => void) => VT };
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (!doc.startViewTransition || reduced) return update();
+  if (!doc.startViewTransition || reduced || dir === 'none') return update();
   document.documentElement.dataset.nav = dir;
-  doc.startViewTransition(update);
+  // מעבר שנקטע (סיבוב מסך, ניווט מהיר) הוא לא שגיאה – רק מוותרים על האנימציה
+  const vt = doc.startViewTransition(update);
+  const ignore = () => undefined;
+  vt?.ready?.catch(ignore);
+  vt?.finished?.catch(ignore);
+  vt?.updateCallbackDone?.catch(ignore);
 }
 
 export function useHashRoute(): Route {
@@ -63,7 +69,8 @@ export function useHashRoute(): Route {
       }, dir);
     };
     const onNav = () => apply(pending);
-    const onPop = () => apply('back');
+    // בהחלקה מהקצה בספארי הדפדפן כבר מנפיש את החזרה – אז בלי אנימציה נוספת משלנו
+    const onPop = (e: Event) => apply((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition ? 'none' : 'back');
     window.addEventListener('hashchange', onPop);
     window.addEventListener('popstate', onPop);
     window.addEventListener(ROUTE_EVENT, onNav);

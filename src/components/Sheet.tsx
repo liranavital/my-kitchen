@@ -37,20 +37,19 @@ export default function Sheet({
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    sheetRef.current?.focus();
+    // רק אם שום שדה בפנים לא קיבל כבר פוקוס (למשל autoFocus של תיבת הטקסט)
+    if (!sheetRef.current?.contains(document.activeElement)) sheetRef.current?.focus({ preventScroll: true });
     return () => {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
   }, []);
 
-  // גוררים רק מהידית/מראש הגיליון, או כשהתוכן גלול למעלה
+  // גוררים מאזור הידית (בראש הגיליון). שם touch-action: none, כך שהדפדפן לא "גונב" את המחווה לגלילה
   const onPointerDown = (e: React.PointerEvent) => {
-    const sheet = sheetRef.current;
-    const fromTop = e.clientY - (sheet?.getBoundingClientRect().top ?? 0) < 56;
-    if (!fromTop && (sheet?.scrollTop ?? 0) > 0) return;
-    if (!fromTop && (e.target as HTMLElement).closest('input, textarea, button, label, a, [role=button]')) return;
+    if (!(e.target as HTMLElement).closest('.sheet-drag-zone')) return;
     start.current = e.clientY;
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e: React.PointerEvent) => {
     if (start.current === null) return;
@@ -79,7 +78,9 @@ export default function Sheet({
         aria-label={label}
         tabIndex={-1}
       >
-        <div className="grabber" aria-hidden="true" />
+        <div className="sheet-drag-zone" aria-hidden="true">
+          <div className="grabber" />
+        </div>
         {children}
       </div>
     </div>

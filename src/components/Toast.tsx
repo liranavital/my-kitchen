@@ -9,12 +9,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback<Toast>((msg) => {
     setMessage(msg);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setMessage(null), 2600);
+    timer.current = window.setTimeout(() => setMessage(null), 4200);
   }, []);
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div className={`toast ${message ? 'show' : ''}`} role="status" aria-live="polite">
+      <div
+        className={`toast ${message ? 'show' : ''}`}
+        role="status"
+        aria-live="polite"
+        onClick={() => {
+          window.clearTimeout(timer.current);
+          setMessage(null);
+        }}
+      >
         {message}
       </div>
     </ToastContext.Provider>

@@ -50,3 +50,28 @@ describe('vocabulary quality', () => {
     expect(ingredientKey('אבקת סוכר')).not.toBe(ingredientKey('סוכר'));
   });
 });
+
+describe('review fixes', () => {
+  it('treats only real basics as staples (not bell pepper, cream or vanilla sugar)', async () => {
+    const { isStapleName } = await import('./pantry');
+    for (const s of ['מלח', 'מלח גס', 'פלפל שחור', 'שמן', 'שמן זית', 'סוכר', 'קמח', 'מים', 'מים פושרים']) expect(isStapleName(s), s).toBe(true);
+    for (const s of ['פלפל אדום', 'פלפל', 'שמנת', 'שמנת מתוקה', 'סוכר וניל', 'אבקת סוכר', 'קמח תופח', 'מיץ לימון']) expect(isStapleName(s), s).toBe(false);
+  });
+  it('lists the exact missing ingredient lines (chicken in the soup) and nothing she has', () => {
+    const soup = recipes.find((r) => r.id === 'seed-chicken-soup')!;
+    const [m] = matchPantry([soup], ['גזר', 'בצל'].map(ingredientKey));
+    expect(m.missingLines.some((l) => l.includes('עוף'))).toBe(true);
+    expect(m.missingLines.some((l) => l.includes('גזרים'))).toBe(false);
+    expect(m.missingLines.some((l) => l.includes('בצלים'))).toBe(false);
+    expect(m.missingLines.some((l) => l.includes('מלח'))).toBe(false);
+  });
+  it('keeps construct-state names whole instead of fragments', () => {
+    const labels = pantryVocabulary([
+      ...recipes,
+      { ...recipes[0], id: 'x', ingredients: ['1 כוס ריבת תות', '1 שורש סלרי', '2 חזה עוף', '1 מיכל שמנת חמוצה'] },
+    ]).map((v) => v.label);
+    for (const frag of ['ריבת', 'שורש', 'חזה', 'מיכל']) expect(labels).not.toContain(frag);
+    expect(labels).toContain('ריבת תות');
+    expect(labels).toContain('חזה עוף');
+  });
+});

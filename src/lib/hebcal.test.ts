@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysUntilShabbat, featuredOccasion, hebrewDate, nextHoliday, occasionHeadline } from './hebcal';
+import { daysUntilShabbat, hebrewDateLabel, hebrewNumeral, featuredOccasion, hebrewDate, nextHoliday, isQuietDay, occasionHeadline } from './hebcal';
 
 const d = (s: string) => {
   const [y, m, day] = s.split('-').map(Number);
@@ -49,5 +49,31 @@ describe('shabbat', () => {
   });
   it('prefers a holiday that is close', () => {
     expect(featuredOccasion(d('2027-04-14'))).toMatchObject({ occasion: { id: 'pesach' }, daysUntil: 8 });
+  });
+});
+
+describe('isQuietDay', () => {
+  it('marks fast and memorial days, including postponements', () => {
+    expect(isQuietDay(new Date(2026, 11, 20))).toBe(true); // י' בטבת תשפ"ז
+    expect(isQuietDay(new Date(2026, 11, 21))).toBe(false);
+    expect(isQuietDay(new Date(2026, 8, 21))).toBe(true); // יום כיפור תשפ"ז
+    expect(isQuietDay(new Date(2027, 7, 12))).toBe(true); // ט' באב תשפ"ז
+    expect(isQuietDay(new Date(2027, 2, 22))).toBe(true); // תענית אסתר תשפ"ז (י"ג אדר ב')
+  });
+  it('leaves ordinary days and Shabbat alone', () => {
+    expect(isQuietDay(new Date(2026, 11, 25))).toBe(false);
+    expect(isQuietDay(new Date(2027, 0, 23))).toBe(false); // ט"ו בשבט
+  });
+});
+
+describe('hebrew date in letters', () => {
+  it('writes days the way a Hebrew calendar does', () => {
+    expect(hebrewNumeral(1)).toBe('א׳');
+    expect(hebrewNumeral(10)).toBe('י׳');
+    expect(hebrewNumeral(15)).toBe('ט״ו');
+    expect(hebrewNumeral(16)).toBe('ט״ז');
+    expect(hebrewNumeral(23)).toBe('כ״ג');
+    expect(hebrewNumeral(30)).toBe('ל׳');
+    expect(hebrewDateLabel(new Date(2026, 11, 20))).toBe('י׳ בטבת');
   });
 });

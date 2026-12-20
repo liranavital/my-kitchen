@@ -23,6 +23,7 @@ export const SCAN_ERRORS: Record<string, string> = {
   offline: 'הסריקה צריכה חיבור לאינטרנט 📶',
   not_configured: 'סריקת כתב יד עוד לא הופעלה באתר. צריך להוסיף מפתח Claude בהגדרות של Cloudflare (ההוראות ב-README).',
   bad_key: 'מפתח ה-Claude שהוגדר באתר לא תקין. כדאי לבדוק אותו בהגדרות של Cloudflare.',
+  no_credit: 'נגמר הקרדיט בחשבון Claude שמפעיל את הסריקה. אפשר להטעין אותו ב-Console של Anthropic.',
   bad_code: 'הקוד המשפחתי לא נכון',
   too_large: 'התמונות גדולות מדי. נסו פחות תמונות.',
   bad_request: 'לא הצלחתי לקרוא את הקובץ. נסו לצלם שוב.',
@@ -38,8 +39,8 @@ export class ScanError extends Error {
   }
 }
 
-/** תמונה לסריקה: מספיק גדולה כדי לקרוא כתב יד (1600px), אבל קלה לשליחה */
-export function prepareImage(file: File, maxSize = 1600, quality = 0.85): Promise<{ dataUrl: string; media_type: string; data: string }> {
+/** תמונה לסריקה: מספיק גדולה כדי לקרוא כתב יד (1400px), אבל קלה לשליחה ולשרת */
+export function prepareImage(file: File, maxSize = 1400, quality = 0.8): Promise<{ dataUrl: string; media_type: string; data: string }> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -78,4 +79,19 @@ export async function scanImages(images: { media_type: string; data: string }[])
   const data = (await res.json().catch(() => ({}))) as { recipe?: ScannedRecipe; error?: string };
   if (!res.ok || !data.recipe) throw new ScanError(data.error ?? 'failed');
   return data.recipe;
+}
+
+/** האם הסריקה הופעלה באתר (יש מפתח בשרת)? נשמר לזמן הביקור */
+export async function scanStatus(): Promise<{ enabled: boolean; needsCode: boolean }> {
+  const cached = sessionStorage.getItem('mk:scanStatus');
+  if (cached) return JSON.parse(cached);
+  try {
+    const res = await fetch('/api/scan', { method: 'GET' });
+    const data = res.ok ? ((await res.json()) as { enabled?: boolean; needsCode?: boolean }) : {};
+    const status = { enabled: !!data.enabled, needsCode: !!data.needsCode };
+    sessionStorage.setItem('mk:scanStatus', JSON.stringify(status));
+    return status;
+  } catch {
+    return { enabled: false, needsCode: false };
+  }
 }

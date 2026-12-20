@@ -13,6 +13,7 @@ export default function PageHeader({
   actions,
   large = true,
   onBack,
+  hero,
 }: {
   title: string;
   /** שורה קטנה מעל הכותרת הגדולה (ברכה, תאריך) */
@@ -23,11 +24,13 @@ export default function PageHeader({
   large?: boolean;
   /** במקום חזרה רגילה (למשל: לשאול לפני שיוצאים בלי לשמור) */
   onBack?: () => void;
+  /** במקום הכותרת הגדולה: אזור עליון מלא (נכנס גם מתחת לשורת המצב) */
+  hero?: ReactNode;
 }) {
   const scrolled = useScrolled(large ? 44 : 4);
   return (
     <>
-      <div className={`nav-bar ${scrolled || !large ? 'solid' : ''}`}>
+      <div className={`nav-bar ${hero ? 'overlay' : ''} ${scrolled || !large ? 'solid' : ''}`}>
         <div className="nav-side">
           {back !== undefined && (
             <button className="nav-back" onClick={() => (onBack ? onBack() : goBack(back))} aria-label="חזרה">
@@ -40,8 +43,8 @@ export default function PageHeader({
         </div>
         <div className="nav-side end">{actions}</div>
       </div>
-      <div className="nav-spacer" />
-      {large && (
+      {hero ?? <div className="nav-spacer" />}
+      {large && !hero && (
         <header className="large-title">
           {eyebrow && <div className="eyebrow">{eyebrow}</div>}
           <h1>{title}</h1>

@@ -1,24 +1,22 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNow } from '../hooks/useNow';
 import { CATEGORIES, type CategoryId, type Recipe } from '../types';
 import { recipesForOccasion, searchRecipes } from '../lib/search';
-import { featuredOccasion, hebrewDateLabel, occasionHeadline } from '../lib/hebcal';
+import { featuredOccasion, isQuietDay, occasionHeadline } from '../lib/hebcal';
+import { recipeOfTheDay } from '../lib/recipeOfDay';
+import { categoryOf } from '../types';
+import SkyHero, { skySlot } from './SkyHero';
+import { shabbatOver } from '../lib/sky';
+import { contextLine } from '../data/dailyLines';
 import { pickSurprise } from '../lib/surprise';
 import { formatMinutes } from '../lib/timers';
 import { navigate } from '../hooks/useHashRoute';
-import RecipeCard, { RecipeImage } from './RecipeCard';
+import RecipeCard, { RecipeImage, openRecipe } from './RecipeCard';
 import PageHeader from './PageHeader';
 import Sheet from './Sheet';
 import Icon from './Icon';
 
 type Filter = CategoryId | 'all' | 'favorites';
-
-function greeting(): string {
-  const h = new Date().getHours();
-  if (h >= 5 && h < 12) return 'בוקר טוב, אמא ☀️';
-  if (h >= 12 && h < 17) return 'צהריים טובים, אמא 🌿';
-  if (h >= 17 && h < 22) return 'ערב טוב, אמא 🌙';
-  return 'לילה טוב, אמא ✨';
-}
 
 function useSessionState<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
@@ -29,14 +27,14 @@ function useSessionState<T>(key: string, initial: T) {
   return [value, setValue] as const;
 }
 
-const openRecipe = (r: Recipe) => navigate(`/recipe/${encodeURIComponent(r.id)}`);
+const openFrom = (r: Recipe, el?: Element | null) => openRecipe(r, el);
 
 /** שורת כרטיסים קטנים שגוללים לצד */
 function MiniRow({ recipes }: { recipes: Recipe[] }) {
   return (
     <div className="mini-row">
       {recipes.map((r) => (
-        <button key={r.id} className="mini-card" onClick={() => openRecipe(r)}>
+        <button key={r.id} className="mini-card" onClick={(e) => openFrom(r, e.currentTarget)}>
           <RecipeImage recipe={r} />
           <span>{r.title}</span>
         </button>
@@ -50,9 +48,23 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
   const [filter, setFilter] = useSessionState<Filter>('mk:filter', 'all');
   const [surprise, setSurprise] = useState<Recipe | null>(null);
   const [spinning, setSpinning] = useState(false);
-  const today = useMemo(() => new Date(), []);
+  const now = useNow();
+  // מתעדכן רק כשמתחלף היום או חלק היום (בוקר/צהריים/ערב/לילה) – לא כל דקה
+  const dayKey = `${now.toDateString()}-${skySlot(now)}-${now.getHours() >= 16}-${shabbatOver(now)}`;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const today = useMemo(() => now, [dayKey]);
   const moment = useMemo(() => featuredOccasion(today), [today]);
   const occasionRecipes = useMemo(() => (moment ? recipesForOccasion(recipes, moment.occasion.id) : []), [moment, recipes]);
+  const ofTheDay = useMemo(() => recipeOfTheDay(recipes, today), [recipes, today]);
+  // סיבה אמיתית ולא סתם "מומלץ"
+  const dayReason = useMemo(() => {
+    if (!ofTheDay) return '';
+    if (moment && occasionRecipes.some((r) => r.id === ofTheDay.id)) return `${moment.occasion.emoji} מתאים ל${moment.occasion.label}`;
+    if (ofTheDay.favorite) return '❤️ מהאהובים שלך';
+    if (!ofTheDay.lastCooked) return '✨ עוד לא בישלת אותו מהספר';
+    const days = Math.floor((today.getTime() - ofTheDay.lastCooked) / 86_400_000);
+    return days >= 14 ? '🕰️ לא בישלת אותו כבר זמן מה' : '';
+  }, [ofTheDay, moment, occasionRecipes, today]);
 
   const results = useMemo(
     () =>
@@ -81,20 +93,43 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
   const browsing = !query && filter === 'all';
   const filters: { id: Filter; label: string }[] = [
     { id: 'all', label: 'הכל' },
-    { id: 'favorites', label: '❤️ מועדפים' },
+    { id: 'favorites', label: '❤️ אהובים' },
     ...CATEGORIES.map((c) => ({ id: c.id as Filter, label: `${c.emoji} ${c.label}` })),
   ];
 
+  // טיימרים של ה"ערבוב" – מבטלים כשסוגרים את הגיליון או עוזבים את המסך
+  const spinTimers = useRef<number[]>([]);
+  const stopSpin = () => {
+    spinTimers.current.forEach((t) => window.clearTimeout(t));
+    spinTimers.current = [];
+    setSpinning(false);
+  };
+  useEffect(() => stopSpin, []);
+  useEffect(() => {
+    // כניסת הכרטיסים מונפשת רק בפעם הראשונה בסשן
+    const t = window.setTimeout(() => document.documentElement.classList.add('entered'), 1500);
+    return () => window.clearTimeout(t);
+  }, []);
+
   const spin = () => {
-    // הגרלה קצרה עם "ערבוב" – רגע של כיף לפני התוצאה
+    // הגרלה קצרה עם "ערבוב" – רגע של כיף לפני התוצאה. התוצאה תמיד שונה ממה שהוצג קודם.
+    stopSpin();
     setSpinning(true);
+    const shownBefore = surprise?.id ?? ofTheDay?.id;
     let n = 0;
     let last: Recipe | null = surprise;
     const tick = () => {
-      last = pickSurprise(recipes, Math.random, Date.now(), last?.id);
-      setSurprise(last);
-      if (++n < 7) window.setTimeout(tick, 70 + n * 25);
-      else setSpinning(false);
+      const final = n >= 6;
+      let pick = pickSurprise(recipes, Math.random, Date.now(), last?.id);
+      for (let tries = 0; final && recipes.length > 1 && pick?.id === shownBefore && tries < 20; tries++) {
+        pick = pickSurprise(recipes, Math.random, Date.now(), shownBefore);
+      }
+      last = pick;
+      setSurprise(pick);
+      if (!final) {
+        n++;
+        spinTimers.current.push(window.setTimeout(tick, 70 + n * 25));
+      } else setSpinning(false);
     };
     tick();
   };
@@ -103,14 +138,11 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
     <div className="home page">
       <PageHeader
         title="המטבח של אמא"
-        eyebrow={
-          <>
-            {greeting()} <span className="dot-sep">·</span> {hebrewDateLabel(today)}
-          </>
-        }
+        hero={<SkyHero now={today} line={isQuietDay(today) ? '' : contextLine(today, recipes)} />}
         actions={
-          <button className="nav-btn" onClick={() => navigate('/new')} aria-label="מתכון חדש">
-            <Icon name="plus" size={24} />
+          <button className="nav-btn glass-btn add-btn" onClick={() => navigate('/new')} aria-label="מתכון חדש">
+            <Icon name="plus" size={22} />
+            <span>מתכון</span>
           </button>
         }
       />
@@ -153,26 +185,37 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
               {occasionRecipes.length > 0 ? (
                 <MiniRow recipes={occasionRecipes} />
               ) : (
-                <button className="btn btn-light btn-sm" onClick={() => navigate('/new')}>
+                <button className="btn btn-light btn-sm" onClick={() => navigate(`/new/${moment.occasion.id}`)}>
                   ＋ להוסיף מתכון ל{moment.occasion.label}
                 </button>
               )}
             </section>
           )}
 
-          {recipes.length > 1 && (
-            <button className="surprise-cta" onClick={spin}>
-              <span className="surprise-icon">
-                <Icon name="dice" size={26} />
-              </span>
-              <span>
-                <strong>מה מבשלים היום?</strong>
-                <small>לא בטוחה? תני לי להציע משהו</small>
-              </span>
-              <span className="chev" aria-hidden="true">
-                ‹
-              </span>
-            </button>
+          {ofTheDay && (
+            <section className="day-card" aria-label="המתכון של היום">
+              <button className="day-art" onClick={(e) => openFrom(ofTheDay, e.currentTarget)} aria-label={ofTheDay.title} tabIndex={-1}>
+                <RecipeImage recipe={ofTheDay} className="day-img" />
+              </button>
+              <div className="day-body">
+                <p className="day-kicker">המתכון של היום</p>
+                <h2>{ofTheDay.title}</h2>
+                <p className="day-meta">
+                  {[categoryOf(ofTheDay.category).label, formatMinutes((ofTheDay.prepMinutes || 0) + (ofTheDay.cookMinutes || 0))].filter(Boolean).join(' · ')}
+                </p>
+                {dayReason && <p className="day-reason">{dayReason}</p>}
+                <div className="day-actions">
+                  <button className="btn btn-primary" onClick={(e) => openFrom(ofTheDay, e.currentTarget.closest('.day-card'))}>
+                    לבשל היום
+                  </button>
+                  {recipes.length > 1 && (
+                    <button className="btn btn-ghost day-other" onClick={spin} aria-label="הצעה אחרת – הגרלה">
+                      <Icon name="dice" size={20} /> משהו אחר
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
           )}
 
           {favorites.length > 0 && (
@@ -236,7 +279,7 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
                 </button>
               </>
             ) : filter === 'favorites' ? (
-              <p>עוד אין מועדפים. לוחצים על הלב במתכון שהכי אוהבים.</p>
+              <p>עוד אין אהובים. לוחצים על הלב במתכון שהכי אוהבים.</p>
             ) : (
               <>
                 <p>עוד אין כאן מתכונים. זה הזמן להוסיף את הראשון!</p>
@@ -250,7 +293,13 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
       </section>
 
       {surprise && (
-        <Sheet onClose={() => setSurprise(null)} label="הצעה למה לבשל">
+        <Sheet
+          onClose={() => {
+            stopSpin();
+            setSurprise(null);
+          }}
+          label="הצעה למה לבשל"
+        >
           <div className={`surprise-result ${spinning ? 'spinning' : ''}`}>
             <RecipeImage recipe={surprise} className="surprise-img" />
             <p className="eyebrow">{spinning ? 'מערבבת…' : 'מה דעתך על…'}</p>
@@ -262,7 +311,7 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
             )}
           </div>
           <div className="sheet-actions">
-            <button className="btn btn-primary" disabled={spinning} onClick={() => openRecipe(surprise)}>
+            <button className="btn btn-primary" disabled={spinning} onClick={() => openFrom(surprise)}>
               יאללה, את זה! 👩‍🍳
             </button>
             <button className="btn btn-ghost" disabled={spinning} onClick={spin}>

@@ -63,7 +63,8 @@ describe('validateImages', () => {
     expect(validateImages({ images: [] })).toEqual({ error: 'bad_request' });
     expect(validateImages({ images: Array(MAX_IMAGES + 1).fill(img) })).toEqual({ error: 'bad_request' });
     expect(validateImages({ images: [{ media_type: 'application/pdf', data: 'aGVsbG8=' }] })).toEqual({ error: 'bad_request' });
-    expect(validateImages({ images: [{ media_type: 'image/png', data: 'not base64!' }] })).toEqual({ error: 'bad_request' });
+    expect(validateImages({ images: [{ media_type: 'image/png', data: 'not base64!!' }] })).toEqual({ error: 'bad_request' });
+    expect(validateImages({ images: [{ media_type: 'image/png', data: 'abc' }] })).toEqual({ error: 'bad_request' });
     expect(validateImages({ images: [{ media_type: 'image/png', data: 'A'.repeat(21 * 1024 * 1024) }] })).toEqual({ error: 'too_large' });
   });
 });
@@ -106,5 +107,7 @@ describe('scanRecipe', () => {
     expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ error: 'bad_key' });
     reply = { status: 429, body: { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } } };
     expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ status: 429, error: 'busy' });
+    reply = { status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } } };
+    expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ status: 402, error: 'no_credit' });
   });
 });
