@@ -13,6 +13,9 @@ import ShoppingList from './components/ShoppingList';
 import TimerDock from './components/TimerDock';
 import { TimersProvider } from './hooks/useTimers';
 import { useShoppingList } from './hooks/useShoppingList';
+import TabBar, { TAB_ROUTES } from './components/TabBar';
+import Fridge from './components/Fridge';
+import ImportRecipe from './components/ImportRecipe';
 
 export default function App() {
   const route = useHashRoute();
@@ -60,6 +63,11 @@ export default function App() {
   const servingsFor = (r: Recipe) => servingsById[r.id] ?? r.servings;
   const setServings = (r: Recipe, n: number) => setServingsById((m) => ({ ...m, [r.id]: n }));
 
+  const withTabs = TAB_ROUTES.has(route.name);
+  useEffect(() => {
+    document.documentElement.classList.toggle('has-tabbar', withTabs);
+  }, [withTabs]);
+
   let page: React.ReactNode = null;
   if (recipes) {
     if ('id' in route && !current) {
@@ -75,7 +83,7 @@ export default function App() {
     } else {
       switch (route.name) {
         case 'home':
-          page = <Home recipes={recipes} onToggleFavorite={toggleFavorite} shoppingCount={shopping.items.filter((i) => !i.checked).length} />;
+          page = <Home recipes={recipes} onToggleFavorite={toggleFavorite} />;
           break;
         case 'recipe':
           page = (
@@ -131,6 +139,12 @@ export default function App() {
         case 'shopping':
           page = <ShoppingList list={shopping} />;
           break;
+        case 'fridge':
+          page = <Fridge recipes={recipes} onAddMissing={(lines, title) => shopping.addLines(lines, title)} />;
+          break;
+        case 'import':
+          page = <ImportRecipe data={route.data} recipes={recipes} onImport={upsert} />;
+          break;
       }
     }
   }
@@ -141,6 +155,7 @@ export default function App() {
         {showSplash && <Splash onDone={closeSplash} ready={recipes !== null} />}
         <main className="app">{page}</main>
         <TimerDock route={route} />
+        {withTabs && <TabBar route={route} shoppingCount={shopping.items.filter((i) => !i.checked).length} />}
       </TimersProvider>
     </ToastProvider>
   );

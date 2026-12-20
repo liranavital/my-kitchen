@@ -65,3 +65,11 @@ describe('grouping and sharing', () => {
     expect(text).not.toContain('ביצים');
   });
 });
+
+describe('measure words without a number', () => {
+  it('strips leading measures like "קורט" and "חופן"', async () => {
+    const { splitIngredient: split } = await import('./ingredientName');
+    expect(split('קורט פלפל שחור').name).toBe('פלפל שחור');
+    expect(split('חופן פטרוזיליה קצוצה').name).toBe('פטרוזיליה');
+  });
+});

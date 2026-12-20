@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { groupByAisle, itemLabel, shoppingShareText } from '../lib/shopping';
 import { whatsappUrl } from '../lib/share';
-import { goBack, navigate } from '../hooks/useHashRoute';
+import { navigate } from '../hooks/useHashRoute';
+import PageHeader from './PageHeader';
 import type { ShoppingApi } from '../hooks/useShoppingList';
 import { WhatsAppIcon } from './RecipeView';
 
@@ -13,14 +14,8 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
   const bought = list.items.length - left;
 
   return (
-    <div className="shopping-page">
-      <header className="page-header">
-        <button className="icon-btn" onClick={() => goBack('/')} aria-label="חזרה">
-          →
-        </button>
-        <h1>🛒 רשימת קניות</h1>
-        <span style={{ width: 48 }} />
-      </header>
+    <div className="shopping-page page">
+      <PageHeader title="רשימת קניות" eyebrow={left > 0 ? `נשארו ${left} פריטים לקנות` : "מה צריך מהסופר?"} />
 
       <form
         className="add-item"

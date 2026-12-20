@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { isHeaderLine } from '../lib/scale';
+import Sheet from './Sheet';
 
 /** בוחרים מה צריך לקנות (מורידים את מה שכבר יש בבית) ומוסיפים לרשימה */
 export default function AddToShopping({ lines, servings, onAdd, onClose }: { lines: string[]; servings: number; onAdd: (lines: string[]) => void; onClose: () => void }) {
@@ -13,8 +14,7 @@ export default function AddToShopping({ lines, servings, onAdd, onClose }: { lin
       return n;
     });
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="bottom-sheet tall" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="הוספה לרשימת הקניות">
+    <Sheet onClose={onClose} label="הוספה לרשימת הקניות" tall>
         <h2>🛒 מה צריך לקנות?</h2>
         <p className="hint">הכמויות לפי {servings} מנות. מורידים את הסימון ממה שכבר יש בבית.</p>
         <ul className="ingredients">
@@ -36,7 +36,6 @@ export default function AddToShopping({ lines, servings, onAdd, onClose }: { lin
             ביטול
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }

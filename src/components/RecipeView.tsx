@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Recipe } from '../types';
 import { categoryOf } from '../types';
 import { formatMinutes } from '../lib/timers';
@@ -11,6 +11,11 @@ import { useToast } from './Toast';
 import AddToShopping from './AddToShopping';
 import { scaleIngredients } from '../lib/scale';
 import { cookedSummary } from '../lib/cooked';
+import { canShareLink, shareLink } from '../lib/shareLink';
+import { OCCASIONS } from '../lib/hebcal';
+import { useScrolled } from '../hooks/useScrolled';
+import { FavButton } from './RecipeCard';
+import Icon from './Icon';
 
 interface Props {
   recipe: Recipe;
@@ -30,11 +35,26 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
   const cat = categoryOf(recipe.category);
   const id = encodeURIComponent(recipe.id);
 
+  const scrolled = useScrolled(200);
+  // קישור הייבוא מוכן מראש: בספארי, פתיחת WhatsApp/שיתוף חייבת לקרות מיד בלחיצה
+  const [importLink, setImportLink] = useState('');
+  useEffect(() => {
+    let alive = true;
+    if (canShareLink() && location.protocol.startsWith('http')) shareLink(recipe).then((l) => alive && setImportLink(l), () => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [recipe]);
+  const fullShareText = () => {
+    const text = recipeToShareText(recipe, servings);
+    return importLink ? `${text}\n\n📲 להוספת המתכון לספר המתכונים שלך בלחיצה:\n${importLink}` : text;
+  };
+
   const shareWhatsApp = () => {
-    window.open(whatsappUrl(recipeToShareText(recipe, servings)), '_blank', 'noopener');
+    window.open(whatsappUrl(fullShareText()), '_blank', 'noopener');
   };
   const shareOther = async () => {
-    const text = recipeToShareText(recipe, servings);
+    const text = fullShareText();
     try {
       if (navigator.share) await navigator.share({ title: recipe.title, text });
       else {
@@ -50,18 +70,23 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
     <div className="recipe-page">
       <div className="hero">
         <RecipeImage recipe={recipe} className="hero-img" />
-        <div className="hero-bar no-print">
-          <button className="icon-btn glass" onClick={() => goBack('/')} aria-label="חזרה">
-            →
+      </div>
+      {/* פס עליון: שקוף מעל התמונה, ונהיה "זכוכית" עם שם המתכון כשגוללים */}
+      <div className={`nav-bar overlay no-print ${scrolled ? 'solid' : ''}`}>
+        <div className="nav-side">
+          <button className="nav-back glass-btn" onClick={() => goBack('/')} aria-label="חזרה">
+            <Icon name="back" size={22} />
           </button>
-          <div className="hero-actions">
-            <button className={`icon-btn glass`} onClick={onToggleFavorite} aria-label="מועדף" aria-pressed={recipe.favorite}>
-              {recipe.favorite ? '❤️' : '🤍'}
-            </button>
-            <button className="icon-btn glass" onClick={() => navigate(`/recipe/${id}/edit`)} aria-label="עריכה">
-              ✏️
-            </button>
-          </div>
+        </div>
+        <div className={`nav-title ${scrolled ? 'show' : ''}`}>{recipe.title}</div>
+        <div className="nav-side end">
+          <FavButton on={recipe.favorite} onToggle={onToggleFavorite} className="glass-btn" />
+          <button className="nav-btn glass-btn" onClick={shareOther} aria-label="שיתוף">
+            <Icon name="share" size={21} />
+          </button>
+          <button className="nav-btn glass-btn" onClick={() => navigate(`/recipe/${id}/edit`)} aria-label="עריכה">
+            <Icon name="edit" size={21} />
+          </button>
         </div>
       </div>
 
@@ -70,9 +95,14 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
           {cat.emoji} {cat.label}
         </span>
         <h1 className="recipe-title">{recipe.title}</h1>
-        {(recipe.from || cooked) && (
+        {(recipe.from || cooked || (recipe.occasions?.length ?? 0) > 0) && (
           <div className="recipe-sub">
             {recipe.from && <span className="from">📜 המתכון של {recipe.from}</span>}
+            {recipe.occasions?.map((o) => (
+              <span key={o} className="occasion-tag">
+                {OCCASIONS[o]?.emoji} {OCCASIONS[o]?.label}
+              </span>
+            ))}
             {cooked && <span className="cooked">👩‍🍳 {cooked}</span>}
           </div>
         )}

@@ -18,6 +18,9 @@ let audioCtx: AudioContext | null = null;
 /** חייב להיקרא מתוך לחיצה של המשתמשת כדי שהצליל יעבוד גם באייפון */
 export function unlockAudio() {
   try {
+    // באייפון: בלי זה הצלצול מושתק כשמתג השקט דלוק (נתמך מ-iOS 17)
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = 'playback';
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!audioCtx && Ctx) audioCtx = new Ctx();
     audioCtx?.resume();

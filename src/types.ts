@@ -38,6 +38,8 @@ export interface Recipe {
   from?: string;
   /** הסיפור מאחורי המתכון – זיכרון, מאיפה הגיע, מתי מכינים */
   story?: string;
+  /** חגים ומועדים שהמתכון מתאים להם (שבת, חנוכה...) */
+  occasions?: import('./lib/hebcal').OccasionId[];
   /** כמה פעמים בושל (נרשם בסוף מצב בישול) */
   cookedCount?: number;
   lastCooked?: number;

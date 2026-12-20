@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { CATEGORIES, type CategoryId, type Recipe } from '../types';
 import { compressImage, newId } from '../lib/storage';
 import { goBack } from '../hooks/useHashRoute';
+import PageHeader from './PageHeader';
+import { OCCASIONS, type OccasionId } from '../lib/hebcal';
 import SmartPaste from './SmartPaste';
 import ScanRecipe from './ScanRecipe';
 import { RecipeImage } from './RecipeCard';
@@ -29,6 +31,7 @@ export default function RecipeForm({ initial, onSave }: Props) {
   const [steps, setSteps] = useState(initial?.steps.join('\n') ?? '');
   const [secret, setSecret] = useState(initial?.secretNotes ?? '');
   const [from, setFrom] = useState(initial?.from ?? '');
+  const [occasions, setOccasions] = useState<OccasionId[]>(initial?.occasions ?? []);
   const [story, setStory] = useState(initial?.story ?? '');
   const [image, setImage] = useState<string | undefined>(initial?.image);
   const [showPaste, setShowPaste] = useState(false);
@@ -73,6 +76,7 @@ export default function RecipeForm({ initial, onSave }: Props) {
       secretNotes: secret.trim(),
       from: from.trim() || undefined,
       story: story.trim() || undefined,
+      occasions: occasions.length ? occasions : undefined,
       cookedCount: initial?.cookedCount,
       lastCooked: initial?.lastCooked,
       image,
@@ -92,14 +96,8 @@ export default function RecipeForm({ initial, onSave }: Props) {
   const previewRecipe = { category, image, emoji: initial?.emoji } as Recipe;
 
   return (
-    <div className="form-page">
-      <header className="page-header">
-        <button className="icon-btn" onClick={cancel} aria-label="חזרה">
-          →
-        </button>
-        <h1>{initial ? 'עריכת מתכון' : 'מתכון חדש'}</h1>
-        <span style={{ width: 48 }} />
-      </header>
+    <div className="form-page page">
+      <PageHeader title={initial ? 'עריכת מתכון' : 'מתכון חדש'} back="/" onBack={cancel} large={false} />
 
       <button className="smart-paste-cta scan-cta" onClick={() => setShowScan(true)}>
         <span className="sp-icon">📷</span>
@@ -151,6 +149,27 @@ export default function RecipeForm({ initial, onSave }: Props) {
                 {c.emoji} {c.label}
               </button>
             ))}
+          </div>
+        </div>
+
+        <div className="field">
+          <span>חגים ומועדים</span>
+          <small className="field-hint">המתכון יופיע במסך הבית כשהחג מתקרב</small>
+          <div className="cat-picker">
+            {Object.values(OCCASIONS).map((o) => {
+              const on = occasions.includes(o.id);
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  className={`filter-chip ${on ? 'active' : ''}`}
+                  aria-pressed={on}
+                  onClick={() => mark(setOccasions)(on ? occasions.filter((x) => x !== o.id) : [...occasions, o.id])}
+                >
+                  {o.emoji} {o.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 

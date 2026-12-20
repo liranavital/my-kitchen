@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { CATEGORIES } from '../types';
 import { getFamilyCode, prepareImage, scanImages, ScanError, setFamilyCode, type ScannedRecipe } from '../lib/scanClient';
+import Sheet from './Sheet';
 
 interface Photo {
   dataUrl: string;
@@ -54,8 +55,7 @@ export default function ScanRecipe({ onApply, onClose }: { onApply: (r: ScannedR
   const category = result && CATEGORIES.find((c) => c.id === result.category);
 
   return (
-    <div className="sheet-backdrop" onClick={() => !busy && onClose()}>
-      <div className="bottom-sheet tall" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="סריקת מתכון בכתב יד">
+    <Sheet onClose={onClose} canClose={!busy} label="סריקת מתכון בכתב יד" tall>
         <h2>📷 סריקת מתכון בכתב יד</h2>
         <p className="hint">מצלמים את כרטיס המתכון (אפשר כמה עמודים), ו-Claude קורא את כתב היד וממלא את הטופס. כדאי לצלם ישר מלמעלה, באור טוב.</p>
 
@@ -150,7 +150,6 @@ export default function ScanRecipe({ onApply, onClose }: { onApply: (r: ScannedR
           </button>
         </div>
         <p className="hint small">התמונה נשלחת לקריאה ב-Claude, הבינה המלאכותית של חברת Anthropic, דרך השרת של האתר. צריך חיבור לאינטרנט.</p>
-      </div>
-    </div>
+    </Sheet>
   );
 }

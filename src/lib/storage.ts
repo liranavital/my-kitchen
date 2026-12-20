@@ -3,6 +3,7 @@
  */
 import type { Recipe } from '../types';
 import { SEED_RECIPES } from '../data/seed';
+import { OCCASIONS } from './hebcal';
 
 const DB_NAME = 'my-kitchen';
 const STORE = 'recipes';
@@ -150,6 +151,7 @@ export function parseBackup(json: string): Recipe[] {
       secretNotes: r.secretNotes ?? '',
       from: typeof r.from === 'string' ? r.from : undefined,
       story: typeof r.story === 'string' ? r.story : undefined,
+      occasions: Array.isArray(r.occasions) ? r.occasions.filter((o) => o in OCCASIONS) : undefined,
       cookedCount: Number(r.cookedCount) || undefined,
       lastCooked: Number(r.lastCooked) || undefined,
       image: r.image,

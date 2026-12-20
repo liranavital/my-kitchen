@@ -1,4 +1,5 @@
 import { categoryOf, type CategoryId, type Recipe } from '../types';
+import { OCCASIONS, type OccasionId } from './hebcal';
 
 const FINAL_LETTERS: Record<string, string> = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' };
 
@@ -31,7 +32,8 @@ export function scoreRecipe(recipe: Recipe, query: string): number {
   const title = normalize(recipe.title);
   const ingredients = normalize(recipe.ingredients.join(' \n '));
   const category = normalize(categoryOf(recipe.category).label);
-  const extra = normalize(`${recipe.from ?? ''} ${recipe.story ?? ''} ${recipe.steps.join(' ')} ${recipe.secretNotes}`);
+  const occasionLabels = (recipe.occasions ?? []).map((o) => OCCASIONS[o]?.label ?? '').join(' ');
+  const extra = normalize(`${occasionLabels} ${recipe.from ?? ''} ${recipe.story ?? ''} ${recipe.steps.join(' ')} ${recipe.secretNotes}`);
 
   let score = 0;
   for (const term of terms) {
@@ -47,6 +49,17 @@ export function scoreRecipe(recipe: Recipe, query: string): number {
     score += best;
   }
   return score;
+}
+
+/** מתכונים שמתאימים לחג: מסומנים בחג, או שהשם/הסיפור מזכיר אותו */
+export function recipesForOccasion(recipes: Recipe[], id: OccasionId): Recipe[] {
+  const occ = OCCASIONS[id];
+  const words = [occ.label, ...occ.keywords].map(normalize);
+  return recipes.filter((r) => {
+    if (r.occasions?.includes(id)) return true;
+    const text = normalize(`${r.title} ${r.story ?? ''}`);
+    return words.some((w) => text.includes(w));
+  });
 }
 
 /** סינון ומיון מתכונים לפי חיפוש, קטגוריה ומועדפים */
