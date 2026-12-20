@@ -92,4 +92,31 @@ svg{width:112px;height:112px;overflow:visible}
 }
 console.log('\nתגיות ל-index.html:\n' + links.join('\n'));
 
+// תמונת תצוגה מקדימה לקישור (WhatsApp, iMessage וכו') – og:image בגודל 1200×630
+{
+  const rubik = readFileSync(join(root, 'node_modules/@fontsource/rubik/files/rubik-hebrew-500-normal.woff2')).toString('base64');
+  const art = (k) => readFileSync(join(root, `src/assets/art/${k}.svg`), 'utf8');
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
+  await page.setContent(`<!doctype html><html dir="rtl"><head><style>
+@font-face{font-family:F;src:url(data:font/woff2;base64,${font700}) format('woff2');font-weight:900}
+@font-face{font-family:R;src:url(data:font/woff2;base64,${rubik}) format('woff2');font-weight:500}
+*{margin:0}html{background:#fbf6ee;overflow:hidden}body{width:1200px;height:630px;overflow:hidden;background:radial-gradient(circle at 50% 30%,#ffffff 0,#fbf6ee 50%,#f1e4d1 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative}
+.b svg{width:150px;height:150px;overflow:visible}
+.t{font-family:F;font-weight:900;font-size:92px;line-height:1.1;color:#9e4a2f;margin-top:14px}
+.s{font-family:R;font-weight:500;font-size:34px;color:#55622c;margin-top:14px}
+.p{position:absolute;bottom:-28px;width:210px;height:210px}
+.p svg{width:100%;height:100%}
+</style></head><body>
+<div class="p" style="right:-6px;transform:rotate(-6deg)">${art('shakshuka')}</div>
+<div class="p" style="left:-6px;transform:rotate(6deg)">${art('challah')}</div>
+<div class="b"><svg viewBox="-100 -100 200 200">${BLOOM(true)}</svg></div>
+<div class="t">המטבח של אמא</div>
+<div class="s">כל הטעמים, הריחות והמתכונים האהובים במקום אחד</div>
+</body></html>`);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: join(pub, 'og-image.jpg'), type: 'jpeg', quality: 86 });
+  await page.close();
+  console.log('✓ og-image.jpg');
+}
+
 await browser.close();
