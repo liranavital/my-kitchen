@@ -3,6 +3,7 @@ import { CATEGORIES, type CategoryId, type Recipe } from '../types';
 import { compressImage, newId } from '../lib/storage';
 import { goBack } from '../hooks/useHashRoute';
 import SmartPaste from './SmartPaste';
+import ScanRecipe from './ScanRecipe';
 import { RecipeImage } from './RecipeCard';
 import { useToast } from './Toast';
 
@@ -31,6 +32,7 @@ export default function RecipeForm({ initial, onSave }: Props) {
   const [story, setStory] = useState(initial?.story ?? '');
   const [image, setImage] = useState<string | undefined>(initial?.image);
   const [showPaste, setShowPaste] = useState(false);
+  const [showScan, setShowScan] = useState(false);
   const [error, setError] = useState('');
   const [dirty, setDirty] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -98,6 +100,14 @@ export default function RecipeForm({ initial, onSave }: Props) {
         <h1>{initial ? 'עריכת מתכון' : 'מתכון חדש'}</h1>
         <span style={{ width: 48 }} />
       </header>
+
+      <button className="smart-paste-cta scan-cta" onClick={() => setShowScan(true)}>
+        <span className="sp-icon">📷</span>
+        <span>
+          <strong>סריקת מתכון בכתב יד</strong>
+          <small>מצלמים את הכרטיס של סבתא – והטופס מתמלא לבד</small>
+        </span>
+      </button>
 
       <button className="smart-paste-cta" onClick={() => setShowPaste(true)}>
         <span className="sp-icon">✨</span>
@@ -202,6 +212,28 @@ export default function RecipeForm({ initial, onSave }: Props) {
           {initial ? 'שמירת השינויים' : 'שמירה בספר המתכונים'}
         </button>
       </div>
+
+      {showScan && (
+        <ScanRecipe
+          onClose={() => setShowScan(false)}
+          onApply={(r, photo) => {
+            if (r.title) setTitle(r.title);
+            setCategory(r.category);
+            if (r.ingredients.length) setIngredients(r.ingredients.join('\n'));
+            if (r.steps.length) setSteps(r.steps.join('\n'));
+            if (r.notes) setSecret((s) => (s ? `${s}\n${r.notes}` : r.notes));
+            if (r.from) setFrom(r.from);
+            if (r.servings) setServings(String(r.servings));
+            if (r.prepMinutes) setPrep(String(r.prepMinutes));
+            if (r.cookMinutes) setCook(String(r.cookMinutes));
+            if (photo) setImage(photo);
+            setDirty(true);
+            setError('');
+            setShowScan(false);
+            toast(r.uncertain.length ? 'מילאתי את הטופס – כדאי לבדוק את המילים המסומנות ✨' : 'מילאתי את הטופס מכתב היד ✨');
+          }}
+        />
+      )}
 
       {showPaste && (
         <SmartPaste
