@@ -11,6 +11,7 @@ import { speak, speechRecognitionSupported, speechSynthesisSupported, stopSpeaki
 import IngredientList from './IngredientList';
 import ServingsControl from './ServingsControl';
 import { useToast } from './Toast';
+import Sheet from './Sheet';
 
 interface Props {
   recipe: Recipe;
@@ -394,8 +395,7 @@ export default function CookingMode({ recipe, servings, onServingsChange, onCook
       )}
 
       {showTimerSheet && (
-        <div className="sheet-backdrop" onClick={() => setShowTimerSheet(false)}>
-          <div className="bottom-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="טיימר חדש">
+        <Sheet onClose={() => setShowTimerSheet(false)} label="טיימר חדש">
             <h2>⏱️ טיימר חדש</h2>
             {recipe.cookMinutes > 0 && (
               <button className="btn btn-primary btn-block" onClick={() => startCustom(recipe.cookMinutes, `זמן בישול · ${formatMinutes(recipe.cookMinutes)}`)}>
@@ -431,8 +431,7 @@ export default function CookingMode({ recipe, servings, onServingsChange, onCook
               </button>
             </form>
             {timers.length > 0 && <p className="hint center">הטיימרים ממשיכים לרוץ גם כשיוצאים מהמתכון ⏳</p>}
-          </div>
-        </div>
+        </Sheet>
       )}
     </div>
   );

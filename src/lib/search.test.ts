@@ -56,3 +56,11 @@ describe('family attribution', () => {
     expect(titles(searchRecipes(recipes, { query: 'סבתא' }))).toContain('מרק עוף של סבתא');
   });
 });
+
+describe('recipesForOccasion', () => {
+  it('finds recipes tagged with a holiday or mentioning it', async () => {
+    const { recipesForOccasion } = await import('./search');
+    expect(titles(recipesForOccasion(recipes, 'hanukkah'))).toEqual(['סופגניות ביתיות לחנוכה']);
+    expect(titles(recipesForOccasion(recipes, 'shabbat'))).toContain('חלה מתוקה לשבת');
+  });
+});

@@ -1,7 +1,7 @@
 // יוצר את אייקוני האפליקציה (PNG) מתוך ה-SVG של הלוגו, עם הכיתוב "המטבח של אמא".
 // הרצה: npm run icons   (דורש Playwright + Chromium מותקנים)
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -57,4 +57,30 @@ for (const [name, size, opts] of targets) {
   await page.close();
   console.log('✓', name);
 }
+// מסכי פתיחה לאייפון (apple-touch-startup-image) – בלי זה נראה מסך לבן בפתיחת האפליקציה
+const font700 = readFileSync(join(root, 'node_modules/@fontsource/frank-ruhl-libre/files/frank-ruhl-libre-hebrew-900-normal.woff2')).toString('base64');
+const SPLASHES = [
+  [440, 956, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [428, 926, 3],
+  [390, 844, 3], [375, 812, 3], [414, 896, 2], [375, 667, 2],
+];
+mkdirSync(join(pub, 'splash'), { recursive: true });
+const links = [];
+for (const [w, h, ratio] of SPLASHES) {
+  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: ratio });
+  await page.setContent(`<!doctype html><html dir="rtl"><head><style>
+@font-face{font-family:F;src:url(data:font/woff2;base64,${font700}) format('woff2');font-weight:900}
+*{margin:0}body{width:${w}px;height:${h}px;background:#fbf6ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+svg{width:${Math.round(w * 0.36)}px}
+.t{font-family:F;font-weight:900;font-size:${Math.round(w * 0.11)}px;color:#9e4a2f}
+.s{font-family:-apple-system,Arial;font-size:${Math.round(w * 0.042)}px;color:#55622c}
+</style></head><body><svg viewBox="8 6 84 88">${LOGO}</svg><div class="t">המטבח של אמא</div><div class="s">כל הטעמים במקום אחד ❤️</div></body></html>`);
+  await page.evaluate(() => document.fonts.ready);
+  const name = `splash/iphone-${w * ratio}x${h * ratio}.png`;
+  await page.screenshot({ path: join(pub, name) });
+  await page.close();
+  links.push(`<link rel="apple-touch-startup-image" media="(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)" href="/${name}" />`);
+  console.log('✓', name);
+}
+console.log('\nתגיות ל-index.html:\n' + links.join('\n'));
+
 await browser.close();

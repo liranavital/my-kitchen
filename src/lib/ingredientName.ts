@@ -12,6 +12,10 @@ export const UNITS = [
   'צרור', 'צרורות', 'חופן', 'קורט', 'קמצוץ', 'יחידה', 'יחידות', 'ענף', 'ענפי', 'חתיכה', 'חתיכות', 'מגש', 'סלסלה',
 ];
 const UNIT_SET = new Set(UNITS);
+/** מידות שבאות בלי מספר */
+const LOOSE_MEASURES = new Set(['קורט', 'קמצוץ', 'חופן', 'צרור', 'מעט', 'קצת', 'כמה']);
+/** תחילת שם מצרך מורכב ("אבקת סוכר", "רסק עגבניות") – השם הוא שתי המילים */
+export const COMPOUND_HEADS = new Set(['אבקת', 'גרידת', 'רסק', 'מיץ', 'ממרח', 'ציר', 'פירורי', 'רוטב', 'שמנת', 'גבינת', 'קרם', 'תמצית', 'סילאן']);
 
 /** מילים שמתארות את המצרך ואינן חלק מהשם שלו */
 const DESCRIPTORS = new Set([
@@ -39,6 +43,9 @@ export function splitIngredient(line: string): IngredientParts {
   const first = rest.split(' ')[0];
   if (p.qty !== null && UNIT_SET.has(first)) {
     unit = first;
+    rest = rest.slice(first.length).trim();
+  } else if (p.qty === null && LOOSE_MEASURES.has(first) && rest.includes(' ')) {
+    // "קורט מלח", "חופן פטרוזיליה" – מידה בלי מספר
     rest = rest.slice(first.length).trim();
   }
   const words = rest.split(' ').filter((w) => w && !DESCRIPTORS.has(w));

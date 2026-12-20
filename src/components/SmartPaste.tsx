@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { parseRecipeText, type ParsedRecipeText } from '../lib/smartPaste';
+import Sheet from './Sheet';
 
 const EXAMPLE = `עוגיות של סבתא 🍪
 ל-30 עוגיות
@@ -29,8 +30,7 @@ export default function SmartPaste({ onApply, onClose }: { onApply: (p: ParsedRe
   };
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="bottom-sheet tall" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="הדבקה חכמה">
+    <Sheet onClose={onClose} label="הדבקה חכמה" tall>
         <h2>✨ הדבקה חכמה</h2>
         <p className="hint">מעתיקים מתכון מ-WhatsApp, מאתר או מהפתקים – ומדביקים כאן. אני אפריד לבד בין המצרכים לשלבים.</p>
         {canPaste && (
@@ -67,7 +67,6 @@ export default function SmartPaste({ onApply, onClose }: { onApply: (p: ParsedRe
             ביטול
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }

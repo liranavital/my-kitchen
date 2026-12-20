@@ -1,0 +1,110 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import Anthropic from '@anthropic-ai/sdk';
+import { MAX_IMAGES, MODEL, scanRecipe, validateImages } from './scanRecipe';
+
+// שרת מקומי שמחקה את /v1/messages – בודקים את הבקשה האמיתית שה-SDK שולח
+let server: Server;
+let baseURL = '';
+let lastRequest: { headers: Record<string, string | string[] | undefined>; body: any } | null = null;
+let reply: { status: number; body: unknown } = { status: 200, body: {} };
+
+const message = (payload: unknown, stop_reason = 'end_turn') => ({
+  id: 'msg_test',
+  type: 'message',
+  role: 'assistant',
+  model: MODEL,
+  content: stop_reason === 'refusal' ? [] : [{ type: 'text', text: JSON.stringify(payload) }],
+  stop_reason,
+  stop_sequence: null,
+  usage: { input_tokens: 1500, output_tokens: 400 },
+});
+
+const recipe = {
+  readable: true,
+  title: 'עוגת גבינה של סבתא',
+  category: 'desserts',
+  servings: 10,
+  prepMinutes: null,
+  cookMinutes: 50,
+  from: 'סבתא רחל',
+  ingredients: ['500 גרם גבינה לבנה', '4 ביצים', 'חצי כוס סוכר'],
+  steps: ['מערבבים הכל', 'אופים 50 דקות ב-170 מעלות'],
+  notes: 'לא לפתוח את התנור!',
+  uncertain: ['170'],
+};
+
+beforeAll(async () => {
+  server = createServer((req, res) => {
+    let raw = '';
+    req.on('data', (c) => (raw += c));
+    req.on('end', () => {
+      lastRequest = { headers: req.headers, body: JSON.parse(raw) };
+      res.writeHead(reply.status, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(reply.body));
+    });
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  baseURL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(() => server.close());
+beforeEach(() => {
+  lastRequest = null;
+  reply = { status: 200, body: message(recipe) };
+});
+
+const client = () => new Anthropic({ apiKey: 'test-key', baseURL, maxRetries: 0 });
+const img = { media_type: 'image/jpeg', data: 'aGVsbG8=' };
+
+describe('validateImages', () => {
+  it('accepts 1-4 valid images and rejects the rest', () => {
+    expect(validateImages({ images: [img] })).toHaveProperty('images');
+    expect(validateImages({ images: [] })).toEqual({ error: 'bad_request' });
+    expect(validateImages({ images: Array(MAX_IMAGES + 1).fill(img) })).toEqual({ error: 'bad_request' });
+    expect(validateImages({ images: [{ media_type: 'application/pdf', data: 'aGVsbG8=' }] })).toEqual({ error: 'bad_request' });
+    expect(validateImages({ images: [{ media_type: 'image/png', data: 'not base64!' }] })).toEqual({ error: 'bad_request' });
+    expect(validateImages({ images: [{ media_type: 'image/png', data: 'A'.repeat(21 * 1024 * 1024) }] })).toEqual({ error: 'too_large' });
+  });
+});
+
+describe('scanRecipe', () => {
+  it('is disabled until an API key is configured', async () => {
+    expect(await scanRecipe({ images: [img] }, null, {})).toEqual({ ok: false, status: 503, error: 'not_configured' });
+  });
+
+  it('requires the family code when one is set', async () => {
+    const env = { ANTHROPIC_API_KEY: 'k', SCAN_CODE: 'חלה123' };
+    expect(await scanRecipe({ images: [img] }, 'wrong', env)).toEqual({ ok: false, status: 401, error: 'bad_code' });
+    expect(await scanRecipe({ images: [img] }, null, env)).toEqual({ ok: false, status: 401, error: 'bad_code' });
+    expect(lastRequest).toBeNull(); // לא שולחים כלום ל-API בלי קוד נכון
+  });
+
+  it('sends the images to Claude with structured output and fallbacks, and returns the recipe', async () => {
+    const result = await scanRecipe({ images: [img, { media_type: 'image/png', data: 'd29ybGQ=' }] }, 'code', { SCAN_CODE: 'code' }, client());
+    expect(result).toEqual({ ok: true, recipe });
+    const body = lastRequest!.body;
+    expect(body.model).toBe('claude-opus-5-5');
+    expect(body.fallbacks).toBe('default');
+    expect(String(lastRequest!.headers['anthropic-beta'])).toContain('server-side-fallback-2026-07-01');
+    expect(body.output_config.effort).toBe('medium');
+    expect(body.output_config.format.type).toBe('json_schema');
+    expect(body.thinking).toBeUndefined();
+    expect(body.messages[0].content.map((c: { type: string }) => c.type)).toEqual(['image', 'image', 'text']);
+    expect(body.messages[0].content[1].source).toEqual({ type: 'base64', media_type: 'image/png', data: 'd29ybGQ=' });
+  });
+
+  it('reports a refusal and an unreadable photo', async () => {
+    reply = { status: 200, body: message(null, 'refusal') };
+    expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ ok: false, error: 'refused' });
+    reply = { status: 200, body: message({ ...recipe, readable: false, ingredients: [], steps: [] }) };
+    expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ ok: false, status: 422, error: 'unreadable' });
+  });
+
+  it('maps API errors to friendly codes', async () => {
+    reply = { status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } } };
+    expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ error: 'bad_key' });
+    reply = { status: 429, body: { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } } };
+    expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ status: 429, error: 'busy' });
+  });
+});

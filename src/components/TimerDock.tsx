@@ -5,16 +5,34 @@ import { navigate, type Route } from '../hooks/useHashRoute';
 
 /** פס הטיימרים – מוצג בכל מסך כל עוד יש טיימר פעיל */
 export default function TimerDock({ route }: { route: Route }) {
-  const { timers, now, togglePause, addMinute, remove } = useTimers();
+  const { timers, now, togglePause, addMinute, remove, stopRinging } = useTimers();
+  const ringing = timers.filter((t) => t.ringing);
 
   // מפנים מקום לפס בתחתית המסך (לכפתורים הצפים ולתוכן)
   useEffect(() => {
-    const h = timers.length ? timers.length * 78 + 16 : 0;
+    const h = timers.length ? timers.length * 74 + 12 : 0;
     document.documentElement.style.setProperty('--dock-h', `${h}px`);
   }, [timers.length]);
 
   if (!timers.length) return null;
   return (
+    <>
+    {ringing.length > 0 && (
+      // באייפון אין רטט לאתרים – לכן התראה מלאה על המסך, שאי אפשר לפספס
+      <div className="timer-alert" role="alertdialog" aria-label="הזמן נגמר">
+        <div className="timer-alert-card">
+          <div className="timer-alert-icon">⏰</div>
+          <h2>הזמן נגמר!</h2>
+          <p>{ringing.map((t) => t.label).join(' · ')}</p>
+          <button className="btn btn-light btn-xl" onClick={stopRinging}>
+            ✓ עצרתי
+          </button>
+          <button className="btn btn-glass" onClick={() => ringing.forEach((t) => addMinute(t.id))}>
+            עוד דקה
+          </button>
+        </div>
+      </div>
+    )}
     <div className="timer-dock" role="region" aria-label="טיימרים">
       {timers.map((t) => {
         const left = remainingSeconds(t, now);
@@ -63,5 +81,6 @@ export default function TimerDock({ route }: { route: Route }) {
         );
       })}
     </div>
+    </>
   );
 }

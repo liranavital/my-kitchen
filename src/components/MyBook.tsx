@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Recipe } from '../types';
 import { buildBackup, downloadBackup, parseBackup } from '../lib/storage';
 import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from '../lib/install';
-import { goBack } from '../hooks/useHashRoute';
+import PageHeader from './PageHeader';
 import Logo from './Logo';
 import { applyTextSize, getTextSize, TEXT_SIZES, type TextSize } from '../lib/prefs';
 import { useToast } from './Toast';
@@ -54,14 +54,8 @@ export default function MyBook({ recipes, onImport }: { recipes: Recipe[]; onImp
   };
 
   return (
-    <div className="book-page">
-      <header className="page-header">
-        <button className="icon-btn" onClick={() => goBack('/')} aria-label="חזרה">
-          →
-        </button>
-        <h1>הספר שלי</h1>
-        <span style={{ width: 48 }} />
-      </header>
+    <div className="book-page page">
+      <PageHeader title="הספר שלי" />
 
       <section className="dedication-card">
         <Logo size={84} />

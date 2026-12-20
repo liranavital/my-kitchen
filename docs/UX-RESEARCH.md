@@ -77,3 +77,54 @@
 - משתמשים מבוגרים: [uxdesign.cc](https://uxdesign.cc/a-guide-to-interface-design-for-older-adults-31109468d46d), [Smashing Magazine](https://www.smashingmagazine.com/2015/02/designing-digital-technology-for-the-elderly/), [Toptal](https://www.toptal.com/designers/ui/ui-design-for-older-adults), [arXiv](https://arxiv.org/html/2504.12690v1), [JMIR mHealth](https://mhealth.jmir.org/2023/1/e43186/PDF)
 - Web Speech: [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API), [Chrome Developers](https://developer.chrome.com/blog/voice-driven-web-apps-introduction-to-the-web-speech-api?hl=en), [caniuse](https://caniuse.com/speech-recognition), [Use Your Loaf – iOS Hebrew TTS](https://useyourloaf.com/blog/ios-8-adds-hebrew-speech-synthesis/), [Readium](https://readium.org/speech/docs/WebSpeech.html)
 - PWA ב-iOS: [Apple Developer Forums](https://developer.apple.com/forums/thread/735402), [bswen](https://docs.bswen.com/blog/2026-03-12-safari-pwa-limitations-ios)
+
+---
+
+# סבב 2 – עיצוב מודרני לאייפון ופיצ'רים חכמים
+
+נערך בדצמבר 2026. המטרה: שהאפליקציה תרגיש כמו אפליקציית אייפון של היום, ושיהיו בה כמה רגעים "חכמים" שאין באפליקציות אחרות.
+
+## מה למדנו
+
+**שפת העיצוב של iOS 26 (Liquid Glass)**
+- "זכוכית" שקופה שייכת **רק לשכבת הניווט** – סרגל לשוניות, פס עליון, כפתורים צפים – ולא לתוכן עצמו (כרטיסים, רשימות, תמונות).
+- סרגל הלשוניות צף כ"קפסולה" מעל התוכן; גיליונות תחתונים צפים מהקצוות עם פינות מעוגלות מאוד.
+- כותרת גדולה בראש המסך שמתכווצת לפס עליון כשגוללים.
+
+**אפליקציית רשת באייפון (PWA)**
+- מ-iOS 26 כל אתר שמוסיפים למסך הבית נפתח כאפליקציה. אין כפתור התקנה אוטומטי – צריך להסביר "שיתוף ← הוסף למסך הבית".
+- `apple-touch-startup-image` קובע את מסך הפתיחה; בלעדיו נראה מסך לבן.
+- **אין רטט לאתרים באייפון** (Vibration API לא נתמך רשמית) – לכן התראת טיימר חייבת להיות חזותית ובולטת.
+- **Web Audio מושתק במתג השקט** – מ-iOS 17 אפשר `navigator.audioSession.type = "playback"` כדי שהצלצול יישמע.
+- טיימר לא יכול להתריע כשהאפליקציה סגורה או המסך נעול (מגבלת iOS) – מצב בישול שומר על מסך דלוק.
+
+**פיצ'רים בשוק**
+- "מה יש לי במקרר" הוא הפיצ'ר המדובר של 2026 – רובם עם סריקת מקרר ב-AI ומינוי. הפער: מתכנני ארוחות לא יודעים להציע מתכון ממה שנשאר בבית.
+- מיקרו-אינטראקציות טובות **מתקשרות משהו** (מצב השתנה, פעולה התקבלה, טעינה) – לא אנימציה לשם אנימציה.
+
+## מה יושם
+
+| תובנה | יישום |
+|---|---|
+| זכוכית רק בניווט | סרגל לשוניות צף, פס עליון שהופך לזכוכית בגלילה, כפתורי זכוכית מעל תמונת המתכון. הכרטיסים והתוכן – מוצקים |
+| כותרות גדולות | כותרת גדולה בכל מסך ראשי, שמתכווצת לפס עליון בגלילה |
+| ניווט של אפליקציה | 4 לשוניות: מתכונים · מה יש לי? · קניות · הספר שלי. מעברים מונפשים בין מסכים (View Transitions, ספארי 18) – קדימה משמאל וחזרה מימין, כמו ב-RTL |
+| גיליונות iOS | גיליונות צפים עם ידית, סגירה בהחלקה למטה |
+| מצב כהה | כל הצבעים דרך משתנים; פלטה כהה וחמה שמתחלפת אוטומטית לפי הגדרת האייפון (למטבח בערב) |
+| גופן מערכת | באייפון הטקסט ב-SF Hebrew (הגופן של iOS), הכותרות ב-Frank Ruhl Libre בשביל החום |
+| אין רטט באייפון | התראת "הזמן נגמר!" על כל המסך + צלצול גם במתג שקט |
+| מסך פתיחה | 9 מסכי פתיחה בגדלים של כל האייפונים הנוכחיים |
+| **לוח שנה עברי** (ייחודי) | בלי אינטרנט: מזהה חגים ושבת לפי הלוח העברי. כרטיס "חנוכה בעוד 5 ימים 🕎" עם המתכונים המתאימים, ו"שבת שלום" מיום רביעי. אפשר לתייג מתכון לחגים |
+| **מה יש לי במקרר?** | מסמנים מה יש בבית ומקבלים מתכונים מהספר, עם אחוז התאמה ו"חסר: …" – והחוסרים לרשימת הקניות בלחיצה. בלי מצלמה, בלי מינוי |
+| **תפתיעי אותי** | "מה מבשלים היום?" – הגרלה עם אנימציה קצרה; מעדיפה מועדפים ומדלגת על מה שבושל לאחרונה |
+| **מתכון כקישור משפחתי** (ייחודי) | בשיתוף ב-WhatsApp מצורף קישור שכל המתכון דחוס בתוכו. מי שמקבל לוחץ – והמתכון נכנס לספר שלו. בלי שרת ובלי הרשמה |
+| מיקרו-אינטראקציות | לחיצה "קופצת" (scale), לב שפועם, נקודות התקדמות שמתארכות, טבעת התאמה במקרר |
+
+## מקורות (סבב 2)
+
+- iOS 26 / Liquid Glass: [Learn UI Design – iOS 26 guidelines](https://www.learnui.design/blog/ios-design-guidelines-templates.html), [Bitrig – Liquid Glass best practices](https://bitrig.com/blog/liquid-glass-best-practices), [LiquidGlassReference](https://github.com/conorluddy/LiquidGlassReference)
+- PWA באייפון: [progressivewebapps.com – iOS Safari](https://progressivewebapps.com/platforms/ios-safari/), [MagicBell – PWA iOS limitations 2026](https://www.magicbell.com/blog/pwa-ios-limitations-safari-support-complete-guide), [DEV – Add to Home Screen on iOS](https://dev.to/driftstack/add-to-home-screen-on-ios-safari-what-beforeinstallprompt-will-not-tell-you-3ljj), [The State of PWAs in 2026](https://progressivewebapps.com/blog/the-state-of-progressive-web-apps-in-2026/)
+- צליל ורטט באייפון: [unmute-ios-audio](https://www.github.com/feross/unmute-ios-audio), [WebKit bug 237322](https://auto-bugs.webkit.org/show_bug.cgi?id=237322), [web-haptics browser support](https://www.mintlify.com/lochie/web-haptics/advanced/browser-support), [MDN BCD issue 29166](https://github.com/mdn/browser-compat-data/issues/29166)
+- לוח עברי ב-Intl: [caniuse – calendar option](https://caniuse.com/mdn-javascript_builtins_intl_datetimeformat_datetimeformat_options_parameter_options_calendar_parameter), [Chrome – global calendar systems](https://developer.chrome.com/docs/modern-web-guidance/guides/js/support-global-calendar-systems)
+- פיצ'רים בשוק: [Cheffify – cook with what you have](https://cheffify.com/compare/best-apps-cook-with-what-you-have.html), [Pluck – best recipe apps 2026](https://pluckrecipes.com/best-recipe-app/), [Recipy – best food apps 2026](https://recipyapp.com/blog/best-food-apps-2026)
+- מיקרו-אינטראקציות: [MobiLoud – micro-interactions](https://www.mobiloud.com/blog/micro-interactions-mobile-apps)
