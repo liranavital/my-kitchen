@@ -9,6 +9,9 @@ import '@fontsource/rubik/latin-700.css';
 import '@fontsource/frank-ruhl-libre/hebrew-700.css';
 import '@fontsource/frank-ruhl-libre/hebrew-900.css';
 import '@fontsource/frank-ruhl-libre/latin-700.css';
+// כתב יד קריא – לסודות של אמא, לסיפורים ולמשפט היומי
+import '@fontsource/playpen-sans-hebrew/hebrew-400.css';
+import '@fontsource/playpen-sans-hebrew/hebrew-600.css';
 import './styles.css';
 import './lib/install';
 import { applyTextSize } from './lib/prefs';

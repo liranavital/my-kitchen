@@ -4,7 +4,7 @@ import { categoryOf } from '../types';
 import { formatMinutes } from '../lib/timers';
 import { recipeToShareText, whatsappUrl } from '../lib/share';
 import { goBack, navigate } from '../hooks/useHashRoute';
-import { RecipeImage } from './RecipeCard';
+
 import ServingsControl from './ServingsControl';
 import IngredientList from './IngredientList';
 import { useToast } from './Toast';
@@ -14,7 +14,7 @@ import { cookedSummary } from '../lib/cooked';
 import { canShareLink, shareLink } from '../lib/shareLink';
 import { OCCASIONS } from '../lib/hebcal';
 import { useScrolled } from '../hooks/useScrolled';
-import { FavButton } from './RecipeCard';
+import { FavButton, HeroArt } from './RecipeCard';
 import Icon from './Icon';
 
 interface Props {
@@ -69,7 +69,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
   return (
     <div className="recipe-page">
       <div className="hero">
-        <RecipeImage recipe={recipe} className="hero-img" />
+        <HeroArt recipe={recipe} />
       </div>
       {/* פס עליון: שקוף מעל התמונה, ונהיה "זכוכית" עם שם המתכון כשגוללים */}
       <div className={`nav-bar overlay no-print ${scrolled ? 'solid' : ''}`}>

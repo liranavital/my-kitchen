@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { parseRecipeText, type ParsedRecipeText } from '../lib/smartPaste';
+import { importDataFromText } from '../lib/shareLink';
+import { navigate } from '../hooks/useHashRoute';
 import Sheet from './Sheet';
 
-const EXAMPLE = `עוגיות של סבתא 🍪
+const EXAMPLE = `עוגיות חמאה 🍪
 ל-30 עוגיות
 
 מצרכים:
@@ -17,7 +19,9 @@ const EXAMPLE = `עוגיות של סבתא 🍪
 
 export default function SmartPaste({ onApply, onClose }: { onApply: (p: ParsedRecipeText) => void; onClose: () => void }) {
   const [text, setText] = useState('');
-  const preview = text.trim() ? parseRecipeText(text) : null;
+  // הודבק קישור למתכון ששלחו מהמשפחה? פותחים אותו במקום לפרק טקסט
+  const importData = importDataFromText(text);
+  const preview = text.trim() && !importData ? parseRecipeText(text) : null;
   const canPaste = typeof navigator !== 'undefined' && !!navigator.clipboard?.readText;
 
   const pasteFromClipboard = async () => {
@@ -32,7 +36,7 @@ export default function SmartPaste({ onApply, onClose }: { onApply: (p: ParsedRe
   return (
     <Sheet onClose={onClose} label="הדבקה חכמה" tall>
         <h2>✨ הדבקה חכמה</h2>
-        <p className="hint">מעתיקים מתכון מ-WhatsApp, מאתר או מהפתקים – ומדביקים כאן. אני אפריד לבד בין המצרכים לשלבים.</p>
+        <p className="hint">מעתיקים מתכון (או קישור למתכון ששלחו לך) מ-WhatsApp, מאתר או מהפתקים – ומדביקים כאן. אני אסדר את השאר.</p>
         {canPaste && (
           <button className="btn btn-ghost btn-block" onClick={pasteFromClipboard}>
             📋 הדבקה מהלוח
@@ -46,6 +50,14 @@ export default function SmartPaste({ onApply, onClose }: { onApply: (p: ParsedRe
           rows={10}
           autoFocus
         />
+        {importData && (
+          <div className="paste-preview import-detected">
+            <div>💌 זה קישור למתכון ששלחו לך!</div>
+            <button className="btn btn-primary btn-block" onClick={() => navigate(`/import/${importData}`)}>
+              פתיחת המתכון
+            </button>
+          </div>
+        )}
         {preview && (
           <div className="paste-preview">
             {preview.title && (

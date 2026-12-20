@@ -54,11 +54,14 @@ export function scoreRecipe(recipe: Recipe, query: string): number {
 /** מתכונים שמתאימים לחג: מסומנים בחג, או שהשם/הסיפור מזכיר אותו */
 export function recipesForOccasion(recipes: Recipe[], id: OccasionId): Recipe[] {
   const occ = OCCASIONS[id];
-  const words = [occ.label, ...occ.keywords].map(normalize);
+  // מילה שלמה בלבד (עם אותיות שימוש: "לשבת", "בחנוכה") – כדי ש"תפוחי אדמה" לא ייחשב "תפוח" של ראש השנה
+  const patterns = [occ.label, ...occ.keywords].map(
+    (w) => new RegExp(`(^|\\s)[והבלמשכ]{0,2}${normalize(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|\\s)`),
+  );
   return recipes.filter((r) => {
     if (r.occasions?.includes(id)) return true;
     const text = normalize(`${r.title} ${r.story ?? ''}`);
-    return words.some((w) => text.includes(w));
+    return patterns.some((re) => re.test(text));
   });
 }
 

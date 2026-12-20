@@ -16,11 +16,23 @@ const STORAGE_KEY = 'mk:timers';
 
 let audioCtx: AudioContext | null = null;
 /** חייב להיקרא מתוך לחיצה של המשתמשת כדי שהצליל יעבוד גם באייפון */
+type AudioSessionNav = Navigator & { audioSession?: { type: string } };
+
+/**
+ * באייפון (iOS 17+): במצב 'playback' הצלצול נשמע גם כשמתג השקט דלוק – אבל הוא גם עוצר מוזיקה
+ * שמתנגנת באפליקציה אחרת. לכן עוברים ל-'playback' רק בזמן הצלצול עצמו, וחוזרים ל-'auto' אחריו.
+ */
+function setAudioSession(type: 'playback' | 'auto') {
+  try {
+    const session = (navigator as AudioSessionNav).audioSession;
+    if (session) session.type = type;
+  } catch {
+    /* דפדפן בלי audioSession */
+  }
+}
+
 export function unlockAudio() {
   try {
-    // באייפון: בלי זה הצלצול מושתק כשמתג השקט דלוק (נתמך מ-iOS 17)
-    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = 'playback';
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!audioCtx && Ctx) audioCtx = new Ctx();
     audioCtx?.resume();
@@ -86,6 +98,8 @@ function useTimersState() {
   const anyRinging = timers.some((t) => t.ringing);
   useEffect(() => {
     if (!anyRinging) return;
+    setAudioSession('playback');
+    audioCtx?.resume().catch(() => undefined);
     const ring = () => {
       chime();
       navigator.vibrate?.([300, 150, 300]);
@@ -96,6 +110,7 @@ function useTimersState() {
     return () => {
       window.clearInterval(id);
       window.clearTimeout(stop);
+      setAudioSession('auto');
     };
   }, [anyRinging]);
 

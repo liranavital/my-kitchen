@@ -76,7 +76,6 @@ export default function Fridge({ recipes, onAddMissing }: { recipes: Recipe[]; o
           <ul className="match-list">
             {matches.map((m) => {
               const pct = Math.round(m.score * 100);
-              const missingLines = m.recipe.ingredients.filter((l) => m.missing.some((name) => l.includes(name)));
               return (
                 <li key={m.recipe.id} className="match">
                   <button className="match-main" onClick={() => navigate(`/recipe/${encodeURIComponent(m.recipe.id)}`)}>
@@ -93,7 +92,7 @@ export default function Fridge({ recipes, onAddMissing }: { recipes: Recipe[]; o
                     <button
                       className="btn btn-ghost btn-sm add-missing"
                       onClick={() => {
-                        onAddMissing(missingLines.length ? missingLines : m.missing, m.recipe.title);
+                        onAddMissing(m.missingLines, m.recipe.title);
                         toast(`החוסרים נוספו לרשימת הקניות 🛒`);
                       }}
                     >

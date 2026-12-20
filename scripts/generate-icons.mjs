@@ -20,32 +20,38 @@ const LOGO = `
   <path d="M22 63h56v13a14 14 0 0 1-14 14H36a14 14 0 0 1-14-14Z" fill="#c0603f"/>
   <path d="M30 70h40" stroke="#f3d9b8" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>`;
 
+// הפרח (כמו src/components/Bloom.tsx) – הסמל של האפליקציה, על שם פרח
+const petal = (d, fill, rot) => `<g transform="rotate(${rot})"><path d="${d}" fill="${fill}"/></g>`;
+const BLOOM_DEFS = `<defs>
+  <radialGradient id="bb" cx="0" cy="0" r="1" gradientUnits="objectBoundingBox"><stop offset="0%" stop-color="#f6b49a"/><stop offset="100%" stop-color="#d4573e"/></radialGradient>
+  <linearGradient id="bf" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#f08a6b"/><stop offset="100%" stop-color="#fbd3c1"/></linearGradient>
+  <radialGradient id="bc" cx="0.35" cy="0.35" r="0.75"><stop offset="0%" stop-color="#ffe9a8"/><stop offset="60%" stop-color="#e8c46a"/><stop offset="100%" stop-color="#c9a24a"/></radialGradient>
+</defs>`;
+const CORE = `<circle r="22" fill="url(#bc)"/>${Array.from({ length: 10 }, (_, i) => {
+  const a = (i / 10) * Math.PI * 2;
+  return `<circle cx="${(Math.cos(a) * 12).toFixed(1)}" cy="${(Math.sin(a) * 12).toFixed(1)}" r="2.2" fill="#a8782a" opacity=".55"/>`;
+}).join('')}<circle cx="-6" cy="-7" r="6" fill="#fff" opacity=".35"/>`;
+const BLOOM = (open = true) =>
+  `${BLOOM_DEFS}${open ? Array.from({ length: 8 }, (_, i) => petal('M0 0C-22-20-26-62 0-86C26-62 22-20 0 0Z', 'url(#bb)', 45 * i + 22.5)).join('') + Array.from({ length: 8 }, (_, i) => petal('M0 0C-17-15-20-47 0-66C20-47 17-15 0 0Z', 'url(#bf)', 45 * i) + `<g transform="rotate(${45 * i})"><path d="M0-8C-3-22-3-40 0-52" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round" fill="none"/></g>`).join('') : ''}${CORE}`;
+
 // favicon – רק הסיר, בלי טקסט
 writeFileSync(
   join(pub, 'favicon.svg'),
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#fbf0de"/>${LOGO}</svg>\n`,
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -110 220 220"><rect x="-110" y="-110" width="220" height="220" rx="52" fill="#fbf0de"/>${BLOOM(true)}</svg>\n`,
 );
 
-/** safe = כמה מהקנבס הלוגו+טקסט תופסים (למסכה צריך להשאיר שוליים) */
-const html = (size, { rounded, safe, text }) => `<!doctype html><html dir="rtl"><head><style>
-@font-face{font-family:F;src:url(data:font/woff2;base64,${font}) format('woff2');font-weight:900}
-*{margin:0;box-sizing:border-box}
-body{width:${size}px;height:${size}px;overflow:hidden;background:transparent}
-.bg{width:100%;height:100%;border-radius:${rounded ? size * 0.22 : 0}px;
-  background:radial-gradient(circle at 50% 30%,#fffaf2 0,#f8ecd9 55%,#efd5b4 100%);
-  display:flex;flex-direction:column;align-items:center;justify-content:center}
-.inner{width:${safe * 100}%;display:flex;flex-direction:column;align-items:center}
-svg{width:${text ? 74 : 92}%;height:auto;display:block;margin-top:${text ? -4 : 0}%}
-.t{font-family:F;font-weight:900;color:#9e4a2f;font-size:${size * safe * 0.165}px;line-height:1;margin-top:${size * safe * 0.01}px;white-space:nowrap}
-</style></head><body><div class="bg"><div class="inner">
-<svg viewBox="8 6 84 88">${LOGO}</svg>${text ? '<div class="t">המטבח של אמא</div>' : ''}
-</div></div></body></html>`;
+/** safe = כמה מהקנבס הפרח תופס (למסכה צריך להשאיר שוליים) */
+const html = (size, { safe }) => `<!doctype html><html><head><style>
+*{margin:0}body{width:${size}px;height:${size}px;overflow:hidden}
+.bg{width:100%;height:100%;background:radial-gradient(circle at 50% 38%,#fffaf2 0,#f8ecd9 55%,#efd5b4 100%);display:grid;place-items:center}
+svg{width:${Math.round(size * safe)}px;height:${Math.round(size * safe)}px;filter:drop-shadow(0 ${Math.round(size * 0.025)}px ${Math.round(size * 0.04)}px rgba(158,74,47,.28))}
+</style></head><body><div class="bg"><svg viewBox="-100 -100 200 200">${BLOOM(true)}</svg></div></body></html>`;
 
 const targets = [
-  ['icon-192.png', 192, { rounded: false, safe: 0.86, text: true }],
-  ['icon-512.png', 512, { rounded: false, safe: 0.86, text: true }],
-  ['icon-maskable-512.png', 512, { rounded: false, safe: 0.68, text: true }],
-  ['apple-touch-icon.png', 180, { rounded: false, safe: 0.86, text: true }],
+  ['icon-192.png', 192, { safe: 0.78 }],
+  ['icon-512.png', 512, { safe: 0.78 }],
+  ['icon-maskable-512.png', 512, { safe: 0.6 }],
+  ['apple-touch-icon.png', 180, { safe: 0.78 }],
 ];
 
 const browser = await chromium.launch();
@@ -62,6 +68,8 @@ const font700 = readFileSync(join(root, 'node_modules/@fontsource/frank-ruhl-lib
 const SPLASHES = [
   [440, 956, 3], [402, 874, 3], [430, 932, 3], [393, 852, 3], [428, 926, 3],
   [390, 844, 3], [375, 812, 3], [414, 896, 2], [375, 667, 2],
+  [420, 912, 3], // iPhone Air
+  [414, 896, 3], // iPhone 11 Pro Max / XS Max
 ];
 mkdirSync(join(pub, 'splash'), { recursive: true });
 const links = [];
@@ -69,11 +77,12 @@ for (const [w, h, ratio] of SPLASHES) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: ratio });
   await page.setContent(`<!doctype html><html dir="rtl"><head><style>
 @font-face{font-family:F;src:url(data:font/woff2;base64,${font700}) format('woff2');font-weight:900}
-*{margin:0}body{width:${w}px;height:${h}px;background:#fbf6ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
-svg{width:${Math.round(w * 0.36)}px}
-.t{font-family:F;font-weight:900;font-size:${Math.round(w * 0.11)}px;color:#9e4a2f}
-.s{font-family:-apple-system,Arial;font-size:${Math.round(w * 0.042)}px;color:#55622c}
-</style></head><body><svg viewBox="8 6 84 88">${LOGO}</svg><div class="t">המטבח של אמא</div><div class="s">כל הטעמים במקום אחד ❤️</div></body></html>`);
+*{margin:0}body{width:${w}px;height:${h}px;background:radial-gradient(circle at 50% 35%,#ffffff 0,#fbf6ee 55%,#f4ece0 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;box-sizing:border-box}
+.b{width:112px;height:112px;display:grid;place-items:center}
+svg{width:112px;height:112px;overflow:visible}
+.t{font-family:F;font-weight:900;font-size:clamp(37px, ${Math.round(w * 0.094)}px, 54px);color:#9e4a2f;margin-top:18px}
+.s{font-family:-apple-system,Arial;font-size:20px;color:#55622c;max-width:340px;margin:12px auto 0;line-height:1.5}
+</style></head><body><div class="b"><svg viewBox="-100 -100 200 200">${BLOOM(false)}</svg></div><div class="t">המטבח של אמא</div><div class="s">כל הטעמים, הריחות והמתכונים האהובים במקום אחד</div></body></html>`);
   await page.evaluate(() => document.fonts.ready);
   const name = `splash/iphone-${w * ratio}x${h * ratio}.png`;
   await page.screenshot({ path: join(pub, name) });

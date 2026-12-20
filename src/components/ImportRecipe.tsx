@@ -1,37 +1,75 @@
 import { useEffect, useState } from 'react';
-import { categoryOf, type Recipe } from '../types';
-import { decodeRecipe } from '../lib/shareLink';
+import type { Recipe } from '../types';
+import { decodeRecipe, sameRecipe, type SharedRecipe } from '../lib/shareLink';
+import { newId } from '../lib/storage';
+import { isIOS, isStandalone } from '../lib/install';
 import { navigate } from '../hooks/useHashRoute';
 import PageHeader from './PageHeader';
 import { RecipeImage } from './RecipeCard';
+import { useToast } from './Toast';
 
-type Shared = Awaited<ReturnType<typeof decodeRecipe>>;
-
-/** מסך שנפתח מקישור ששלחו ב-WhatsApp: "דודה שלחה לך מתכון" – והוספה בלחיצה */
+/**
+ * מסך שנפתח מקישור ששלחו ב-WhatsApp: "שלחו לך מתכון" – והוספה בלחיצה.
+ * מתכון מקישור אף פעם לא דורס מתכון שלה: הוא נכנס כמתכון חדש (או שמראים שכבר יש אותו).
+ */
 export default function ImportRecipe({ data, recipes, onImport }: { data: string; recipes: Recipe[]; onImport: (r: Recipe) => Promise<void> }) {
-  const [shared, setShared] = useState<Shared | null>(null);
+  const toast = useToast();
+  const [shared, setShared] = useState<SharedRecipe | null>(null);
   const [error, setError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // נקבע פעם אחת כשהמתכון נטען – כדי שהמסך לא "יקפוץ" אחרי השמירה
+  const [duplicate, setDuplicate] = useState<Recipe | null | undefined>(undefined);
+
   useEffect(() => {
-    decodeRecipe(data).then(setShared, () => setError(true));
+    let alive = true;
+    decodeRecipe(data).then(
+      (r) => {
+        if (!alive) return;
+        setShared(r);
+        setDuplicate(recipes.find((x) => sameRecipe(x, r)) ?? null);
+      },
+      () => alive && setError(true),
+    );
+    return () => {
+      alive = false;
+    };
+    // recipes בכוונה לא בתלויות: ההשוואה נעשית פעם אחת, לפני השמירה
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
 
-  const existing = shared ? recipes.find((r) => r.id === shared.id) : undefined;
+  // באייפון, קישור מ-WhatsApp נפתח בספארי – והאחסון של ספארי נפרד מהאפליקציה שבמסך הבית
+  const inSafariOnIOS = isIOS() && !isStandalone();
 
   const save = async () => {
-    if (!shared) return;
+    if (!shared || saving) return;
+    setSaving(true);
     const now = Date.now();
-    await onImport({
-      ...shared,
-      category: categoryOf(shared.category).id,
-      secretNotes: shared.secretNotes ?? '',
-      favorite: existing?.favorite ?? false,
-      image: existing?.image,
-      cookedCount: existing?.cookedCount,
-      lastCooked: existing?.lastCooked,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-    });
-    navigate(`/recipe/${encodeURIComponent(shared.id)}`, true);
+    const id = newId();
+    try {
+      await onImport({
+        ...shared,
+        id,
+        secretNotes: shared.secretNotes ?? '',
+        favorite: false,
+        createdAt: now,
+        updatedAt: now,
+      });
+    } catch {
+      setSaving(false);
+      toast('לא הצלחתי לשמור את המתכון – אפשר לנסות שוב');
+      return;
+    }
+    toast('המתכון נוסף לספר שלך ❤️');
+    navigate(`/recipe/${encodeURIComponent(id)}`, true);
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      toast('הקישור הועתק 📋');
+    } catch {
+      toast('לא הצלחתי להעתיק – אפשר לסמן את הכתובת ולהעתיק');
+    }
   };
 
   return (
@@ -40,7 +78,7 @@ export default function ImportRecipe({ data, recipes, onImport }: { data: string
       {error ? (
         <div className="empty">
           <div className="empty-emoji">🔗</div>
-          <p>הקישור לא שלם. אפשר לבקש שישלחו אותו שוב.</p>
+          <p>הקישור לא שלם או לא תקין. אפשר לבקש שישלחו אותו שוב.</p>
           <button className="btn btn-ghost" onClick={() => navigate('/', true)}>
             לספר המתכונים
           </button>
@@ -51,17 +89,43 @@ export default function ImportRecipe({ data, recipes, onImport }: { data: string
         </div>
       ) : (
         <div className="import-card">
-          <RecipeImage recipe={{ ...shared, favorite: false, createdAt: 0, updatedAt: 0, secretNotes: '' } as Recipe} className="import-img" />
+          <RecipeImage recipe={{ ...shared, favorite: false, createdAt: 0, updatedAt: 0 } as Recipe} className="import-img" />
           <div className="import-body">
             <p className="eyebrow">💌 שלחו לך מתכון{shared.from ? ` של ${shared.from}` : ''}</p>
             <h2>{shared.title}</h2>
             <p className="hint">
               {shared.ingredients.filter((l) => !l.trim().endsWith(':')).length} מצרכים · {shared.steps.length} שלבים · {shared.servings} מנות
             </p>
-            <button className="btn btn-primary btn-xl" onClick={save}>
-              {existing ? 'עדכון המתכון בספר שלי' : 'הוספה לספר שלי ❤️'}
-            </button>
-            {existing && <p className="hint small">כבר יש לך את המתכון הזה – העדכון ישמור את התמונה, המועדפים ויומן הבישולים שלך.</p>}
+
+            {duplicate ? (
+              <>
+                <p className="import-note">כבר יש לך את המתכון הזה בספר 🙂</p>
+                <button className="btn btn-primary btn-xl" onClick={() => navigate(`/recipe/${encodeURIComponent(duplicate.id)}`, true)}>
+                  לפתוח אותו
+                </button>
+              </>
+            ) : inSafariOnIOS ? (
+              <>
+                <div className="import-note">
+                  <strong>הקישור נפתח בספארי.</strong> כדי שהמתכון ייכנס לאפליקציה שבמסך הבית:
+                  <ol>
+                    <li>לוחצים "העתקת הקישור"</li>
+                    <li>פותחים את "המטבח של אמא" ממסך הבית</li>
+                    <li>"מתכון" ← "הדבקה חכמה" ← "הדבקה מהלוח"</li>
+                  </ol>
+                </div>
+                <button className="btn btn-primary btn-xl" onClick={copyLink}>
+                  📋 העתקת הקישור
+                </button>
+                <button className="btn btn-ghost btn-block" onClick={save} disabled={saving}>
+                  להוסיף כאן, בספארי
+                </button>
+              </>
+            ) : (
+              <button className="btn btn-primary btn-xl" onClick={save} disabled={saving}>
+                הוספה לספר שלי ❤️
+              </button>
+            )}
           </div>
         </div>
       )}

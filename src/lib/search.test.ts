@@ -24,7 +24,7 @@ describe('searchRecipes', () => {
   it('finds by recipe name, including partial typing', () => {
     expect(titles(searchRecipes(recipes, { query: 'שקשוקה' }))).toEqual(['שקשוקה של שישי בבוקר']);
     expect(titles(searchRecipes(recipes, { query: 'עו' }))[0]).toBe('עוגת שוקולד בחושה');
-    expect(titles(searchRecipes(recipes, { query: 'מרק עוף' }))).toEqual(['מרק עוף של סבתא']);
+    expect(titles(searchRecipes(recipes, { query: 'מרק עוף' }))).toEqual(['מרק עוף צלול']);
   });
   it('finds by ingredient', () => {
     const result = titles(searchRecipes(recipes, { query: 'שמרים' }));
@@ -41,7 +41,7 @@ describe('searchRecipes', () => {
     expect(searchRecipes(recipes, { query: 'פיצה' })).toHaveLength(0);
   });
   it('filters by category and favorites', () => {
-    expect(titles(searchRecipes(recipes, { category: 'soups' }))).toEqual(['מרק עוף של סבתא']);
+    expect(titles(searchRecipes(recipes, { category: 'soups' }))).toEqual(['מרק עוף צלול']);
     const favs = searchRecipes(recipes, { favoritesOnly: true });
     expect(favs.every((r) => r.favorite)).toBe(true);
     expect(searchRecipes(recipes, { category: 'salads', query: 'שוקולד' })).toHaveLength(0);
@@ -53,7 +53,8 @@ describe('searchRecipes', () => {
 
 describe('family attribution', () => {
   it('finds recipes by who they came from', () => {
-    expect(titles(searchRecipes(recipes, { query: 'סבתא' }))).toContain('מרק עוף של סבתא');
+    const withFrom = [...recipes, { ...recipes[0], id: 'f', title: 'קציצות', from: 'דודה מזל' }];
+    expect(titles(searchRecipes(withFrom, { query: 'מזל' }))).toEqual(['קציצות']);
   });
 });
 
@@ -62,5 +63,16 @@ describe('recipesForOccasion', () => {
     const { recipesForOccasion } = await import('./search');
     expect(titles(recipesForOccasion(recipes, 'hanukkah'))).toEqual(['סופגניות ביתיות לחנוכה']);
     expect(titles(recipesForOccasion(recipes, 'shabbat'))).toContain('חלה מתוקה לשבת');
+  });
+});
+
+describe('occasion matching uses whole words', () => {
+  it('does not treat potatoes as a Rosh Hashana apple', async () => {
+    const { recipesForOccasion } = await import('./search');
+    const potato = { ...recipes[0], id: 'p', title: 'תפוחי אדמה בתנור', occasions: undefined, story: undefined };
+    const honey = { ...recipes[0], id: 'h', title: 'עוגת דבש של סבתא', occasions: undefined, story: undefined };
+    const latkes = { ...recipes[0], id: 'l', title: 'לביבות תפוחי אדמה לחנוכה', occasions: undefined, story: undefined };
+    expect(recipesForOccasion([potato, honey], 'rosh-hashana').map((r) => r.id)).toEqual(['h']);
+    expect(recipesForOccasion([latkes], 'hanukkah').map((r) => r.id)).toEqual(['l']);
   });
 });

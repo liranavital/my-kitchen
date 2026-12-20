@@ -12,12 +12,20 @@ import IngredientList from './IngredientList';
 import ServingsControl from './ServingsControl';
 import { useToast } from './Toast';
 import Sheet from './Sheet';
+import { petalPop, petalRain } from '../lib/celebrate';
+import Bloom from './Bloom';
+import { RecipeImage } from './RecipeCard';
+import { PROFILE } from '../data/profile';
+import { hebrewDateLabel } from '../lib/hebcal';
+import { cookedMilestone } from '../lib/milestones';
 
 interface Props {
   recipe: Recipe;
   servings: number;
   onServingsChange: (n: number) => void;
   onCooked: () => void;
+  /** כמה ארוחות בושלו עד עכשיו (מכל הספר) – בשביל חגיגות של אבני דרך */
+  cookedTotal?: number;
 }
 
 const QUICK_MINUTES = [1, 3, 5, 10, 15, 20, 30, 45, 60];
@@ -25,7 +33,7 @@ type View = 'focus' | 'list';
 const VIEW_KEY = 'mk:cookView';
 const TIP_KEY = 'mk:cookTipSeen';
 
-export default function CookingMode({ recipe, servings, onServingsChange, onCooked }: Props) {
+export default function CookingMode({ recipe, servings, onServingsChange, onCooked, cookedTotal = 0 }: Props) {
   const toast = useToast();
   const { supported: wakeSupported, locked } = useWakeLock(true);
   const { start, stopRinging, timers } = useTimers();
@@ -78,13 +86,16 @@ export default function CookingMode({ recipe, servings, onServingsChange, onCook
     [recipe.steps, total],
   );
 
+  // כיוון המעבר בין שלבים – בשביל "דפדוף" מהצד הנכון (ב-RTL קדימה נכנס משמאל)
+  const [stepDir, setStepDir] = useState<'next' | 'prev'>('next');
   const goTo = useCallback(
     (i: number) => {
       const next = Math.max(0, Math.min(total, i));
+      setStepDir(next >= index ? 'next' : 'prev');
       setIndex(next);
       if (readAloud || voiceOn) readStep(next);
     },
-    [total, readAloud, voiceOn, readStep],
+    [total, readAloud, voiceOn, readStep, index],
   );
 
   const completeAndNext = useCallback(() => {
@@ -177,8 +188,18 @@ export default function CookingMode({ recipe, servings, onServingsChange, onCook
     if (logged) return;
     onCooked();
     setLogged(true);
-    toast('נרשם ביומן הבישולים ❤️');
+    // "תקציב" חגיגות: גשם עלי כותרת רק באבני דרך נדירות; בכל בישול אחר – פריחה קטנה ושקטה
+    const milestone = cookedMilestone(cookedTotal + 1);
+    if (milestone) {
+      petalRain({ count: 32 });
+      toast(milestone);
+    } else {
+      petalPop(window.innerWidth / 2, window.innerHeight / 2);
+      toast('נרשם ביומן הבישולים ❤️');
+    }
   };
+
+
 
   const dismissTip = () => {
     localStorage.setItem(TIP_KEY, '1');
@@ -190,9 +211,13 @@ export default function CookingMode({ recipe, servings, onServingsChange, onCook
 
   const finishedCard = (
     <div className="cook-finished">
-      <div className="big">🎉</div>
-      <h2>בתאבון!</h2>
-      <p>עוד מתכון מושלם יצא מהמטבח של אמא ❤️</p>
+      {/* רגע השיא: המנה על צלחת, והפרח "נחתם" עליה עם התאריך העברי של היום */}
+      <div className="finale-plate" aria-hidden="true">
+        <RecipeImage recipe={recipe} className="finale-img" />
+        <Bloom size={66} className="finale-seal" />
+      </div>
+      <h2>בתאבון, {PROFILE.name}!</h2>
+      <p className="finale-date">{hebrewDateLabel(new Date())} · עוד מתכון שיצא מהמטבח שלך</p>
       {view === 'focus' && (
         <button className="link-btn" onClick={() => goTo(total - 1)}>
           → חזרה לשלב האחרון
@@ -314,7 +339,7 @@ export default function CookingMode({ recipe, servings, onServingsChange, onCook
                   <button key={i} tabIndex={-1} className={`dot ${i === index ? 'current' : ''} ${done.includes(i) ? 'done' : ''}`} onClick={() => goTo(i)} />
                 ))}
               </div>
-              <article className="focus-card" key={index} aria-live="polite">
+              <article className={`focus-card step-${stepDir}`} key={index} aria-live="polite">
                 <p className="focus-text">{recipe.steps[index]}</p>
                 {stepIngredients[index]?.length > 0 && (
                   <div className="step-ings">

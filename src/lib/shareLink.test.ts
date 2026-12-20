@@ -27,3 +27,73 @@ describe('share link', () => {
     await expect(decodeRecipe('not-a-recipe')).rejects.toThrow();
   });
 });
+
+describe('hostile or broken links', () => {
+  const encodeRaw = async (obj: unknown) => {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj));
+    const out = new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw')));
+    const b = new Uint8Array(await out.arrayBuffer());
+    let s = '';
+    for (const x of b) s += String.fromCharCode(x);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+
+  it('normalizes wrong types instead of saving them', async () => {
+    const back = await decodeRecipe(
+      await encodeRaw({
+        id: '../../evil',
+        title: '  עוגה  ',
+        category: 'not-a-category',
+        servings: 'a lot',
+        prepMinutes: -5,
+        cookMinutes: 1e9,
+        ingredients: ['2 ביצים', 42, { toString: 1 }, null],
+        steps: 'not an array',
+        secretNotes: { a: 1 },
+        occasions: ['hanukkah', 'hanukkah', '__proto__', 7],
+        emoji: '🍰🍰🍰🍰🍰🍰🍰🍰🍰🍰',
+      }),
+    );
+    expect(back.id).toBe('');
+    expect(back.title).toBe('עוגה');
+    expect(back.category).toBe('mains');
+    expect(back.servings).toBe(4);
+    expect(back.prepMinutes).toBe(0);
+    expect(back.cookMinutes).toBe(1440);
+    expect(back.ingredients).toEqual(['2 ביצים']);
+    expect(back.steps).toEqual([]);
+    expect(back.secretNotes).toBe('');
+    expect(back.occasions).toEqual(['hanukkah']);
+    expect(back.emoji!.length).toBeLessThanOrEqual(8);
+  });
+
+  it('rejects links without a recipe, oversized links and decompression bombs', async () => {
+    await expect(decodeRecipe(await encodeRaw({ title: '', ingredients: ['x'] }))).rejects.toThrow();
+    await expect(decodeRecipe(await encodeRaw({ title: 'x', ingredients: [], steps: [] }))).rejects.toThrow();
+    await expect(decodeRecipe(await encodeRaw([1, 2, 3]))).rejects.toThrow();
+    await expect(decodeRecipe('A'.repeat(70_000))).rejects.toThrow();
+    const bomb = await encodeRaw({ title: 'x', ingredients: ['x'], steps: ['a'.repeat(2_000_000)] });
+    expect(bomb.length).toBeLessThan(10_000);
+    await expect(decodeRecipe(bomb)).rejects.toThrow();
+  });
+
+  it('caps the size of every field', async () => {
+    const back = await decodeRecipe(
+      await encodeRaw({ title: 'ט'.repeat(1000), ingredients: Array(250).fill('ק'.repeat(600)), steps: ['ש'.repeat(5000)] }),
+    );
+    expect(back.title.length).toBe(200);
+    expect(back.ingredients.length).toBe(200);
+    expect(back.ingredients[0].length).toBe(500);
+    expect(back.steps[0].length).toBe(2000);
+  });
+});
+
+describe('importDataFromText / sameRecipe', () => {
+  it('finds the import code inside a pasted WhatsApp message', async () => {
+    const { importDataFromText, sameRecipe } = await import('./shareLink');
+    expect(importDataFromText('שלחתי לך!\n📲 להוספה:\nhttps://x.pages.dev/#/import/abcDEF_123-xyz0123456789')).toBe('abcDEF_123-xyz0123456789');
+    expect(importDataFromText('סתם טקסט')).toBeNull();
+    expect(sameRecipe(cake, { ...cake })).toBe(true);
+    expect(sameRecipe(cake, { ...cake, steps: [...cake.steps, 'עוד שלב'] })).toBe(false);
+  });
+});

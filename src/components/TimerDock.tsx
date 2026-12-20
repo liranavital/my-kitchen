@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { formatClock } from '../lib/timers';
 import { remainingSeconds, useTimers } from '../hooks/useTimers';
 import { navigate, type Route } from '../hooks/useHashRoute';
@@ -8,10 +8,22 @@ export default function TimerDock({ route }: { route: Route }) {
   const { timers, now, togglePause, addMinute, remove, stopRinging } = useTimers();
   const ringing = timers.filter((t) => t.ringing);
 
-  // מפנים מקום לפס בתחתית המסך (לכפתורים הצפים ולתוכן)
+  // מפנים מקום לפס בתחתית המסך – לפי הגובה האמיתי שלו (גם עם כמה טיימרים וטקסט גדול)
+  const dockRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const h = timers.length ? timers.length * 74 + 12 : 0;
-    document.documentElement.style.setProperty('--dock-h', `${h}px`);
+    const el = dockRef.current;
+    const set = (h: number) => document.documentElement.style.setProperty('--dock-h', `${Math.ceil(h)}px`);
+    if (!el) {
+      set(0);
+      return;
+    }
+    set(el.offsetHeight + 8);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => set(el.offsetHeight + 8)) : null;
+    ro?.observe(el);
+    return () => {
+      ro?.disconnect();
+      set(0);
+    };
   }, [timers.length]);
 
   if (!timers.length) return null;
@@ -33,7 +45,7 @@ export default function TimerDock({ route }: { route: Route }) {
         </div>
       </div>
     )}
-    <div className="timer-dock" role="region" aria-label="טיימרים">
+    <div className="timer-dock" role="region" aria-label="טיימרים" ref={dockRef}>
       {timers.map((t) => {
         const left = remainingSeconds(t, now);
         const paused = t.pausedRemaining !== null;
