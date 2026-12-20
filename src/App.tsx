@@ -9,6 +9,10 @@ import CookingMode from './components/CookingMode';
 import RecipeForm from './components/RecipeForm';
 import MyBook from './components/MyBook';
 import { ToastProvider } from './components/Toast';
+import ShoppingList from './components/ShoppingList';
+import TimerDock from './components/TimerDock';
+import { TimersProvider } from './hooks/useTimers';
+import { useShoppingList } from './hooks/useShoppingList';
 
 export default function App() {
   const route = useHashRoute();
@@ -16,6 +20,7 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(() => !sessionStorage.getItem('mk:splash'));
   /** מספר המנות שנבחר לכל מתכון – נשמר בין תצוגת המתכון למצב בישול */
   const [servingsById, setServingsById] = useState<Record<string, number>>({});
+  const shopping = useShoppingList();
 
   useEffect(() => {
     loadRecipes().then(setRecipes);
@@ -70,7 +75,7 @@ export default function App() {
     } else {
       switch (route.name) {
         case 'home':
-          page = <Home recipes={recipes} onToggleFavorite={toggleFavorite} />;
+          page = <Home recipes={recipes} onToggleFavorite={toggleFavorite} shoppingCount={shopping.items.filter((i) => !i.checked).length} />;
           break;
         case 'recipe':
           page = (
@@ -79,6 +84,7 @@ export default function App() {
               servings={servingsFor(current!)}
               onServingsChange={(n) => setServings(current!, n)}
               onToggleFavorite={() => toggleFavorite(current!)}
+              onAddToShopping={(lines) => shopping.addLines(lines, current!.title)}
               onDelete={async () => {
                 await remove(current!.id);
                 navigate('/', true);
@@ -92,6 +98,9 @@ export default function App() {
               recipe={current!}
               servings={servingsFor(current!)}
               onServingsChange={(n) => setServings(current!, n)}
+              onCooked={() =>
+                upsert({ ...current!, cookedCount: (current!.cookedCount ?? 0) + 1, lastCooked: Date.now(), updatedAt: current!.updatedAt })
+              }
             />
           );
           break;
@@ -119,14 +128,20 @@ export default function App() {
         case 'book':
           page = <MyBook recipes={recipes} onImport={importMany} />;
           break;
+        case 'shopping':
+          page = <ShoppingList list={shopping} />;
+          break;
       }
     }
   }
 
   return (
     <ToastProvider>
-      {showSplash && <Splash onDone={closeSplash} ready={recipes !== null} />}
-      <main className="app">{page}</main>
+      <TimersProvider>
+        {showSplash && <Splash onDone={closeSplash} ready={recipes !== null} />}
+        <main className="app">{page}</main>
+        <TimerDock route={route} />
+      </TimersProvider>
     </ToastProvider>
   );
 }

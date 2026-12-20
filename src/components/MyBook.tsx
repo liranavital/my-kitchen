@@ -4,6 +4,7 @@ import { buildBackup, downloadBackup, parseBackup } from '../lib/storage';
 import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from '../lib/install';
 import { goBack } from '../hooks/useHashRoute';
 import Logo from './Logo';
+import { applyTextSize, getTextSize, TEXT_SIZES, type TextSize } from '../lib/prefs';
 import { useToast } from './Toast';
 
 export default function MyBook({ recipes, onImport }: { recipes: Recipe[]; onImport: (list: Recipe[]) => Promise<void> }) {
@@ -18,6 +19,8 @@ export default function MyBook({ recipes, onImport }: { recipes: Recipe[]; onImp
   }, []);
 
   const favorites = recipes.filter((r) => r.favorite).length;
+  const cookedTotal = recipes.reduce((n, r) => n + (r.cookedCount ?? 0), 0);
+  const [textSize, setTextSize] = useState<TextSize>(getTextSize());
   const standalone = isStandalone();
 
   const shareBackupFile = async () => {
@@ -73,6 +76,32 @@ export default function MyBook({ recipes, onImport }: { recipes: Recipe[]; onImp
             <strong>{favorites}</strong>
             <span>מועדפים</span>
           </div>
+          <div>
+            <strong>{cookedTotal}</strong>
+            <span>ארוחות בושלו</span>
+          </div>
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>🔠 גודל הטקסט</h2>
+        <p className="hint">קשה לקרוא מרחוק? אפשר להגדיל את כל הטקסט באפליקציה.</p>
+        <div className="segmented" role="radiogroup" aria-label="גודל טקסט">
+          {TEXT_SIZES.map((t, i) => (
+            <button
+              key={t.id}
+              role="radio"
+              aria-checked={textSize === t.id}
+              className={textSize === t.id ? 'active' : ''}
+              style={{ fontSize: `${1 + i * 0.15}rem` }}
+              onClick={() => {
+                applyTextSize(t.id);
+                setTextSize(t.id);
+              }}
+            >
+              א {t.label}
+            </button>
+          ))}
         </div>
       </section>
 

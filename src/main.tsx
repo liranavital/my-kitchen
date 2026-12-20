@@ -11,8 +11,11 @@ import '@fontsource/frank-ruhl-libre/hebrew-900.css';
 import '@fontsource/frank-ruhl-libre/latin-700.css';
 import './styles.css';
 import './lib/install';
+import { applyTextSize } from './lib/prefs';
 import App from './App';
 import { registerSW } from 'virtual:pwa-register';
+
+applyTextSize();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   registerSW({ immediate: true });

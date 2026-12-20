@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, type CategoryId, type Recipe } from '../types';
 import { searchRecipes } from '../lib/search';
 import { navigate } from '../hooks/useHashRoute';
-import RecipeCard from './RecipeCard';
+import RecipeCard, { RecipeImage } from './RecipeCard';
 import Logo from './Logo';
 
 type Filter = CategoryId | 'all' | 'favorites';
@@ -24,7 +24,15 @@ function useSessionState<T>(key: string, initial: T) {
   return [value, setValue] as const;
 }
 
-export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[]; onToggleFavorite: (r: Recipe) => void }) {
+export default function Home({
+  recipes,
+  onToggleFavorite,
+  shoppingCount,
+}: {
+  recipes: Recipe[];
+  onToggleFavorite: (r: Recipe) => void;
+  shoppingCount: number;
+}) {
   const [query, setQuery] = useSessionState('mk:query', '');
   const [filter, setFilter] = useSessionState<Filter>('mk:filter', 'all');
 
@@ -44,6 +52,16 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
     return c;
   }, [recipes]);
 
+  const recent = useMemo(
+    () =>
+      recipes
+        .filter((r) => r.lastCooked)
+        .sort((a, b) => (b.lastCooked ?? 0) - (a.lastCooked ?? 0))
+        .slice(0, 6),
+    [recipes],
+  );
+  const showRecent = !query && filter === 'all' && recent.length > 0;
+
   const filters: { id: Filter; label: string }[] = [
     { id: 'all', label: '📖 הכל' },
     { id: 'favorites', label: '❤️ מועדפים' },
@@ -54,15 +72,21 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
     <div className="home">
       <header className="home-header">
         <div className="brand">
-          <Logo size={52} />
+          <Logo size={46} />
           <div>
             <h1 className="brand-title">המטבח של אמא</h1>
             <p className="brand-sub">{greeting()}</p>
           </div>
         </div>
-        <button className="icon-btn" onClick={() => navigate('/book')} aria-label="הספר שלי – גיבוי והגדרות">
-          ⚙️
-        </button>
+        <div className="header-actions">
+          <button className="icon-btn badge-wrap" onClick={() => navigate('/shopping')} aria-label={`רשימת קניות (${shoppingCount})`}>
+            🛒
+            {shoppingCount > 0 && <span className="badge">{shoppingCount}</span>}
+          </button>
+          <button className="icon-btn" onClick={() => navigate('/book')} aria-label="הספר שלי – גיבוי והגדרות">
+            ⚙️
+          </button>
+        </div>
       </header>
 
       <div className="search">
@@ -97,6 +121,20 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
           </button>
         ))}
       </nav>
+
+      {showRecent && (
+        <section className="recent" aria-label="בישלת לאחרונה">
+          <h2>👩‍🍳 בישלת לאחרונה</h2>
+          <div className="recent-row">
+            {recent.map((r) => (
+              <button key={r.id} className="recent-item" onClick={() => navigate(`/recipe/${encodeURIComponent(r.id)}`)}>
+                <RecipeImage recipe={r} />
+                <span>{r.title}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {results.length > 0 ? (
         <section className="grid" aria-label="מתכונים">

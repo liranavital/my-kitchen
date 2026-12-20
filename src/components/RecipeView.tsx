@@ -8,6 +8,9 @@ import { RecipeImage } from './RecipeCard';
 import ServingsControl from './ServingsControl';
 import IngredientList from './IngredientList';
 import { useToast } from './Toast';
+import AddToShopping from './AddToShopping';
+import { scaleIngredients } from '../lib/scale';
+import { cookedSummary } from '../lib/cooked';
 
 interface Props {
   recipe: Recipe;
@@ -15,11 +18,14 @@ interface Props {
   onServingsChange: (n: number) => void;
   onToggleFavorite: () => void;
   onDelete: () => void;
+  onAddToShopping: (lines: string[]) => void;
 }
 
-export default function RecipeView({ recipe, servings, onServingsChange, onToggleFavorite, onDelete }: Props) {
+export default function RecipeView({ recipe, servings, onServingsChange, onToggleFavorite, onDelete, onAddToShopping }: Props) {
   const toast = useToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [showShopping, setShowShopping] = useState(false);
+  const cooked = cookedSummary(recipe.cookedCount, recipe.lastCooked);
   const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
   const cat = categoryOf(recipe.category);
   const id = encodeURIComponent(recipe.id);
@@ -44,7 +50,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
     <div className="recipe-page">
       <div className="hero">
         <RecipeImage recipe={recipe} className="hero-img" />
-        <div className="hero-bar">
+        <div className="hero-bar no-print">
           <button className="icon-btn glass" onClick={() => goBack('/')} aria-label="חזרה">
             →
           </button>
@@ -64,6 +70,12 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
           {cat.emoji} {cat.label}
         </span>
         <h1 className="recipe-title">{recipe.title}</h1>
+        {(recipe.from || cooked) && (
+          <div className="recipe-sub">
+            {recipe.from && <span className="from">📜 המתכון של {recipe.from}</span>}
+            {cooked && <span className="cooked">👩‍🍳 {cooked}</span>}
+          </div>
+        )}
 
         <div className="meta-row">
           {recipe.prepMinutes > 0 && (
@@ -87,15 +99,26 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
           </div>
         </div>
 
-        <button className="btn btn-primary btn-xl cook-cta" onClick={() => navigate(`/recipe/${id}/cook`)}>
+        <button className="btn btn-primary btn-xl cook-cta no-print" onClick={() => navigate(`/recipe/${id}/cook`)}>
           👩‍🍳 מתחילים לבשל!
         </button>
+
+        {recipe.story?.trim() && (
+          <section className="story">
+            <h2>📖 הסיפור של המתכון</h2>
+            <p>{recipe.story}</p>
+          </section>
+        )}
 
         <section className="section">
           <div className="section-head">
             <h2>מצרכים</h2>
+            <button className="btn btn-ghost btn-sm no-print" onClick={() => setShowShopping(true)}>
+              🛒 לרשימת הקניות
+            </button>
           </div>
           <ServingsControl base={recipe.servings} value={servings} onChange={onServingsChange} />
+          <p className="print-only">כמויות ל-{servings} מנות</p>
           {factor !== 1 && <p className="scaled-note">הכמויות חושבו מחדש עבור {servings} מנות ✨</p>}
           <IngredientList ingredients={recipe.ingredients} factor={factor} />
         </section>
@@ -119,16 +142,32 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
           </section>
         )}
 
-        <div className="share-row">
+        <div className="share-row no-print">
           <button className="btn btn-whatsapp" onClick={shareWhatsApp}>
             <WhatsAppIcon /> שיתוף ב-WhatsApp
           </button>
           <button className="btn btn-ghost" onClick={shareOther}>
             📤 שיתוף אחר
           </button>
+          <button className="btn btn-ghost" onClick={() => window.print()}>
+            🖨️ הדפסה
+          </button>
         </div>
 
-        <div className="danger-zone">
+        {showShopping && (
+          <AddToShopping
+            lines={scaleIngredients(recipe.ingredients, factor)}
+            servings={servings}
+            onClose={() => setShowShopping(false)}
+            onAdd={(lines) => {
+              onAddToShopping(lines);
+              setShowShopping(false);
+              toast(`נוספו ${lines.length} מצרכים לרשימת הקניות 🛒`);
+            }}
+          />
+        )}
+
+        <div className="danger-zone no-print">
           {confirmDelete ? (
             <div className="confirm">
               <p>למחוק את "{recipe.title}"? אי אפשר לבטל.</p>
