@@ -81,6 +81,14 @@ describe('drafts', () => {
     expect(draftToRecipe(stale, existing, NOW)).toMatchObject({ title: 'מרק ערוך', favorite: true, cookedCount: 5, lastCooked: 90, createdAt: 5, updatedAt: NOW });
     expect(draftToRecipe({ title: 'חדש', favorite: true }, undefined, NOW)!.favorite).toBe(true);
   });
+  it('files a recipe by its name until she picks a type herself', () => {
+    const kinds = (draft: Parameters<typeof draftToRecipe>[0], existing?: Recipe) => draftToRecipe(draft, existing, NOW)!.categories;
+    expect(kinds({ title: 'עוגת תפוחים', categories: [] })).toEqual(['desserts']);
+    expect(kinds({ title: 'עוגת תפוחים', categories: ['holidays'] })).toEqual(['holidays']);
+    expect(kinds({ title: 'הסוד של רותי' })).toEqual(['mains']);
+    // שינוי שם לא מעביר מתכון שכבר בספר
+    expect(kinds({ title: 'עוגת מרק' }, soup)).toEqual(soup.categories);
+  });
   it('knows an empty draft', () => {
     expect(draftHasContent({})).toBe(false);
     expect(draftHasContent({ title: ' ', ingredients: ['', ' '], categories: ['soups'] })).toBe(false);

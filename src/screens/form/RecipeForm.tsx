@@ -10,7 +10,7 @@ import { goBack } from '../../hooks/useHashRoute';
 import { petalRain } from '../../lib/celebrate';
 import { OCCASIONS } from '../../lib/hebcal';
 import { changesFrom } from '../../lib/drafts';
-import { draftHasContent, draftToRecipe } from '../../lib/recipe';
+import { draftHasContent, draftToRecipe, kindsOf } from '../../lib/recipe';
 import ChipPicker from './ChipPicker';
 import { fromLines, toLines } from './lines';
 import LinesEditor from './LinesEditor';
@@ -161,7 +161,7 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
 
       <section>
         <h2 className="section-title">איזה סוג?</h2>
-        <ChipPicker label="סוג המתכון" options={CATEGORIES} value={fields.categories} onChange={(categories) => set({ categories })} />
+        <ChipPicker label="סוג המתכון" options={CATEGORIES} value={kindsOf(draft)} onChange={(categories) => set({ categories })} />
       </section>
 
       <section>

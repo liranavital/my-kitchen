@@ -3,6 +3,7 @@
  * העיקרון: לתקן ולהשלים, אף פעם לא לזרוק תוכן שאמא כתבה.
  */
 import { CATEGORIES, DEFAULT_CATEGORY, type CategoryId, type Recipe, type RecipeDraft, type RecipeSource } from '../types';
+import { guessCategories } from './guessCategory';
 import { OCCASIONS, type OccasionId } from './hebcal';
 
 export function newId(): string {
@@ -77,13 +78,17 @@ export function normalizeRecipe(raw: unknown, now = Date.now()): Recipe | null {
   };
 }
 
+/** הסוג שהיא בחרה, ועד שבחרה: ניחוש מהשם. בלי זה "עוגת תפוחים" הייתה נכנסת לעיקריות */
+export const kindsOf = (d: RecipeDraft): CategoryId[] => (d.categories?.length ? d.categories : (guessCategories(d.title ?? '', d.ingredients) ?? []));
+
 /**
  * טיוטה מוכנה לשמירה. existing = עריכה של מתכון קיים.
  * הלב ויומן הבישולים נלקחים תמיד מהמתכון עצמו: טיוטה יכולה לחכות שבוע, ובינתיים היא בישלה וסימנה.
  */
 export function draftToRecipe(draft: RecipeDraft, existing?: Recipe, now = Date.now()): Recipe | null {
   const { cookedCount, lastCooked, favorite = draft.favorite } = existing ?? {};
-  return normalizeRecipe({ ...existing, ...draft, cookedCount, lastCooked, favorite, id: existing?.id, createdAt: existing?.createdAt, updatedAt: now }, now);
+  const whole = { ...existing, ...draft };
+  return normalizeRecipe({ ...whole, categories: kindsOf(whole), cookedCount, lastCooked, favorite, id: existing?.id, createdAt: existing?.createdAt, updatedAt: now }, now);
 }
 
 /** יומן הבישולים אף פעם לא מתקצר, גם כשגרסה אחרת של המתכון מחליפה אותו */

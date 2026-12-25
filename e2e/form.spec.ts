@@ -142,3 +142,18 @@ test('הערה ארוכה נראית כולה בזמן שכותבים, גם כש
   await app.getByRole('button', { name: 'לשנות את ההערה' }).click();
   expect(await app.getByRole('textbox', { name: 'ההערות שלי' }).evaluate(isWhole)).toBe(true);
 });
+
+test('מתכון שהיא כותבת נכנס לסוג הנכון גם בלי לבחור, והבחירה שלה קובעת', async ({ app }) => {
+  await go(app, '/new/apple-cake');
+  const kinds = app.getByRole('group', { name: 'סוג המתכון' });
+  await app.getByLabel('איך קוראים למתכון?').fill('עוגת תפוחים של רותי');
+  await expect(kinds.locator('[aria-pressed="true"]')).toHaveText(['קינוחים']);
+  await kinds.getByRole('button', { name: 'חגים' }).click();
+  await kinds.getByRole('button', { name: 'קינוחים' }).click();
+  await expect(kinds.locator('[aria-pressed="true"]')).toHaveText(['חגים']);
+  await kinds.getByRole('button', { name: 'חגים' }).click();
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await expect(app.getByRole('heading', { name: 'עוגת תפוחים של רותי' })).toBeVisible();
+  await go(app, '/category/desserts');
+  await expect(app.getByText('עוגת תפוחים של רותי')).toBeVisible();
+});
