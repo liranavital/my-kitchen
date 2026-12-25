@@ -21,6 +21,8 @@ const WHEN = /^(?:אתמול|היום|אמש|השבוע|בשבת|סוף|גם|א�
 /** כאן השם נגמר: "עוגת הגזר אז ככה", "הפשטידה כמו שאמרתי" */
 const AFTER_NAME = /^(?:אז|כי|ככה|כמו|לפני|אחרי|של(?:ה|ו|הם|הן)|מ?אתמול|היום|מה?שבת|סוף|פשוט|רק|גם|שוב|כבר|אבל|או|יש|מאוד|ממש|את|איך|מה|אם|נכון|ואז|וגם|ואת|ל[-־]?\d.*)$/;
 const MAKING = /^(?:עושים|עושה|לעשות|מכינים|מכינה|להכין|ה?סוד)$/;
+/** "מאפינס גבינה זה הלהיט של הנכדים": מספרים על המאכל, והשם הוא מה שלפני */
+const IS = /^(?:זה|זו|זאת|הוא|היא|הם|הן)$/;
 const DANGLING = /^(?:של|עם|על|בלי|מ|ב|ל)$/;
 const LONGEST = 7;
 
@@ -129,7 +131,7 @@ export function dishNameIn(text: string): string {
       while (before >= 0 && WHEN.test(words[before])) before--;
       // "המתכון המקורי של קרפלך"
       const ofRecipe = words[before] === 'של' && recipe >= 0 && before - recipe <= 2 && !word.startsWith('ה');
-      const presented = before >= 0 ? ofRecipe || isTalk(words[before]) || MAKING.test(words[before]) : i > 0 || name.length === words.length || SOURCE.test(words[name.length]) || word.startsWith('ה') || withoutFor(word) !== word;
+      const presented = before >= 0 ? ofRecipe || isTalk(words[before]) || MAKING.test(words[before]) : i > 0 || name.length === words.length || SOURCE.test(words[name.length]) || (IS.test(words[name.length]) && !isIngredientOnly(name.join(' '))) || word.startsWith('ה') || withoutFor(word) !== word;
       if (presented) return withoutFor(name.join(' '));
       break;
     }

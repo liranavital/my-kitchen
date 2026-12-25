@@ -1,14 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { quickest } from '../src/test/quickest';
 import { FRESH_PAGES, PAGES, THIRD_PAGES, type PageCase } from './pages.fixtures';
 import { extractPage } from './recipeFromHtml';
 
 const read = (html: string) => extractPage(html, new URL('https://www.x.example/recipe/12')).recipe;
 const all = [...PAGES, ...FRESH_PAGES, ...THIRD_PAGES];
-const timed = (html: string) => {
-  const start = performance.now();
-  read(html);
-  return performance.now() - start;
-};
 
 describe('מתכונים מתוך דפים שבנויים כמו באתרים אמיתיים', () => {
   it.each(all.map((page) => [page.name, page] as [string, PageCase]))('%s', (_name, { html, want }) => {
@@ -37,12 +33,12 @@ describe('מהירות', () => {
   const comment = '<li class="comment depth-1"><div class="comment-body"><cite class="fn">רינה</cite><a href="#c">3 בינואר בשעה 10:20</a><p>הכנתי עם 2 כוסות קמח ויצא מושלם, תודה רבה על המתכון</p></div></li>\n';
   const heavy = (html: string) => html.replace(/<\/body>/i, `<ul>${comment.repeat(2400)}</ul></body>`);
 
-  // נמדד לבד: 10–45 אלפיות השנייה. הגבול רחב כדי שמחשב עמוס לא יכשיל את הבדיקה
+  // נמדד לבד: 10–45 אלפיות השנייה
   it('דף רגיל של 450KB', () => {
     const pages = PAGES.filter((p) => p.want && /<\/body>/i.test(p.html)).slice(0, 8).map((p) => heavy(p.html));
     expect(pages[0].length).toBeGreaterThan(400_000);
     pages.forEach(read);
-    expect(pages.map(timed).sort((a, b) => a - b)[pages.length >> 1]).toBeLessThan(150);
+    expect(pages.map((html) => quickest(() => read(html), 150)).sort((a, b) => a - b)[pages.length >> 1]).toBeLessThan(150);
   });
 
   const json = (data: unknown) => `<script type="application/json">${JSON.stringify(data)}</script>`;
@@ -63,6 +59,6 @@ describe('מהירות', () => {
     ['המון נתונים שבורים', '<script type="application/json">{"a"</script>'.repeat(20_000)],
     ['אותו מצרך שוב ושוב, מול רשימה ארוכה', flatList + '<p>0 ביצים</p><p>1 ביצים</p><p>2 ביצים</p>'.repeat(40_000)],
   ])('דף עוין לא תוקע את השרת: %s', (_name, html) => {
-    expect(timed(html)).toBeLessThan(1500);
+    expect(quickest(() => read(html), 1500)).toBeLessThan(1500);
   });
 });

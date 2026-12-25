@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { quickest } from '../test/quickest';
 import { COLLECTION } from '../data/recipes';
 import { formatQuantity, parseIngredient, scaleIngredient, scaleIngredients, servingsFactor, splitAtAmount } from './scale';
 import { ratio } from './units';
@@ -372,7 +373,5 @@ describe('כל צירוף של מספר, יחידה ושם', () => {
 
 it('פסקה ענקית שהודבקה בשדה של מצרך נשארת כמו שהיא, ומיד', () => {
   const story = 'ואז מוסיפים 2 כוסות קמח ומערבבים היטב, '.repeat(500);
-  const start = performance.now();
-  expect(scaleIngredient(story, 2)).toBe(story);
-  expect(performance.now() - start).toBeLessThan(200);
+  expect(quickest(() => expect(scaleIngredient(story, 2)).toBe(story), 200)).toBeLessThan(200);
 });

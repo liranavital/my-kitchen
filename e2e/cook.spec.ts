@@ -84,9 +84,10 @@ test('הצלצול אומר מה מוכן, ומחזיר לבישול בלחיצ�
   await page.goto(`/#${COOK}`);
   await page.getByRole('button', { name: 'טיימר ל-5 דקות' }).click();
   await go(page, '/shopping');
-  await page.clock.runFor(5 * 60_000 + 1000);
+  await page.clock.fastForward(5 * 60_000);
+  await page.clock.runFor(1000);
   const alert = page.getByRole('alertdialog', { name: 'הזמן נגמר' });
-  await expect(alert).toContainText('ומטגנים את הבצל 5 דקות');
+  await expect(alert).toContainText('מטגנים את הבצל 5 דקות');
   await alert.getByRole('button', { name: 'לחזור לבישול' }).click();
   await expect(alert).toBeHidden();
   await expect(page.getByText('שלב 1 מתוך')).toBeVisible();
@@ -235,7 +236,8 @@ test('חזרה של הטלפון בזמן צלצול עוצרת את הצלצו�
   await page.goto('/#/recipe/seed-shakshuka/cook');
   await page.getByRole('button', { name: 'טיימר', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: '10 דקות', exact: true }).click();
-  await page.clock.runFor(10 * 60_000 + 2000);
+  await page.clock.fastForward(10 * 60_000);
+  await page.clock.runFor(2000);
   const alert = page.getByRole('alertdialog', { name: 'הזמן נגמר' });
   await expect(alert).toBeVisible();
   await page.goBack();

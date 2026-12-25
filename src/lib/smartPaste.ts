@@ -210,7 +210,9 @@ function servingsIn(text: string): number | undefined {
     text.match(new RegExp(`${AMOUNT}\\s*(?:${PEOPLE})(?![א-ת])`)) ??
     text.match(/(?:מנות|כמות)\s*[:\-–]\s*(\d+)/) ??
     // "2 פרוסות לחם" הוא מצרך. רק "ל-30 עוגיות" או "יוצא 30 עוגיות" הם כמות
-    text.match(new RegExp(`(?:^|[\\s(])(?:ל|כ|לכ|${COMES_OUT})[-־\\s]*(?:כ-?\\s*)?${AMOUNT}\\s*(?:${PIECES})(?![א-ת])`, 'm'));
+    text.match(new RegExp(`(?:^|[\\s(])(?:ל|כ|לכ|${COMES_OUT})[-־\\s]*(?:כ-?\\s*)?${AMOUNT}\\s*(?:${PIECES})(?![א-ת])`, 'm')) ??
+    // "יוצא 12", לבד בשורה
+    text.match(new RegExp(`^${COMES_OUT}\\s+(?:כ-?\\s*)?${AMOUNT}[.!]?$`, 'm'));
   const n = m ? Number(m[1]) : 0;
   return n > 0 && n < 200 ? n : undefined;
 }
@@ -246,7 +248,7 @@ function minutesAfter(text: string, label: string): number | undefined {
 /** שורה שכולה פרטים ("6 מנות · 35 דק'", "הכנה: 20 דקות"). המידע ממנה כבר נאסף, והיא לא מצרך */
 const INFO_PART = new RegExp(
   `^(?:ה?המתנה\\s*:.+|(?:(?:מתאים|מספיק|${COMES_OUT})\\s+)?(?:ל|כ|לכ)?[-־\\s]*(?:כ-?)?${AMOUNT}\\s*(?:${PEOPLE})|` +
-    `(?:ל|כ|לכ|${COMES_OUT})[-־\\s]*(?:כ-?\\s*)?${AMOUNT}\\s*(?:${PIECES})[.!]?|(?:מספר\\s+)?(?:מנות|כמות)\\s*[:\\-–]\\s*\\d+.*|` +
+    `(?:ל|כ|לכ|${COMES_OUT})[-־\\s]*(?:כ-?\\s*)?${AMOUNT}\\s*(?:${PIECES})[.!]?|${COMES_OUT}\\s+(?:כ-?\\s*)?${AMOUNT}[.!]?|(?:מספר\\s+)?(?:מנות|כמות)\\s*[:\\-–]\\s*\\d+.*|` +
     `(?:זמן\\s*)?(?:ה?כנה|ה?כולל|ה?בישול|ה?אפייה|ה?הכנה|ה?עבודה)?\\s*[:\\-–]?\\s*(?:כ-?)?${DURATION})$`,
 );
 const isInfoLine = (line: string) =>
@@ -412,8 +414,14 @@ export function splitRecipes(raw: string): string[] {
   return cuts.map((from, i) => rows.slice(from, cuts[i + 1]).map((r) => r.row).join('\n'));
 }
 
+/** "א. לטגן", "ב. לבשל": מספור באותיות. רק כשיש גם א' וגם ב' בתחילת שורה, כי "ג. לביבות" לבד הוא לא מספור */
+function lettersToNumbers(raw: string): string {
+  const letters = [...raw.matchAll(/^[ \t]*([א-י])['׳]?[.)][ \t]+/gm)].map((m) => m[1]);
+  return letters.includes('א') && letters.includes('ב') ? raw.replace(/^([ \t]*)([א-י])['׳]?[.)][ \t]+/gm, (_, space, letter) => `${space}${'אבגדהוזחטי'.indexOf(letter) + 1}. `) : raw;
+}
+
 export function parseRecipeText(raw: string): ParsedRecipeText {
-  const lines = toLines(raw);
+  const lines = toLines(lettersToNumbers(raw));
   const farewell = takeFarewell(lines);
   const body = lines.map((l) => l.text).join('\n');
   const result: ParsedRecipeText = {
@@ -530,20 +538,27 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
       unsorted.push({ ...line, text: words.slice(amount).join(' ').replace(/\s*[-–:]+$/, '') });
       continue;
     }
+    // "שקית תערובת? לא צריך!": מה שלא צריך לא נכנס לרשימת הקניות
+    if (/[א-ת]\?\s+(?:לא|אין)(?![א-ת])/.test(text)) {
+      notes.push(text + line.tail);
+      continue;
+    }
     // "(הכי קל!)" מתחת לשם, לפני שהתחילה הרשימה
     if (!cooking && unsorted.length === 0 && result.title && /^\([^)\d]*\)$/.test(text) && !looksLikeIngredient(text.slice(1, -1))) {
       notes.push(text.slice(1, -1) + line.tail);
       continue;
     }
     if (unnamed) nickname ||= nicknameIn(text);
-    if (unnamed && isPlainName(text) && !nicknameIn(text)) {
+    // "לוקחת חזה עוף, פורסת דק" הוא כבר השלב הראשון
+    const taking = withoutTake(text) !== text && hasVerb(text);
+    if (unnamed && !taking && isPlainName(text) && !nicknameIn(text)) {
       result.title = (/מתכון/.test(text) && nameInside(text)) || tidyTitle(withoutFor(withoutHello(text))) || text;
       continue;
     }
 
     // "רונית נתנה לי את המתכון לעוגיות טחינה שאהבת": סיפור קטן לפני המצרכים. הוא לא שלב, והשם לפעמים בתוכו.
     // אחרי שהרשימה התחילה זה כבר לא סיפור, אלא שלב שנפתח במילה שלא הכרנו
-    if (!cooking && unsorted.length < 2 && (unnamed || wordCount(text) > 7) && !isList(text) && lastUseful > i) {
+    if (!cooking && !taking && unsorted.length < 2 && (unnamed || wordCount(text) > 7) && !isList(text) && lastUseful > i) {
       result.title ||= nameInside(text);
       result.said.push(text + line.tail);
       notes.push(text + line.tail);
