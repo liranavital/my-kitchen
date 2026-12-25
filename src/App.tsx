@@ -109,6 +109,7 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
           servings={servings}
           onServingsChange={setServings}
           onToggleFavorite={() => toggleFavorite(recipe)}
+          onSaveNotes={(notes) => upsert({ ...recipe, notes, updatedAt: Date.now() })}
           onAddToShopping={(lines) => shopping.addLines(lines, recipe.title)}
           onDelete={async () => {
             await book.remove(recipe.id);

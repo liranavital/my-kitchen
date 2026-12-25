@@ -75,6 +75,18 @@ html[data-nav='tab']::view-transition-new(root) {
     transform: translateX(-100%);
   }
 }
+/* התמונה שנלחצה ברשימה גדלה אל דף המתכון */
+::view-transition-group(recipe-art) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+::view-transition-old(recipe-art),
+::view-transition-new(recipe-art) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+
 /* ---------- חגיגות ---------- */
 .celebrate-canvas {
   position: fixed;

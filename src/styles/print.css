@@ -1,47 +1,51 @@
-/* ---------- הדפסה: כרטיס מתכון נקי ---------- */
+/* ---------- הדפסה: כרטיס מתכון נקי, שחור על לבן ---------- */
 @media print {
   @page {
     margin: 14mm;
   }
   :root {
+    --bg: #fff;
+    --bg-elev: #fff;
+    --label: #000;
+    --label-2: #333;
+    --accent-text: #000;
+    --gold-soft: #fff;
+    --separator: #ccc;
     color-scheme: light;
   }
-  body {
-    background: #fff;
-    color: #000;
-    font-size: 12pt;
+  html {
+    font-size: 13px !important;
   }
   .no-print,
-  .nav-bar,
   .tab-bar,
   .timer-dock,
   .timer-alert,
   .toast,
-  .splash {
+  .ing-check,
+  .recipe-hero.placeholder {
     display: none !important;
   }
   .print-only {
     display: block;
-    color: #555;
   }
-  .hero::after {
-    display: none;
-  }
-  .hero-img {
+  .recipe-hero {
     height: 6cm;
-    border-radius: 12px;
   }
-  .sheet {
-    margin: 0;
-    padding: 10px 0;
+  .recipe-paper {
+    margin-top: 0;
   }
-  .meta,
-  .secret,
-  .story {
+  .panel,
+  .note {
+    border: 0;
     box-shadow: none;
-    break-inside: avoid;
+    padding: 0;
   }
-  .steps li {
+  .ing {
+    min-height: 0;
+    padding: 3px 0;
+  }
+  .steps li,
+  .note {
     break-inside: avoid;
   }
 }

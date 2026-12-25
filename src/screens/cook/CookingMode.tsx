@@ -324,7 +324,7 @@ export default function CookingMode({ recipe, servings, onServingsChange, onCook
       {tab === 'ingredients' ? (
         <div className="cook-body">
           <ServingsControl base={recipe.servings} value={servings} onChange={onServingsChange} />
-          <IngredientList ingredients={recipe.ingredients} factor={factor} large />
+          <IngredientList ingredients={recipe.ingredients} factor={factor} />
         </div>
       ) : view === 'focus' ? (
         <div className="focus" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>

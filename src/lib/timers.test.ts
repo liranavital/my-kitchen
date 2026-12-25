@@ -33,7 +33,9 @@ describe('formatting', () => {
     expect(formatClock(3725)).toBe('1:02:05');
   });
   it('formats minutes in Hebrew', () => {
-    expect(formatMinutes(45)).toBe("45 דק'");
+    expect(formatMinutes(45)).toBe('45 דקות');
+    expect(formatMinutes(1)).toBe('דקה');
+    expect(formatMinutes(70)).toBe('שעה ו-10 דקות');
     expect(formatMinutes(90)).toBe('שעה וחצי');
     expect(formatMinutes(120)).toBe('שעתיים');
     expect(formatMinutes(0)).toBe('');

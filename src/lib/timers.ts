@@ -111,15 +111,15 @@ export function formatClock(totalSeconds: number): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
 
-/** 90 → "שעה וחצי", 45 → "45 דק'" */
+/** 90 → "שעה וחצי", 45 → "45 דקות" */
 export function formatMinutes(minutes: number): string {
   if (!minutes || minutes <= 0) return '';
-  if (minutes < 60) return `${minutes} דק'`;
+  if (minutes < 60) return minutes === 1 ? 'דקה' : `${minutes} דקות`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   const hours = h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : `${h} שעות`;
   if (m === 0) return hours;
   if (m === 30) return `${hours} וחצי`;
   if (m === 15) return `${hours} ורבע`;
-  return `${hours} ו-${m} דק'`;
+  return `${hours} ו-${m} דקות`;
 }

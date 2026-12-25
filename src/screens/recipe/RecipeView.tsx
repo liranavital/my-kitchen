@@ -1,212 +1,181 @@
-import { useEffect, useState } from 'react';
-import type { Recipe } from '../../types';
-import { categoryOf, mainCategory } from '../../types';
-import { formatMinutes } from '../../lib/timers';
-import { recipeToShareText, whatsappUrl } from '../../lib/share';
-import { navigate } from '../../hooks/useHashRoute';
-
-import ServingsControl from '../../components/ServingsControl';
-import IngredientList from '../../components/IngredientList';
-import { useToast } from '../../components/Toast';
-import AddToShopping from './AddToShopping';
-import { scaleIngredients } from '../../lib/scale';
-import { cookedSummary } from '../../lib/cooked';
-import { canShareLink, shareLink } from '../../lib/shareLink';
-import { OCCASIONS } from '../../lib/hebcal';
-import FavButton from '../../components/FavButton';
-import RecipeImage from '../../components/RecipeImage';
+import { useState } from 'react';
+import { categoryOf, type Recipe } from '../../types';
 import BackHeader from '../../components/BackHeader';
-import './recipe.css';
-import WhatsAppIcon from '../../components/WhatsAppIcon';
 import Icon from '../../components/Icon';
+import IngredientList from '../../components/IngredientList';
+import { totalMinutes } from '../../components/RecipeCard';
+import RecipeImage from '../../components/RecipeImage';
+import ServingsControl from '../../components/ServingsControl';
+import Sheet from '../../components/Sheet';
+import { useToast } from '../../components/Toast';
+import { navigate } from '../../hooks/useHashRoute';
+import { petalPopFrom } from '../../lib/celebrate';
+import { cookedSummary } from '../../lib/cooked';
+import { OCCASIONS } from '../../lib/hebcal';
+import { scaleIngredients } from '../../lib/scale';
+import { keepNumbers } from '../../lib/text';
+import { formatMinutes } from '../../lib/timers';
+import AddToShopping from './AddToShopping';
+import NotesCard from './NotesCard';
+import ShareSheet from './ShareSheet';
+import './recipe.css';
 
 interface Props {
   recipe: Recipe;
   servings: number;
   onServingsChange: (n: number) => void;
   onToggleFavorite: () => void;
+  onSaveNotes: (notes: string) => Promise<void>;
   onDelete: () => void;
   onAddToShopping: (lines: string[]) => void;
 }
 
-export default function RecipeView({ recipe, servings, onServingsChange, onToggleFavorite, onDelete, onAddToShopping }: Props) {
+export default function RecipeView({ recipe, servings, onServingsChange, onToggleFavorite, onSaveNotes, onDelete, onAddToShopping }: Props) {
   const toast = useToast();
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [showShopping, setShowShopping] = useState(false);
-  const cooked = cookedSummary(recipe.cookedCount, recipe.lastCooked);
+  const [sheet, setSheet] = useState<'shopping' | 'share' | 'delete' | null>(null);
+  const close = () => setSheet(null);
   const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
-  const cat = categoryOf(mainCategory(recipe));
-  const id = encodeURIComponent(recipe.id);
-
-  // קישור הייבוא מוכן מראש: בספארי, פתיחת WhatsApp/שיתוף חייבת לקרות מיד בלחיצה
-  const [importLink, setImportLink] = useState('');
-  useEffect(() => {
-    let alive = true;
-    if (canShareLink() && location.protocol.startsWith('http')) shareLink(recipe).then((l) => alive && setImportLink(l), () => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [recipe]);
-  const fullShareText = () => {
-    const text = recipeToShareText(recipe, servings);
-    return importLink ? `${text}\n\n📲 להוספת המתכון לספר המתכונים שלך בלחיצה:\n${importLink}` : text;
-  };
-
-  const shareWhatsApp = () => {
-    window.open(whatsappUrl(fullShareText()), '_blank', 'noopener');
-  };
-  const shareOther = async () => {
-    const text = fullShareText();
-    try {
-      if (navigator.share) await navigator.share({ title: recipe.title, text });
-      else {
-        await navigator.clipboard.writeText(text);
-        toast('המתכון הועתק – אפשר להדביק בכל מקום 📋');
-      }
-    } catch {
-      /* המשתמשת ביטלה */
-    }
-  };
+  const total = totalMinutes(recipe);
+  const cooked = cookedSummary(recipe.cookedCount, recipe.lastCooked);
+  const path = `/recipe/${encodeURIComponent(recipe.id)}`;
 
   return (
-    <div className="recipe-page">
-      <BackHeader title={recipe.title}>
-        <FavButton on={recipe.favorite} title={recipe.title} onToggle={onToggleFavorite} />
+    <div className="page recipe-page">
+      <BackHeader>
+        <button className="back-btn" onClick={() => navigate(`${path}/edit`)}>
+          <Icon name="edit" size={20} /> עריכה
+        </button>
       </BackHeader>
-      <div className="hero">
-        <RecipeImage recipe={recipe} />
-      </div>
-      <button className="btn btn-block no-print" onClick={() => navigate(`/recipe/${id}/edit`)}>
-        <Icon name="edit" /> עריכה
-      </button>
+      <RecipeImage recipe={recipe} className="recipe-hero" />
 
-      <div className="sheet">
-        <span className="chip-sm">
-          {cat.emoji} {cat.label}
-        </span>
-        <h1 className="recipe-title">{recipe.title}</h1>
-        {(recipe.from || cooked || (recipe.occasions?.length ?? 0) > 0) && (
-          <div className="recipe-sub">
-            {recipe.from && <span className="from">📜 המתכון של {recipe.from}</span>}
-            {recipe.occasions?.map((o) => (
-              <span key={o} className="occasion-tag">
-                {OCCASIONS[o]?.emoji} {OCCASIONS[o]?.label}
-              </span>
-            ))}
-            {cooked && <span className="cooked">👩‍🍳 {cooked}</span>}
-          </div>
+      <div className="recipe-paper">
+        <h1>{recipe.title}</h1>
+        {recipe.from && <p className="recipe-from">המתכון של {recipe.from}</p>}
+        <p className="recipe-meta">
+          {total > 0 && (
+            <span>
+              <Icon name="timer" size={22} /> {formatMinutes(total)}
+            </span>
+          )}
+          <span>
+            <Icon name="plate" size={22} /> {recipe.servings} מנות
+          </span>
+        </p>
+        {total > 0 && recipe.prepMinutes > 0 && recipe.cookMinutes > 0 && (
+          <p className="hint">
+            {formatMinutes(recipe.prepMinutes)} עבודה, ועוד {formatMinutes(recipe.cookMinutes)} על האש או בתנור
+          </p>
         )}
 
-        <div className="meta-row">
-          {recipe.prepMinutes > 0 && (
-            <div className="meta">
-              <span className="meta-icon">🔪</span>
-              <span className="meta-label">הכנה</span>
-              <strong>{formatMinutes(recipe.prepMinutes)}</strong>
-            </div>
-          )}
-          {recipe.cookMinutes > 0 && (
-            <div className="meta">
-              <span className="meta-icon">🔥</span>
-              <span className="meta-label">בישול / אפייה</span>
-              <strong>{formatMinutes(recipe.cookMinutes)}</strong>
-            </div>
-          )}
-          <div className="meta">
-            <span className="meta-icon">🍽️</span>
-            <span className="meta-label">מנות</span>
-            <strong>{recipe.servings}</strong>
-          </div>
-        </div>
-
-        <button className="btn btn-primary btn-xl cook-cta no-print" onClick={() => navigate(`/recipe/${id}/cook`)}>
-          👩‍🍳 מתחילים לבשל!
+        <button className="btn btn-primary btn-xl no-print" onClick={() => navigate(`${path}/cook`)}>
+          <Icon name="pot" size={30} /> מתחילים לבשל
         </button>
 
-        {recipe.story?.trim() && (
-          <section className="story">
-            <h2>📖 הסיפור של המתכון</h2>
-            <p>{recipe.story}</p>
-          </section>
-        )}
+        <div className="recipe-actions no-print">
+          <button
+            aria-pressed={recipe.favorite}
+            onClick={(e) => {
+              if (!recipe.favorite) petalPopFrom(e.currentTarget);
+              onToggleFavorite();
+            }}
+          >
+            <Icon name="heart" size={28} filled={recipe.favorite} />
+            {recipe.favorite ? 'אהוב' : 'לאהובים'}
+          </button>
+          <button onClick={() => setSheet('shopping')}>
+            <Icon name="cart" size={28} />
+            לקניות
+          </button>
+          <button onClick={() => setSheet('share')}>
+            <Icon name="share" size={28} />
+            לשלוח
+          </button>
+        </div>
+      </div>
 
-        <section className="section">
-          <div className="section-head">
-            <h2>מצרכים</h2>
-            <button className="btn btn-ghost btn-sm no-print" onClick={() => setShowShopping(true)}>
-              🛒 לרשימת הקניות
-            </button>
+      {recipe.ingredients.length > 0 && (
+        <section>
+          <h2 className="section-title">מצרכים</h2>
+          <div className="panel">
+            <ServingsControl base={recipe.servings} value={servings} onChange={onServingsChange} />
+            <p className="print-only">ל-{servings} מנות</p>
+            <IngredientList ingredients={recipe.ingredients} factor={factor} />
           </div>
-          <ServingsControl base={recipe.servings} value={servings} onChange={onServingsChange} />
-          <p className="print-only">כמויות ל-{servings} מנות</p>
-          {factor !== 1 && <p className="scaled-note">הכמויות חושבו מחדש עבור {servings} מנות ✨</p>}
-          <IngredientList ingredients={recipe.ingredients} factor={factor} />
         </section>
+      )}
 
-        <section className="section">
-          <h2>אופן ההכנה</h2>
-          <ol className="steps">
-            {recipe.steps.map((s, i) => (
+      {recipe.steps.length > 0 && (
+        <section>
+          <h2 className="section-title">איך מכינים</h2>
+          <ol className="steps panel">
+            {recipe.steps.map((step, i) => (
               <li key={i}>
-                <span className="step-num">{i + 1}</span>
-                <p>{s}</p>
+                <span className="step-num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <p>{keepNumbers(step)}</p>
               </li>
             ))}
           </ol>
         </section>
+      )}
 
-        {recipe.notes.trim() && (
-          <section className="secret">
-            <h2>💛 הסודות של אמא</h2>
-            <p>{recipe.notes}</p>
-          </section>
+      <NotesCard notes={recipe.notes} onSave={onSaveNotes} />
+
+      {recipe.story?.trim() && (
+        <section>
+          <h2 className="section-title">הסיפור של המתכון</h2>
+          <p className="recipe-story">{recipe.story}</p>
+        </section>
+      )}
+
+      <footer className="recipe-foot">
+        {cooked && <p>{cooked}</p>}
+        <p className="recipe-tags">
+          {[...recipe.categories.map((c) => categoryOf(c).label), ...(recipe.occasions ?? []).map((o) => OCCASIONS[o].label), ...recipe.tags]
+            .filter((label, i, all) => all.indexOf(label) === i)
+            .map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+        </p>
+        {recipe.source && (
+          <p>
+            המתכון המקורי:{' '}
+            <a href={recipe.source.url} target="_blank" rel="noopener noreferrer">
+              {recipe.source.site}
+            </a>
+          </p>
         )}
+        <button className="link-btn danger no-print" onClick={() => setSheet('delete')}>
+          להוריד מהספר
+        </button>
+      </footer>
 
-        <div className="share-row no-print">
-          <button className="btn btn-whatsapp" onClick={shareWhatsApp}>
-            <WhatsAppIcon /> שיתוף ב-WhatsApp
+      {sheet === 'share' && <ShareSheet recipe={recipe} servings={servings} onClose={close} />}
+      {sheet === 'shopping' && (
+        <AddToShopping
+          lines={scaleIngredients(recipe.ingredients, factor)}
+          onClose={close}
+          onAdd={(lines) => {
+            onAddToShopping(lines);
+            close();
+            toast(lines.length === 1 ? 'נוסף לרשימת הקניות' : `${lines.length} דברים נוספו לרשימת הקניות`, { label: 'לרשימה', onClick: () => navigate('/shopping') });
+          }}
+        />
+      )}
+      {sheet === 'delete' && (
+        <Sheet title="להוריד מהספר?" onClose={close}>
+          <p>
+            "{recipe.title}" יעבור למתכונים שמחקת. אפשר להחזיר אותו משם, דרך ההגדרות.
+          </p>
+          <button className="btn btn-danger btn-block" onClick={onDelete}>
+            כן, להוריד
           </button>
-          <button className="btn btn-ghost" onClick={shareOther}>
-            📤 שיתוף אחר
+          <button className="btn btn-ghost btn-block" onClick={close}>
+            להשאיר בספר
           </button>
-          <button className="btn btn-ghost" onClick={() => window.print()}>
-            🖨️ הדפסה
-          </button>
-        </div>
-
-        {showShopping && (
-          <AddToShopping
-            lines={scaleIngredients(recipe.ingredients, factor)}
-            servings={servings}
-            onClose={() => setShowShopping(false)}
-            onAdd={(lines) => {
-              onAddToShopping(lines);
-              setShowShopping(false);
-              toast(`נוספו ${lines.length} מצרכים לרשימת הקניות 🛒`);
-            }}
-          />
-        )}
-
-        <div className="danger-zone no-print">
-          {confirmDelete ? (
-            <div className="confirm">
-              <p>למחוק את "{recipe.title}"? </p>
-              <div className="confirm-actions">
-                <button className="btn btn-danger" onClick={onDelete}>
-                  כן, למחוק
-                </button>
-                <button className="btn btn-ghost" onClick={() => setConfirmDelete(false)}>
-                  ביטול
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button className="link-btn" onClick={() => setConfirmDelete(true)}>
-              🗑️ מחיקת המתכון
-            </button>
-          )}
-        </div>
-      </div>
+        </Sheet>
+      )}
     </div>
   );
 }

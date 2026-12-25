@@ -5,12 +5,12 @@ import { FIXTURES } from '../test/fixtures';
 const salad = { ...FIXTURES.find((r) => r.id === 'seed-israeli-salad')!, createdAt: 0, updatedAt: 0 };
 
 describe('recipeToShareText', () => {
-  it('includes title, ingredients, steps and the secret', () => {
+  it('includes title, ingredients, steps and her notes', () => {
     const text = recipeToShareText(salad);
     expect(text).toContain('*סלט ישראלי קצוץ דק*');
     expect(text).toContain('• 4 מלפפונים');
     expect(text).toContain('1. קוצצים');
-    expect(text).toContain('הסוד של אמא');
+    expect(text).toContain(`טיפ ממני:* ${salad.notes}`);
   });
   it('shares scaled quantities', () => {
     const text = recipeToShareText(salad, 8);

@@ -689,3 +689,103 @@ textarea.input {
   font-size: var(--text-m);
   font-weight: 700;
 }
+
+/* ---------- מצרכים ומנות (דף המתכון, מצב בישול, קניות) ---------- */
+.servings {
+  margin-bottom: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1.5px solid var(--separator);
+}
+.servings-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.servings-value {
+  flex: 0 1 8.4rem;
+  text-align: center;
+  font-size: var(--text-l);
+}
+.servings-value strong {
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+.round-btn:disabled {
+  opacity: 0.4;
+}
+.servings-presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.ingredients li + li {
+  border-top: 1.5px solid var(--separator);
+}
+.ing-header {
+  padding: 20px 0 8px;
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.ing-header:first-child {
+  padding-top: 4px;
+}
+.ingredients .ing-header + li {
+  border-top: 0;
+}
+.ing {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 10px 0;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.ing input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.ing-check {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2.5px solid var(--field-border);
+  border-radius: 9px;
+  background: var(--bg-elev);
+}
+.ing input:checked + .ing-check {
+  border-color: var(--olive);
+  background: var(--olive);
+}
+.ing input:checked + .ing-check::after {
+  content: '';
+  width: 0.5rem;
+  height: 0.85rem;
+  margin-top: -0.2rem;
+  border: solid #fff;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.ing input:focus-visible + .ing-check {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.ing-text {
+  flex: 1;
+  min-width: 0;
+}
+/* הוצאתי מהארון: מתעמעם. ברשימת "מה לקנות" זה הפוך, ומתעמעם מה שלא קונים */
+.ingredients:not(.buy) .ing input:checked ~ .ing-text,
+.buy .ing input:not(:checked) ~ .ing-text {
+  color: var(--label-3);
+  text-decoration: line-through;
+}

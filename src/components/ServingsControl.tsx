@@ -1,44 +1,31 @@
 import { formatQuantity } from '../lib/scale';
+import Icon from './Icon';
 
-/** שינוי כמות מנות: ½ / ×1 / ×2 / ×3 וגם +/- מנה */
-export default function ServingsControl({
-  base,
-  value,
-  onChange,
-}: {
-  base: number;
-  value: number;
-  onChange: (n: number) => void;
-}) {
-  const factor = base > 0 ? value / base : 1;
-  const presets = [0.5, 1, 2, 3];
-  const step = (dir: 1 | -1) => {
-    const next = value + dir;
-    if (next >= 1 && next <= 200) onChange(next);
-    else if (dir === -1 && value > 0.5) onChange(Math.max(0.5, value / 2));
-  };
+/** כמה מנות? פלוס ומינוס, או חצי וכפול בלחיצה. הכמויות של המצרכים מתעדכנות מיד */
+export default function ServingsControl({ base, value, onChange }: { base: number; value: number; onChange: (n: number) => void }) {
+  const less = value > 1 ? Math.ceil(value) - 1 : value;
+  const presets = [
+    { label: 'חצי', servings: base / 2 },
+    { label: 'כמו במתכון', servings: base },
+    { label: 'כפול', servings: base * 2 },
+  ];
   return (
     <div className="servings no-print">
       <div className="servings-row">
-        <button className="round-btn" onClick={() => step(-1)} aria-label="פחות מנות">
-          −
+        <button className="round-btn" onClick={() => onChange(less)} disabled={value <= 1} aria-label="פחות מנות">
+          <Icon name="minus" size={28} />
         </button>
-        <div className="servings-value" aria-live="polite">
-          <strong>{formatQuantity(value)}</strong>
-          <span>מנות</span>
+        <div className="servings-value" role="status">
+          <strong>{formatQuantity(value)}</strong> {value === 1 ? 'מנה' : 'מנות'}
         </div>
-        <button className="round-btn" onClick={() => step(1)} aria-label="יותר מנות">
-          +
+        <button className="round-btn" onClick={() => onChange(Math.floor(value) + 1)} disabled={value >= 200} aria-label="יותר מנות">
+          <Icon name="plus" size={28} />
         </button>
       </div>
-      <div className="servings-presets" role="group" aria-label="הכפלה מהירה">
+      <div className="servings-presets" role="group" aria-label="חצי או כפול">
         {presets.map((p) => (
-          <button
-            key={p}
-            className={`preset ${Math.abs(factor - p) < 0.001 ? 'active' : ''}`}
-            onClick={() => onChange(base * p)}
-          >
-            {p === 0.5 ? 'חצי' : p === 1 ? 'רגיל' : <bdi dir="ltr">×{p}</bdi>}
+          <button key={p.label} className="chip" aria-pressed={value === p.servings} onClick={() => onChange(p.servings)}>
+            {p.label}
           </button>
         ))}
       </div>

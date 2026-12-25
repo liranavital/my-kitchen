@@ -26,7 +26,7 @@ export function recipeToShareText(recipe: Recipe, servings = recipe.servings): s
     lines.push('');
   }
   if (recipe.notes.trim()) {
-    lines.push(`💛 *הסוד של אמא:* ${recipe.notes.trim()}`);
+    lines.push(`💛 *טיפ ממני:* ${recipe.notes.trim()}`);
     lines.push('');
   }
   if (recipe.source) {
