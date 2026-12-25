@@ -6,6 +6,7 @@ import Icon from '../../components/Icon';
 import Sheet from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
 import { PROFILE } from '../../data/profile';
+import { useBringBack } from '../../hooks/useBringBack';
 import { goBack } from '../../hooks/useHashRoute';
 import { petalRain } from '../../lib/celebrate';
 import { OCCASIONS } from '../../lib/hebcal';
@@ -26,8 +27,8 @@ interface Props {
   /** הטופס נפתח על שינויים מפעם קודמת, שלא נשמרו בספר */
   resumed?: boolean;
   onSave: (r: Recipe) => Promise<void>;
-  /** מוותרים על הטיוטה */
-  onDiscard: () => Promise<void>;
+  /** מוותרים על התיקון. הוא עובר הלאה, כדי שיהיה אפשר להחזיר אותו */
+  onDiscard: (edits: RecipeDraft) => Promise<void>;
   /** המתכון הראשון שהיא מוסיפה בעצמה: חוגגים */
   isFirstOwn?: boolean;
 }
@@ -36,6 +37,7 @@ const OCCASION_OPTIONS = Object.values(OCCASIONS).map(({ id, label }) => ({ id, 
 
 export default function RecipeForm({ draftId, draft: initial, recipe, resumed = false, onSave, onDiscard, isFirstOwn = false }: Props) {
   const toast = useToast();
+  const bringBack = useBringBack();
   const [fields, setFields] = useState(() => ({ ...initial, categories: initial.categories ?? [], tags: initial.tags ?? [], occasions: initial.occasions ?? [], servings: initial.servings ?? 4 }));
   const [ingredients, setIngredients] = useState(() => toLines(initial.ingredients));
   const [steps, setSteps] = useState(() => toLines(initial.steps));
@@ -77,7 +79,8 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
       return;
     }
     if (isFirstOwn) petalRain({ count: 28 });
-    toast(isFirstOwn ? `המתכון הראשון שלך בספר, ${PROFILE.name}!` : recipe ? 'השינויים נשמרו' : 'המתכון נשמר בספר');
+    if (recipe) toast('השינויים נשמרו', changed ? { label: 'להחזיר', onClick: () => void bringBack(recipe) } : undefined);
+    else toast(isFirstOwn ? `המתכון הראשון שלך בספר, ${PROFILE.name}!` : 'המתכון נשמר בספר');
   };
 
   const leave = async () => {
@@ -103,7 +106,7 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
             className="link-btn"
             onClick={() => {
               saver.stop();
-              void onDiscard();
+              void onDiscard(edits);
             }}
           >
             לחזור למתכון כמו שהיה
@@ -211,7 +214,7 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
             className="btn btn-ghost btn-block"
             onClick={async () => {
               saver.stop();
-              await onDiscard();
+              await onDiscard(edits);
               goBack(`/recipe/${encodeURIComponent(recipe!.id)}`);
             }}
           >

@@ -22,6 +22,8 @@ import { cookSteps } from '../../lib/steps';
 import { formatMinutes } from '../../lib/timers';
 import { timeLabel, timeParts, waitingOf } from '../../lib/waiting';
 import AddToShopping from './AddToShopping';
+import EditWaiting from './EditWaiting';
+import PastVersions from './PastVersions';
 import ShareSheet from './ShareSheet';
 import Words from '../../components/Words';
 import './recipe.css';
@@ -64,6 +66,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
           <Icon name="edit" size={20} /> עריכה
         </button>
       </BackHeader>
+      <EditWaiting recipe={recipe} />
       <RecipeImage recipe={recipe} className="recipe-hero" />
 
       <div className="recipe-paper">
@@ -173,6 +176,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
             </a>
           </p>
         )}
+        <PastVersions recipe={recipe} />
         <button className="link-btn danger no-print" onClick={() => setSheet('delete')}>
           להוציא מהספר
         </button>
