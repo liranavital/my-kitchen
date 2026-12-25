@@ -45,8 +45,10 @@ export function cleanLine(line: string): string {
 
 /** מה ש-WhatsApp מוסיף כשמעתיקים כמה הודעות: "[12:30, 1/1/2026] אמא: " או "1.1.2026, 12:30 - אמא: " */
 const CHAT_PREFIX = /^[\u200e\u200f\s]*(?:\[[^\]]*\d{1,2}:\d{2}[^\]]*\]|\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}(?::\d{2})?\s+-)\s*[^:]{1,40}:\s+/;
+/** "דנה: היי פרח": השם של מי שכתבה, כמו שמעתיקים אותו מהטלפון */
+const SPEAKER = /^[א-ת'׳]{2,12}(?: [א-ת'׳]{2,12})?:\s+(?=(?:הי+|היוש|הלו+|שלום|אהלן|בוקר טוב|ערב טוב)(?![א-ת]))/;
 /** שורות שהן לא חלק מהמתכון */
-const NOISE = /^(?:הועבר(?:ה)?(?: פעמים רבות)?|forwarded(?: many times)?|<?ההודעה נערכה>?|<?המדיה (?:לא נכללה|הושמטה)>?|<media omitted>|נשלח באהבה מ.*|המתכון המקורי:?.*|(?:ו?(?:שיהיה )?(?:בהצלחה(?: רבה)?|בתי?אבון)[\s!.,]*)+(?:(?:אמא|אימא|יקרה|לך|לכם|לכולם)[\s!.,]*)*|https?:\/\/\S+)$/i;
+const NOISE = /^(?:הועבר(?:ה)?(?: פעמים רבות)?|forwarded(?: many times)?|<?ההודעה נערכה>?|<?המדיה (?:לא נכללה|הושמטה)>?|<media omitted>|נשלח באהבה מ.*|המתכון המקורי\s*(?::.*)?|(?:ו?(?:שיהיה )?(?:בהצלחה(?: רבה)?|בתי?אבון)[\s!.,]*)+(?:(?:אמא|אימא|יקרה|לך|לכם|לכולם)[\s!.,]*)*|https?:\/\/\S+)$/i;
 
 const PEOPLE = 'מנות|סועדים|איש|אנשים|נפשות';
 const AMOUNT = '(\\d+)(?:\\s*[-–]\\s*\\d+)?';
@@ -74,12 +76,12 @@ export function tidyTitle(raw: string): string {
     .trim();
 }
 
-/** "לבצק:" כשלב בפני עצמו היה מסך ריק במצב בישול. מצרפים אותו לשלב שאחריו */
+/** "לבצק:" או "180." כשלב בפני עצמו היו מסך ריק במצב בישול. מצרפים אותם לשלב שאחריהם */
 export function mergeStepHeaders(steps: string[]): string[] {
   const out: string[] = [];
   let header = '';
   for (const s of steps) {
-    if (isHeaderLine(s)) {
+    if (isHeaderLine(s) || /^\d+\.?$/.test(s)) {
       header = header ? `${header} ${s}` : s;
       continue;
     }
@@ -117,6 +119,10 @@ function partHeader(text: string, next = ''): string | null {
 
 /** "בצק - 500 גרם סולת + מים. מילוי - 400 גרם בשר": כל חלק מקבל כותרת. חלק אחד עם מצרך אחד הוא "קצפת - 2 חבילות" */
 function splitParts(text: string): string[] {
+  // "בצק 3 כוסות קמח 2 ביצים": בלי קו ובלי נקודתיים
+  const bare = text.match(PART_NAME)?.[0] ?? '';
+  const list = text.slice(bare.length).trim();
+  if (bare && isAmount(list.split(' ', 1)[0]) && splitInlineList(list).length > 1) return [`ל${bare.replace(/^ה/, '')}:`, list];
   // "המתכון לקציצות: 2 ביצים" אומר את השם
   const heads = [...text.matchAll(PART_INSIDE)].filter((m) => isAmount(text.slice(m.index + m[0].length).split(' ', 1)[0]) && !/מתכון$/.test(text.slice(0, m.index)));
   if (heads.length === 0) return [text];
@@ -139,11 +145,14 @@ function headingRest(line: string, re: RegExp): string | null {
 /** "מלח גס חצי שעה", "מנוחה 5 דקות": הכמות היא זמן, ולכן זה שלב */
 const takesTime = (line: string) => HAS_DURATION.test(line) && !hasMeasure(line);
 
+/** "תרנגולת אחת גדולה". "פעם אחת", "כל אחד" ו"בסיר אחד" הם לא מצרך */
+const ONE = /^(?!ב|כל |עוד |פעם |רגע |דקה |שעה |אף |רק )[א-ת]{2,} אח[דת](?![א-ת])/;
+
 function looksLikeIngredient(line: string): boolean {
   if (VERB_START.test(line) || /[?:]$/.test(line)) return false;
   const words = line.split(' ').length;
   if (takesTime(line)) return false;
-  if (words <= 8 && quantityIn(line) !== null) return true;
+  if (words <= 8 && (quantityIn(line) !== null || (words <= 4 && ONE.test(line)))) return true;
   if (/לפי הטעם|קורט|קמצוץ|מעט|לקישוט|לטיגון|להברשה/.test(line) && words <= 7) return true;
   return hasMeasure(line) && words <= 8;
 }
@@ -231,6 +240,7 @@ const isInfoLine = (line: string) =>
 /** זמן בלי מילה לידו ("6 מנות · 35 דק'"), כמו בהודעות שהאפליקציה שולחת */
 function bareDuration(lines: Line[]): number | undefined {
   for (const { text } of lines) {
+    if (headingRest(text, STEP_HEADINGS) !== null) break;
     const part = isInfoLine(text) && text.split(/\s*[·|•]\s*/).map(cleanLine).find((p) => new RegExp(`^${DURATION}$`).test(p));
     if (part) return toMinutes(part);
   }
@@ -240,7 +250,7 @@ function bareDuration(lines: Line[]): number | undefined {
 /* ---------- החלוקה עצמה ---------- */
 
 /** מילים אישיות שסוגרות הודעה. הן לא שלב, אבל גם לא לזריקה: הן נכנסות להערות */
-const FAREWELL = /^(?:ו?בהצלחה|ו?בתי?אבון|תי?הנ[יו]|נשיקות|חיבוק|אוהבת?|מקווה|תגידי|ת?ספרי|מחכה|תודה|טעים|יאמי|שבת שלום|חג שמח|לילה טוב|אם יש שאלות|תתקשרי|תצלמי|יאללה|ביי|להתראות|נתראה|מתי|בכבוד רב|בברכה|בידידות|כל טוב|שלך|ו?זהו|באהבה|המון (?:אהבה|נשיקות))(?![א-ת])/;
+const FAREWELL = /^(?:ו?בהצלחה|ו?בתי?אבון|תי?הנ[יו]|נשיקות|חיבוק|אוהבת?|מקווה|תגידי|ת?ספרי|מחכה|תודה|טעים|יאמי|שבת שלום|חג שמח|לילה טוב|אם יש שאלות|תתקשרי|תצלמי|יאללה|ביי|להתראות|נתראה|מתי|בכבוד רב|בברכה|בידידות|כל טוב|שלך|ת?להרגיש טוב|תרגישי טוב|רפואה שלמה|ו?זהו|באהבה|המון (?:אהבה|נשיקות))(?![א-ת])/;
 /** "אופים 40 דקות. נשיקות, מאיה": החתימה נחתכת מהשלב שלפניה */
 const SIGN_OFF = /\s+(?=ו?(?:בהצלחה|בתי?אבון|נשיקות|חיבוק|חיבוקים|תי?הנ[יו]|באהבה|שבת שלום|חג שמח|אוהבת אותך|ביי|בכבוד רב|בברכה|כל טוב)(?:$|[\s,.!]).{0,40}$)/;
 /** "אה וגם 2 ביצים", "שכחתי, צריך גם חצי כוס שמן": מצרך שנזכרו בו מאוחר */
@@ -254,7 +264,11 @@ const REMEMBERED = /^(?:(?:אה+|אוי|אופס|רגע|סליחה|שכחתי|ל
 function splitGreeting(text: string): { hello: string; rest: string } {
   const parts = text.split(/([,:!]\s+)/);
   // "הנה המתכון לעוגה ל-12 מנות" היא עדיין ברכה
-  const from = parts.findIndex((p) => hasMeasure(p) || (VERB_START.test(p) && !isChatter(p)) || (isAmount(p.split(' ', 1)[0]) && looksLikeIngredient(p)) || (/[\d¼½¾⅓⅔]/.test(p) && !p.includes('מתכון')));
+  const from = parts.findIndex((part) => {
+    // "ראש חודש שמח" הוא לא ראש של כלום
+    const p = withoutHello(part);
+    return hasMeasure(p) || (VERB_START.test(p) && !isChatter(p)) || (isAmount(p.split(' ', 1)[0]) && looksLikeIngredient(p)) || (/[\d¼½¾⅓⅔]/.test(p) && !p.includes('מתכון'));
+  });
   return from < 0 ? { hello: text, rest: '' } : { hello: parts.slice(0, from).join(''), rest: parts.slice(from).join('') };
 }
 
@@ -300,7 +314,7 @@ function listThenSteps(text: string): boolean {
 function toLines(raw: string): Line[] {
   const lines = raw
     .split(/\r?\n/)
-    .map((l) => l.replace(CHAT_PREFIX, ''))
+    .map((l) => l.replace(CHAT_PREFIX, '').replace(SPEAKER, ''))
     .map((l) => ({ text: cleanLine(l), tail: l.match(TRAILING_EMOJI)?.[0].trimEnd() ?? '', numbered: /^[\s*_\u200e\u200f]*(?:\d{1,2}\s*[.)](?!\d)|\d\uFE0F?\u20E3|שלב\s*\d)/.test(l) }))
     .filter((l) => l.text && !NOISE.test(l.text));
 
@@ -416,7 +430,8 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
 
   for (const [i, line] of lines.entries()) {
     let { text } = line;
-    if (isInfoLine(text)) continue;
+    // "חצי שעה" בין השלבים היא כמה מחכים, ולא כמה זמן לוקח המתכון
+    if (isInfoLine(text) && !(section === 'steps' && isTime(text))) continue;
     // "2 כוסות פול יבש, השרית לילה?" הוא מצרך, גם כשהוא נשאל
     if (text.endsWith('?') && isAmount(text.split(' ', 1)[0]) && hasMeasure(text)) text = text.slice(0, -1);
 
@@ -462,7 +477,8 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
 
     /** עוד לא התחילו לבשל: כאן מברכים, מספרים, ואומרים איך קוראים למתכון */
     cooking ||= section !== 'none' || line.numbered || VERB_START.test(text);
-    if (!cooking && isChatter(text) && !looksLikeIngredient(text)) {
+    // "ראש חודש שמח" הוא ברכה, גם אם "ראש" הוא מידה
+    if (!cooking && isChatter(text) && (!looksLikeIngredient(text) || !/[א-ת]/.test(withoutHello(text)))) {
       const { hello, rest } = splitGreeting(text);
       const name = nameInside(hello);
       const short = name ? '' : nicknameIn(hello);
@@ -550,7 +566,7 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
   result.title ||= tidyTitle(nickname.replace(/\?+$/, '')) || [...notes, ...farewell].map(nameInside).find(Boolean) || nameInFirstStep(result.steps[0]);
   result.ingredients.push(...remembered);
   // "תחתית זהובה מובטחת!", "אין על זה בחנוכה": אחרי ההכנה כבר מדברים. לפעמים רק שם נאמר השם
-  const isRemark = (text: string) => !hasVerb(text) && !isTime(text) && (!/\d/.test(text) || /קלוריות/.test(text)) && !isHeaderLine(text) && (text.endsWith('!') || isChatter(text) || FAREWELL.test(text) || /^(?:אין על|זה|עם \S+ זה)(?![א-ת])|קלוריות/.test(text));
+  const isRemark = (text: string) => !hasVerb(text) && !isTime(text) && (!/\d/.test(text) || /קלוריות/.test(text)) && !isHeaderLine(text) && (text.endsWith('!') || isChatter(text) || FAREWELL.test(text) || /^(?:אין על|זה|האמת|עם \S+ זה)(?![א-ת])|קלוריות/.test(text));
   const takeRemarks = () => {
     while (result.steps.length > 1) {
       const last = result.steps.at(-1)!;
