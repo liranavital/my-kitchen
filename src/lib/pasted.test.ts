@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { COLLECTION } from '../data/recipes';
 import { FIXTURES } from '../test/fixtures';
 import { MESSAGES, NOT_RECIPES } from '../test/messages';
 import { understandPaste, whatToCheck, withPageDetails, type PastedText } from './pasted';
@@ -52,15 +53,100 @@ describe('הודעות אמיתיות, מהטקסט ועד מה שאומרים �
 
   it.each(MESSAGES)('שום מצרך, כמות או שלב לא הלכו לאיבוד: $about', (m) => {
     const { draft, more } = read(m.text);
-    const kept = [draft, ...more].flatMap((d) => [d.title, ...d.ingredients!, ...d.steps!, d.notes]).join('\n');
-    const amounts = m.text.split('\n').map((l) => l.replace(/^\[.*?\]|^\d+\. |^מתכון \d/, '')).join('\n').match(/[\d¼½¾]+|כוס\S*|כפ?ו?י?ת?(?= )|קופס\S+|חביל\S+|חצי|רבע/g) ?? [];
+    const kept = [draft, ...more].flatMap((d) => [d.title, ...d.ingredients!, ...d.steps!, d.notes, d.servings]).join('\n');
+    const amounts = m.text.split('\n').map((l) => l.replace(/^\[.*?\]|^\d+[.)] |^מתכון \d/, '')).join('\n').match(/[\d¼½¾]+|כוס[א-ת]*|כפ?ו?י?ת?(?= )|קופס[א-ת]+|חביל[א-ת]+|חצי|רבע/g) ?? [];
     for (const amount of amounts) expect(kept, amount).toContain(amount);
   });
 
   it.each(NOT_RECIPES)('לא מתכון: %s', (text) => expect(understandPaste(text)).toMatchObject({ isRecipe: false }));
 
   it('מתכון שהאפליקציה עצמה שולחת חוזר בדיוק כמו שהיה, בלי מצרכים שנוספו מתוך השלבים', () => {
-    for (const r of FIXTURES) expect(read(recipeToShareText({ ...r, createdAt: 1, updatedAt: 1 })), r.title).toMatchObject({ draft: { title: r.title, ingredients: r.ingredients, steps: r.steps }, more: [], unsure: false });
+    // גם כל הספר שמגיע עם האפליקציה: שם יש את כל המידות, הכותרות והניסוחים
+    for (const r of [...FIXTURES, ...COLLECTION]) {
+      const { draft, more, unsure } = read(recipeToShareText({ ...r, createdAt: 1, updatedAt: 1 }));
+      expect({ title: draft.title, ingredients: draft.ingredients, steps: draft.steps, servings: draft.servings }, r.title).toEqual({ title: r.title, ingredients: r.ingredients, steps: r.steps, servings: r.servings });
+      expect({ more, unsure }, r.title).toEqual({ more: [], unsure: false });
+    }
+  });
+
+  describe('אותו מתכון, בכל דרך שאפשר לפתוח, לרשום ולחתום אותו', () => {
+    const NAMES = ['עוגת תפוזים', 'מרק עדשים', 'קציצות ברוטב', 'שקשוקה', 'לביבות קישואים'];
+    const OPENINGS = [
+      (n: string) => n,
+      (n: string) => `*${n}* 🍽️`,
+      (n: string) => `בקיצור ${n}`,
+      (n: string) => `נו אז ${n}-`,
+      (n: string) => `המתכון ל${n}:`,
+      (n: string) => `מצרכים ל${n}:`,
+      (n: string) => `${n}, לוקחים`,
+      (n: string) => `${n} ל-6 אנשים`,
+      (n: string) => `${n}, זה מה שאני זוכרת:`,
+      (n: string) => `איך מכינים ${n}? ככה:`,
+      (n: string) => `הבטחתי ולא שכחתי! ${n} -`,
+      (n: string) => `היי פרחי מה שלומך? הנה המתכון ל${n}`,
+      (n: string) => `גילה שלחה לי, תעבירי גם לרבקה.\n${n}`,
+      (n: string) => `פרחוש מתכון מנצח ל${n} מחברה בעבודה:`,
+      (n: string) => `אהלן זו רותי 🙂 רשמתי לך את המתכון ל${n}:`,
+      (n: string) => `סליחה על ההודעות הארוכות 😂 אז ככה: ל${n} צריך`,
+      (n: string) => `אמא היום בצהריים הייתי אצל דודה שושנה והיא לימדה אותי להכין ${n}, תקשיבי:`,
+    ];
+    const NO_NAME = [() => '', () => 'מה נשמע אמא? 🌸', () => "פרח'לה,"];
+    const LISTS = [
+      ['2 צרורות פטרוזיליה', '20 גר מלח', 'כף גדושה פפריקה', '3 ביצים'],
+      ['חצי קילו קמח', '2 ראשי שום', 'בצל אחד', '300 מ"ל מים', 'כוס וחצי סוכר'],
+    ];
+    const STYLES = [
+      (l: string[]) => `\n${l.join('\n')}\n`,
+      (l: string[]) => `\n${l.map((x) => `- ${x}`).join('\n')}\n`,
+      (l: string[]) => `\n${l.join(', ')}\n`,
+      (l: string[]) => ` ${l.join(', ')}. `,
+      (l: string[]) => ` ${l.join(' + ')}. `,
+      (l: string[]) => ` ${l.join(' ')} `,
+    ];
+    const COOKING = ['מערבבים הכול ואופים 40 דקות', 'את מערבבת הכול. אחר כך את אופה 40 דקות', 'לערבב ולאפות 40 דק 180'];
+    const GOODBYES = ['', '. נשיקות, מאיה', '\nנשיקות, מאיה', '. בהצלחה! דליה', '\nבהצלחה! דליה', '\nתגידי לי איך יצא 😘', '\nשלך, רחל', '.\nרחל'];
+
+    it.each(STYLES.map((style, i) => [i, style] as const))('רשימה מסוג %i', (_, style) => {
+      let turn = 0;
+      for (const opening of [...OPENINGS, ...NO_NAME])
+        for (const list of LISTS)
+          for (const goodbye of GOODBYES) {
+            const [name, cooking] = [NAMES[turn % NAMES.length], COOKING[turn++ % COOKING.length]];
+            const text = `${opening(name)}${style(list)}${cooking}${goodbye}`.trim();
+            const got = read(text);
+            expect({ title: got.draft.title, ingredients: got.draft.ingredients, more: got.more }, text).toEqual({ title: OPENINGS.includes(opening) ? name : '', ingredients: list, more: [] });
+            expect(got.draft.steps!.join(' '), text).toContain('40');
+            expect(got.draft.steps!.join(' '), text).not.toMatch(/מאיה|דליה|רחל|נשיקות|בהצלחה|תגידי/);
+          }
+    });
+  });
+
+  it('"מילאתי בשבילך" נאמר רק כשכל כמות שבהודעה הגיעה למצרכים או לשלבים, גם בהודעה בלי שום סדר', { timeout: 60_000 }, () => {
+    const CHAT = ['היי פרחי מה שלומך', 'גילה שלחה לי את זה', 'דיברתי עם רותי אתמול', 'הילדים אוהבים את זה', 'לא לדלג על זה', 'תראי איזה יופי', 'אל תגלי לאף אחד', 'זה מה שאני זוכרת'];
+    const NAMES = ['עוגת תפוזים', 'מרק עדשים', 'המתכון לקציצות', 'שקשוקה', 'קובה חמוסטה', 'חמין של אמא'];
+    const FOOD = ['2 כוסות אורז', '3 ביצים', 'חצי קילו קמח', '4 כפות סוכר', '200 גרם חמאה', 'שתי עגבניות', '4 שיני שום', '2 צרורות נענע', 'חבילת שמרים', 'רבע כוס שמן'];
+    const COOKING = ['מערבבים הכול', 'אופים 40 דקות', 'את מטגנת את זה טוב', 'לבשל שעה', 'תוסיפי מלח'];
+    const BETWEEN = ['\n', '\n', '. ', ', ', ' ', ' - ', ': ', ' + ', '! ', ' 😘 '];
+    // אקראי, אבל אותו דבר בכל הרצה
+    let seed = 7;
+    const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const pick = <T>(from: T[]) => from[random(from.length)];
+    let sure = 0;
+    for (let i = 0; i < 600; i++) {
+      const start = random(FOOD.length);
+      const food = [...FOOD, ...FOOD].slice(start, start + 2 + random(4));
+      const parts = [...food];
+      for (let n = random(4); n > 0; n--) parts.splice(random(parts.length + 1), 0, pick(CHAT));
+      parts.splice(random(2), 0, pick(NAMES));
+      for (let n = 1 + random(3); n > 0; n--) parts.splice(parts.length - random(2), 0, pick(COOKING));
+      const text = parts.map((p, k) => (k > 0 ? pick(BETWEEN) : '') + p).join('');
+      const got = read(text);
+      if (!said(got).startsWith('מילאתי')) continue;
+      sure++;
+      const kept = [...got.draft.ingredients!, ...got.draft.steps!].join('\n');
+      for (const f of food) expect(kept, text).toContain(f);
+    }
+    expect(sure).toBeGreaterThan(80);
   });
 
   // הגבול רחב כי מכונת הבדיקות עמוסה לפעמים. ביטוי שהזמן שלו ריבועי היה לוקח כאן דקות

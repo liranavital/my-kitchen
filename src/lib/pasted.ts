@@ -2,7 +2,7 @@
 import type { RecipeDraft } from '../types';
 import { guessCategories } from './guessCategory';
 import { amountsInSteps } from './narrative';
-import { MEASURE, quantityIn, VERB_START } from './paragraph';
+import { hasMeasure, isAmount, quantityIn, VERB_START } from './paragraph';
 import { normalizeSource } from './recipe';
 import { importDataFromText } from './shareLink';
 import { parseRecipeText, splitRecipes } from './smartPaste';
@@ -35,16 +35,18 @@ export function understandPaste(text: string): Pasted {
 
 /** מספיק סימן אחד: כמות, פועל של הכנה, או רשימה של כמה דברים */
 const looksLikeRecipe = (ingredients: string[], steps: string[]) =>
-  ingredients.length >= 3 || ingredients.some((l) => MEASURE.test(l) || quantityIn(l) !== null) || steps.some((s) => VERB_START.test(s));
+  ingredients.length >= 3 || ingredients.some((l) => hasMeasure(l) || quantityIn(l) !== null) || steps.some((s) => VERB_START.test(s));
 
 function draftFromText(text: string) {
-  const { listed, ...parsed } = parseRecipeText(text);
+  const { listed, said, ...parsed } = parseRecipeText(text);
   const isRecipe = looksLikeRecipe(parsed.ingredients, parsed.steps);
   // רשימה עם כותרת היא מה שהכותבת התכוונה אליו. בלי כותרת, חלק מהמצרכים נאמרים רק תוך כדי ההסבר
   const inSteps = listed || !isRecipe ? [] : amountsInSteps(parsed.steps, parsed.ingredients);
   const ingredients = [...parsed.ingredients, ...inSteps];
   const draft: RecipeDraft = { ...parsed, ingredients, categories: guessCategories(parsed.title, ingredients) };
-  return { draft, isRecipe, unsure: !listed && (inSteps.length > 0 || ingredients.length < 3) };
+  // "שקשוקה 3 ביצים": אולי זה השם, ואולי מצרך שנשאר בתוכו
+  const missed = amountsInSteps(said, ingredients).length > 0 || parsed.title.split(' ').some(isAmount);
+  return { draft, isRecipe, unsure: missed || (!listed && (inSteps.length > 0 || ingredients.length < 3)) };
 }
 
 /**

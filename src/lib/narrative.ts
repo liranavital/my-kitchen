@@ -42,6 +42,8 @@ function amountLength(words: string[], from: number): number {
 function itemAt(words: string[], from: number): { text: string; next: number } | null {
   const before = plain(words[from - 1] ?? '');
   if (from > 0 && !ends(words[from - 1]) && (CONTINUES.test(before) || COUNTS_RESULT.test(before))) return null;
+  // "שעה ורבע מכוסה", "כוס וחצי"
+  if (TIME.test(before) && /^ו/.test(words[from])) return null;
   const tail = words.slice(from + 1, from + 1 + LONGEST + 4);
   for (const [first, prefixed] of [[withoutAnd(words[from]), false], [withoutIn(words[from]), true]] as const) {
     if (prefixed && first === words[from]) continue;

@@ -2,8 +2,8 @@
  * קריאת טקסט חופשי של מתכון (בדרך כלל הודעת WhatsApp) וחלוקה שלו לשם, מצרכים, שלבים והערות.
  * העיקרון: שורה שלא ברור לאן היא שייכת נכנסת למקום הסביר, ואף פעם לא נזרקת.
  */
-import { dishNameIn, isChatter, isTalk, withoutHello } from './dishName';
-import { MEASURE, quantityIn, splitAmounts, splitNamedList, splitParagraph, splitSteps, VERB_START, VERBS, withoutTake } from './paragraph';
+import { dishNameIn, isChatter, isIngredientOnly, isPlainName, isTalk, nicknameIn, STARTS_WITH_LAMED, withoutFor, withoutHello } from './dishName';
+import { AFTER_EMOJI, hasMeasure, hasVerb, isAmount, isVerb, amountInName, quantityIn, splitAmounts, splitNamedList, splitParagraph, splitSteps, VERB_START, VERBS, withoutTake, withoutTakeAtEnd } from './paragraph';
 import { isHeaderLine } from './scale';
 
 export interface ParsedRecipeText {
@@ -16,6 +16,8 @@ export interface ParsedRecipeText {
   cookMinutes?: number;
   /** הייתה כותרת "מצרכים", ולכן הרשימה היא מה שהכותבת התכוונה אליו ולא ניחוש */
   listed: boolean;
+  /** מה שנאמר בשיחה ונכנס להערות. אם יש בו כמות, אולי פספסנו מצרך */
+  said: string[];
 }
 
 type Section = 'none' | 'ingredients' | 'steps' | 'notes';
@@ -45,15 +47,19 @@ const CHAT_PREFIX = /^[\u200e\u200f\s]*(?:\[[^\]]*\d{1,2}:\d{2}[^\]]*\]|\d{1,2}[
 /** שורות שהן לא חלק מהמתכון */
 const NOISE = /^(?:הועבר(?:ה)?(?: פעמים רבות)?|forwarded(?: many times)?|<?ההודעה נערכה>?|<?המדיה (?:לא נכללה|הושמטה)>?|<media omitted>|נשלח באהבה מ.*|המתכון המקורי:?.*|(?:ו?(?:שיהיה )?(?:בהצלחה(?: רבה)?|בתי?אבון)[\s!.,]*)+(?:(?:אמא|אימא|יקרה|לך|לכם|לכולם)[\s!.,]*)*|https?:\/\/\S+)$/i;
 
-/** מאכלים שמתחילים ב-ל', כדי ש"מתכון לחמניות" לא יהפוך ל"חמניות" */
-const STARTS_WITH_LAMED = /^(?:לביב|לחמני|לחם|לחוח|לזני|לאפ|לטקס|לאטקס|לקט|לקרד|לימונ|לפתן)/;
+const PEOPLE = 'מנות|סועדים|איש|אנשים|נפשות';
+const AMOUNT = '(\\d+)(?:\\s*[-–]\\s*\\d+)?';
 
 /** שם נקי: בלי "מתכון ל...", בלי גרשיים מסביב ובלי סימן בסוף */
 export function tidyTitle(raw: string): string {
-  let t = cleanLine(raw)
+  let t = withoutTakeAtEnd(cleanLine(raw))
     .replace(/^(?:שם המתכון|שם)\s*[:\-–]\s*/, '')
     .replace(/^(?:(?:אז|ככה|טוב|נו)\s+)+/, '')
-    .replace(/^(?:בשביל|כדי להכין)\s+/, '');
+    .replace(/^(?:בשביל|כדי להכין)\s+/, '')
+    // "סלט קינואה (4 מנות)", "חמין ל-6 אנשים": המנות כבר נקראו
+    .replace(new RegExp(`[\\s,(]+(?:ל|כ|לכ)?[-־\\s]*${AMOUNT}\\s*(?:${PEOPLE})\\)?(?=\\s*:?$)`), '')
+    // "עדשים עם בצל, ככה:"
+    .replace(/[,\s]+(?:אז )?(?:ככה|כך)\s*:?$/, '');
   const m = t.match(/^ה?מתכון(?:\s+\d{1,2}(?=\s*[:\-–]))?(?:\s*[:\-–]\s*|\s+)(?=\S)/);
   if (m) {
     const rest = t.slice(m[0].length).replace(/^של(?=\s+ל)\s+/, '');
@@ -83,12 +89,37 @@ export function mergeStepHeaders(steps: string[]): string[] {
 /* ---------- זיהוי ---------- */
 
 const INGREDIENT_HEADINGS = /^(?:ה?מצרכים|ה?מרכיבים|ה?רכיבים|ה?חומרים|מה (?:ש)?צריך|מה צריכים|צריך|קניות)(?:\s+(?:שצריך|למתכון))?/;
+/** "מצרכים לבצק:", "מצרכים לעוגת תפוחים: 5 תפוחים" */
+const INGREDIENTS_FOR = new RegExp(`${INGREDIENT_HEADINGS.source}\\s+(?!למתכון)(ל[א-ת]{2,}[א-ת ]{0,20}?)\\s*(?:$|[-–:]\\s*(.*)$)`);
 const STEP_HEADINGS =
   /^(?:אופן ה?הכנה|אופן ה?עשייה|הוראות ה?הכנה|הוראות|[הל]?הכנה|שלבי ה?הכנה|שלבים|איך (?:מכינים|עושים|להכין)(?: את זה)?|ככה מכינים|דרך ה?הכנה|תהליך ה?הכנה|מהלך ה?הכנה|סדר ה?פעולות)/;
 const NOTE_HEADINGS = /^(?:הערות|הערה|טיפים|טיפ|סודות|ה?סוד|חשוב|שימי לב|שימו לב)(?: של אמא| ממני| שלי)?/;
 /** "ציפוי שוקולד" אחרי ההכנה הוא עוד חלק של אותו מתכון, ולא מתכון נוסף */
 const PART_NAME = /^ה?(?:בצק|מילוי|קרם|רוטב|ציפוי|קישוט|תיבול|מרינדה|בסיס|תחתית|זיגוג|סירופ|קצפת|פירורים|מעטפת|בלילה|שכבה|תוספת)(?![א-ת])/;
-const PART = /^ל(?:בצק|מילוי|קרם|רוטב|ציפוי|קישוט|הגשה|תיבול|מרינדה|עוגה|בסיס|תחתית|זיגוג|סירופ|קצפת|פירורים|קציצות|סלט|מרק|בשר|עוף|אורז|מעטפת|בלילה|טיגון|הברשה|ציפוי העליון|שכבה.*)$/;
+const PARTS = 'בצק|מילוי|מלית|קרם|רוטב|ציפוי|קישוט|הגשה|תיבול|מרינדה|עוגה|בסיס|תחתית|זיגוג|סירופ|קצפת|פירורים|קציצות|סלט|מרק|בשר|עוף|אורז|מעטפת|בלילה|טיגון|הברשה|ציפוי העליון|שכבה.*';
+const PART = new RegExp(`^ל(?:${PARTS})$`);
+const DISH_PART = /^(?:עוגה|קציצות|סלט|מרק|בשר|עוף|אורז)$/;
+/** "בצק - 500 גרם סולת", "למילוי: 2 בצלים" באמצע הודעה */
+const PART_INSIDE = new RegExp(`(?:^|(?<=[.;,:!])\\s+|\\s+(?=ל))(?:ה|ל)?(${PARTS.replace('|שכבה.*', '')})\\s*[-–:]\\s+`, 'g');
+
+/** כותרת של חלק, בצורה אחת: "לבצק-", "*למלית*" ו"לבצק :" הן "לבצק:". null כשזו לא כותרת */
+function partHeader(text: string, next = ''): string | null {
+  const bare = text.replace(/\s*[-–:]+$/, '');
+  // "לקראמבל" ומיד אחריו מצרך: גם חלק שלא מוכר לנו. "לימון" ו"לחם" הם מצרכים
+  const some = /^ל[א-ת]{3,}(?: [א-ת]+)?$/.test(bare) && !STARTS_WITH_LAMED.test(bare) && !VERB_START.test(bare) && looksLikeIngredient(next);
+  return PART.test(bare) || some ? `${bare}:` : null;
+}
+
+/** "בצק - 500 גרם סולת + מים. מילוי - 400 גרם בשר": כל חלק מקבל כותרת. חלק אחד עם מצרך אחד הוא "קצפת - 2 חבילות" */
+function splitParts(text: string): string[] {
+  // "המתכון לקציצות: 2 ביצים" אומר את השם
+  const heads = [...text.matchAll(PART_INSIDE)].filter((m) => isAmount(text.slice(m.index + m[0].length).split(' ', 1)[0]) && !/מתכון$/.test(text.slice(0, m.index)));
+  if (heads.length === 0) return [text];
+  const bodies = heads.map((m, i) => text.slice(m.index + m[0].length, heads[i + 1]?.index).trim().replace(heads[i + 1] ? /\.$/ : /$^/, ''));
+  // "וגם העוף: 1 עוף שלם, 2 לימונים" הוא מתכון ולא חלק
+  if (heads.length === 1 && (splitInlineList(bodies[0]).length < 2 || (DISH_PART.test(heads[0][1]) && !/^\s*ל/.test(heads[0][0])))) return [text];
+  return [text.slice(0, heads[0].index).trim(), ...heads.flatMap((m, i) => [`ל${m[1]}:`, bodies[i]])].filter(Boolean);
+}
 
 /** מחזיר null כשזו לא כותרת, '' ככותרת לבד, או את מה שכתוב אחרי הנקודתיים */
 function headingRest(line: string, re: RegExp): string | null {
@@ -101,11 +132,11 @@ function headingRest(line: string, re: RegExp): string | null {
 }
 
 function looksLikeIngredient(line: string): boolean {
-  if (VERB_START.test(line) || line.endsWith('?')) return false;
+  if (VERB_START.test(line) || /[?:]$/.test(line)) return false;
   const words = line.split(' ').length;
   if (words <= 8 && quantityIn(line) !== null) return true;
   if (/לפי הטעם|קורט|קמצוץ|מעט|לקישוט|לטיגון|להברשה/.test(line) && words <= 7) return true;
-  return MEASURE.test(line) && words <= 8;
+  return hasMeasure(line) && words <= 8;
 }
 
 /** שורה ארוכה היא בדרך כלל שלב, חוץ ממצרך מפורט שנפתח בכמות */
@@ -113,7 +144,10 @@ const looksLikeStep = (line: string) => VERB_START.test(line) || (line.split(' '
 
 /** "3 ביצים, כוס סוכר, 2 כוסות קמח" בשורה אחת, גם בלי פסיקים. "2 כוסות קמח, מנופה" נשאר כמו שהוא */
 function splitInlineList(line: string): string[] {
-  const parts = line.split(/\s*[,،;]\s+/).filter(Boolean);
+  // "500 גרם סולת + 300 מ"ל מים + מלח" הם שלושה. "ביצה + חלמון" הם שורה אחת
+  const sums = line.split(/\s+\+\s+/);
+  const plus = sums.length > 2 || (sums.length === 2 && sums.every(hasMeasure));
+  const parts = line.split(plus ? /\s*[,،;]\s+|\s+\+\s+/ : /\s*[,،;]\s+/).filter(Boolean);
   const real = parts.filter((p) => looksLikeIngredient(p) || splitAmounts(p).length > 1).length;
   // "קילו סולת, מים, שמן": מילים קצרות בין פסיקים הן רשימה גם כשרק לאחת יש כמות
   const short = parts.length > 2 && parts.every((p) => wordCount(p) <= 3 && !VERB_START.test(p));
@@ -125,15 +159,13 @@ function splitInlineList(line: string): string[] {
 function amountFirst(line: string): string {
   const m = line.match(/^([א-ת][^\d,:]*?)\s*[-–:]\s*(.+)$/);
   if (!m || m[2].split(' ').length > 3) return line;
-  return quantityIn(m[2]) !== null || MEASURE.test(` ${m[2]}`) ? `${m[2]} ${m[1]}` : line;
+  return quantityIn(m[2]) !== null || hasMeasure(m[2]) ? `${m[2]} ${m[1]}` : line;
 }
 
 /* ---------- מנות וזמנים ---------- */
 
-const PEOPLE = 'מנות|סועדים|איש|אנשים|נפשות';
 const PIECES = 'יחידות|פרוסות|עוגיות|לחמניות|קציצות|כדורים|לביבות|סופגניות|מאפים|חתיכות';
 const COMES_OUT = 'יוצא(?:ים|ות)?|מתקבל(?:ים|ות)?';
-const AMOUNT = '(\\d+)(?:\\s*[-–]\\s*\\d+)?';
 
 function servingsIn(text: string): number | undefined {
   const m =
@@ -197,11 +229,12 @@ function bareDuration(lines: Line[]): number | undefined {
 /* ---------- החלוקה עצמה ---------- */
 
 /** מילים אישיות שסוגרות הודעה. הן לא שלב, אבל גם לא לזריקה: הן נכנסות להערות */
-const FAREWELL = /^(?:ו?בהצלחה|ו?בתי?אבון|תי?הנ[יו]|נשיקות|חיבוק|אוהבת?|מקווה|תגידי|ת?ספרי|מחכה|תודה|טעים|יאמי|שבת שלום|חג שמח|לילה טוב|אם יש שאלות|תתקשרי|תצלמי|יאללה|ביי|להתראות|נתראה|מתי|ו?זהו|באהבה|המון (?:אהבה|נשיקות))(?![א-ת])/;
+const FAREWELL = /^(?:ו?בהצלחה|ו?בתי?אבון|תי?הנ[יו]|נשיקות|חיבוק|אוהבת?|מקווה|תגידי|ת?ספרי|מחכה|תודה|טעים|יאמי|שבת שלום|חג שמח|לילה טוב|אם יש שאלות|תתקשרי|תצלמי|יאללה|ביי|להתראות|נתראה|מתי|בכבוד רב|בברכה|בידידות|כל טוב|שלך|ו?זהו|באהבה|המון (?:אהבה|נשיקות))(?![א-ת])/;
+/** "אופים 40 דקות. נשיקות, מאיה": החתימה נחתכת מהשלב שלפניה */
+const SIGN_OFF = /\s+(?=ו?(?:בהצלחה|בתי?אבון|נשיקות|חיבוק|חיבוקים|תי?הנ[יו]|באהבה|שבת שלום|חג שמח|אוהבת אותך|ביי|בכבוד רב|בברכה|כל טוב)(?:$|[\s,.!]).{0,40}$)/;
 /** "אה וגם 2 ביצים", "שכחתי, צריך גם חצי כוס שמן": מצרך שנזכרו בו מאוחר */
 const REMEMBERED = /^(?:(?:אה+|אוי|אופס|רגע|סליחה|שכחתי|לכתוב|להגיד|ש?צריך|ו?גם|ו?עוד|ו?בנוסף)(?:[\s,.:!]+|$))+/;
 
-const AMOUNT_HINT = /[\d¼½¾⅓⅔]/;
 
 /**
  * "היי אמא, הנה המתכון: 2 כוסות קמח, 3 ביצים" היא ברכה שיש בה מתכון.
@@ -210,7 +243,7 @@ const AMOUNT_HINT = /[\d¼½¾⅓⅔]/;
 function splitGreeting(text: string): { hello: string; rest: string } {
   const parts = text.split(/([,:!]\s+)/);
   // "הנה המתכון לעוגה ל-12 מנות" היא עדיין ברכה
-  const from = parts.findIndex((p) => MEASURE.test(p) || VERB_START.test(p) || (AMOUNT_HINT.test(p) && !p.includes('מתכון')));
+  const from = parts.findIndex((p) => hasMeasure(p) || (VERB_START.test(p) && !isChatter(p)) || (isAmount(p.split(' ', 1)[0]) && looksLikeIngredient(p)) || (/[\d¼½¾⅓⅔]/.test(p) && !p.includes('מתכון')));
   return from < 0 ? { hello: text, rest: '' } : { hello: parts.slice(0, from).join(''), rest: parts.slice(from).join('') };
 }
 
@@ -237,8 +270,21 @@ function splitHeadings(text: string): string[] {
   return parts;
 }
 
+/** "🥚 2 ביצים 🧈 100 גרם חמאה", "הילדים אוהבים את זה 😘 כוס שמן": האימוג'י מפריד בין מצרכים כמו ירידת שורה */
+function splitEmoji(text: string): string[] {
+  const parts = text.split(AFTER_EMOJI);
+  return parts.slice(1).some((p) => isAmount(p.split(' ', 1)[0])) ? parts.map(cleanLine) : [text];
+}
+
 const isHeading = (text: string) => [INGREDIENT_HEADINGS, STEP_HEADINGS, NOTE_HEADINGS].some((re) => headingRest(text, re) !== null);
 const wordCount = (text: string) => text.split(' ').length;
+
+/** "חצי כרוב, 3 כפות מיונז. חותכים דק ומערבבים": רשימה והכנה באותה שורה */
+function listThenSteps(text: string): boolean {
+  const words = text.split(' ');
+  const verb = words.findIndex(isVerb);
+  return verb > 2 && words.slice(0, verb).filter(isAmount).length > 1;
+}
 
 function toLines(raw: string): Line[] {
   const lines = raw
@@ -250,20 +296,27 @@ function toLines(raw: string): Line[] {
   const total = lines.reduce((n, l) => n + wordCount(l.text), 0);
   let headed = false;
   return lines.flatMap((line, i) => {
-    const pieces = splitHeadings(line.text).flatMap((text) => {
+    const pieces = splitEmoji(line.text).flatMap(splitHeadings).flatMap(splitParts).flatMap((text) => {
       headed ||= isHeading(text);
       if (headed || line.numbered || wordCount(text) < 6 || isInfoLine(text)) return [text];
       // כשרוב ההודעה היא פסקה אחת, המתכון כולו שם
-      return wordCount(text) * 2 >= total ? splitParagraph(text) : splitNamedList(text);
+      return wordCount(text) * 2 >= total || listThenSteps(text) ? splitParagraph(text) : splitNamedList(text);
     });
-    if (i === lines.length - 1) pieces.push(...(pieces.pop() ?? '').split(/\s+(?=ו?(?:בהצלחה|בתי?אבון)(?:\s+\S+){0,3}$)/));
+    if (i === lines.length - 1 && !FAREWELL.test(pieces.at(-1) ?? '')) pieces.push(...(pieces.pop() ?? '').split(SIGN_OFF));
     return pieces.map((text, j) => ({ ...line, text: j > 0 ? text.replace(LEADING_MARKS, '') : text, tail: j === pieces.length - 1 ? line.tail : '' })).filter((l) => l.text && !NOISE.test(l.text));
   });
 }
 
+const isSignature = (text: string) =>
+  /^(?:[א-ת'׳]{2,}[.!]?|(?:שלך|אמא|אימא|סבתא|דודה|אוהבת|ממני)[\s,]+[א-ת'׳]+[.!]?)$/.test(text) && !VERB_START.test(text) && !looksLikeIngredient(text) && !isHeading(text) && !isAmount(text);
+
 /** מוציא מסוף ההודעה את המילים האישיות: "תגידי איך יצא, נשיקות" */
 function takeFarewell(lines: Line[]): string[] {
   const words: string[] = [];
+  const cooked = (l?: Line) => !!l && (hasVerb(l.text) || isTime(l.text) || FAREWELL.test(l.text) || /[.!]$/.test(l.text));
+  // "דליה" או "אמא שלך" אחרי השלב האחרון: החתימה של מי ששלחה
+  const signed = lines.at(-1);
+  if (signed && cooked(lines.at(-2) ?? lines[0]) && lines.length > 1 && isSignature(signed.text)) words.unshift(lines.pop()!.text + signed.tail);
   const personal = (text: string) => FAREWELL.test(text) || (text.endsWith('?') && !isHeading(text));
   while (lines.length > 1 && personal(lines.at(-1)!.text) && wordCount(lines.at(-1)!.text) <= 12) {
     const { text, tail } = lines.pop()!;
@@ -273,7 +326,7 @@ function takeFarewell(lines: Line[]): string[] {
 }
 
 /** "170 מעלות 50 דקות" ו"ועוד 2 דקות" נפתחים במספר, והם שלב ולא מצרך */
-const TIME_FIRST = new RegExp(`^(?:ו?עוד\\s+)?(?:כ-?)?(?:${DURATION}|\\d+ מעלות)`);
+const TIME_FIRST = new RegExp(`^(?:ו?עוד\\s+)?(?:כ-?)?(?:(?:1[2-9]0|2[0-5]0)\\s+(?:כ-?)?)?(?:${DURATION}|\\d+ מעלות)`);
 const isTime = (text: string) => TIME_FIRST.test(text);
 
 /** המצרך שנזכרו בו, או null. "ועוד 10 דקות בתנור" הוא לא מצרך */
@@ -288,6 +341,11 @@ function rememberedIngredient(text: string): string | null {
  */
 export function splitRecipes(raw: string): string[] {
   const rows = raw.split(/\r?\n/).map((row) => ({ row, text: cleanLine(row.replace(CHAT_PREFIX, '')) }));
+  /** "וגם העוף: 1 עוף שלם, 2 לימונים": שם ורשימה באותה שורה */
+  const isNamedList = (t: string) => {
+    const m = t.match(/^([^:]{2,40}):\s+(.+)$/);
+    return !!m && !isHeading(t) && !partHeader(m[1]) && !PART_NAME.test(m[1]) && isPlainName(m[1]) && dishNameIn(withoutHello(m[1])) !== '' && splitInlineList(m[2]).length > 1;
+  };
   const filled = rows.flatMap(({ text }, i) => (text && !NOISE.test(text) ? [i] : []));
   const text = (n: number) => rows[filled[n]]?.text ?? '';
   const isStep = (t: string) => VERB_START.test(t) || headingRest(t, STEP_HEADINGS) !== null;
@@ -299,11 +357,11 @@ export function splitRecipes(raw: string): string[] {
   let cooked = false;
   for (let n = 0; n < filled.length; n++) {
     const list = headingRest(text(n + 1), INGREDIENT_HEADINGS) !== null || (isItem(text(n + 1)) && (isItem(text(n + 2)) || isItem(text(n + 3))));
-    if (cooked && list && lastStep > n && cuts.length < MOST && isName(text(n))) {
+    if (cooked && cuts.length < MOST && ((list && lastStep > n && isName(text(n))) || isNamedList(text(n)))) {
       cuts.push(filled[n]);
       cooked = false;
     }
-    cooked ||= isStep(text(n));
+    cooked ||= isStep(text(n)) || listThenSteps(text(n));
   }
   return cuts.map((from, i) => rows.slice(from, cuts[i + 1]).map((r) => r.row).join('\n'));
 }
@@ -321,6 +379,7 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
     prepMinutes: minutesAfter(body, '(?:זמן ה?הכנה|זמן ה?עבודה|זמן כולל|זמן|ה?הכנה)') ?? bareDuration(lines),
     cookMinutes: minutesAfter(body, '(?:זמן\\s+)?(?:ה?בישול|ה?אפייה)'),
     listed: false,
+    said: [],
   };
   const notes: string[] = [];
   const unsorted: Line[] = [];
@@ -328,9 +387,16 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
   /** השם מתוך הברכה ("המתכון של העוגה"), למקרה שאין שם אחר */
   let nickname = '';
   let section: Section = 'none';
-  const toIngredients = (line: string) => splitInlineList(withoutTake(line)).map(amountFirst);
+  const toIngredients = (line: string) => splitInlineList(withoutTake(line)).map((l) => (isHeaderLine(l) ? l : amountFirst(l.replace(/\s*[-–:+!,]+$/, ''))));
   const isList = (text: string) => !VERB_START.test(text) && (splitInlineList(text).length > 1 || looksLikeIngredient(text));
-  const lastList = lines.map((l) => isList(l.text)).lastIndexOf(true);
+  const lastUseful = lines.map((l) => isList(l.text) || VERB_START.test(l.text)).lastIndexOf(true);
+  /** "2 לימונים, כף פפריקה, שעה וחצי 180": מהזמן והלאה זה כבר שלב */
+  const addItems = (line: string) => {
+    const items = toIngredients(line);
+    const time = items.findIndex((item) => isTime(item));
+    result.ingredients.push(...(time < 0 ? items : items.slice(0, time)));
+    if (time >= 0) result.steps.push(items.slice(time).join(', '));
+  };
   let cooking = false;
 
   for (const [i, line] of lines.entries()) {
@@ -338,11 +404,15 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
     if (isInfoLine(text)) continue;
 
     // "מצרכים לבצק:" פותח מצרכים וגם נותן כותרת לחלק
-    const forPart = text.match(new RegExp(`${INGREDIENT_HEADINGS.source}\\s+(?!למתכון)(ל[א-ת]{2,}[א-ת\\s]{0,20})\\s*:?$`));
+    const forPart = text.match(INGREDIENTS_FOR);
     if (forPart) {
       section = 'ingredients';
       result.listed = true;
-      result.ingredients.push(`${forPart[1].trim()}:`);
+      const [, part, list] = forPart;
+      // "מצרכים לעוגת תפוחים:" אומר גם את השם
+      if (!result.title && !PART.test(part) && withoutFor(part) !== part) result.title = withoutFor(part);
+      else result.ingredients.push(`${part}:`);
+      if (list) addItems(list);
       continue;
     }
     const ing = headingRest(text, INGREDIENT_HEADINGS);
@@ -377,41 +447,69 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
     if (!cooking && isChatter(text) && !looksLikeIngredient(text)) {
       const { hello, rest } = splitGreeting(text);
       const name = nameInside(hello);
-      const short = name ? '' : (hello.match(/מתכון\s+של\s+ה([א-ת].*)$/)?.[1] ?? '');
+      const short = name ? '' : nicknameIn(hello);
       result.title ||= name;
       nickname ||= short;
       // "היי אמא, הנה המתכון לעוגה" כבר אמר הכול. אם סיפרו שם עוד משהו, הסיפור נכנס להערות ולא נזרק
       const said = withoutHello(hello).split(' ').filter((w) => !isTalk(w) && !/^ו?[הל]?מתכון:?$/.test(w)).length - wordCount(name || short);
-      if (said > 1 && !(hello.endsWith('?') && wordCount(hello) <= 6)) notes.push(hello.trim() + (rest ? '' : line.tail));
+      if (said > 1 && !(hello.endsWith('?') && wordCount(hello) <= 6)) {
+        result.said.push(hello);
+        notes.push(hello.trim() + (rest ? '' : line.tail));
+      }
       if (!rest) continue;
       text = rest;
-    } else if (!cooking && !result.title && unsorted.length === 0 && !looksLikeIngredient(text) && wordCount(text) <= 7 && !PART.test(text.replace(/:$/, ''))) {
-      result.title = (/מתכון/.test(text) && nameInside(text)) || tidyTitle(text) || text;
+    }
+    const unnamed = !cooking && !result.title && unsorted.length === 0 && !looksLikeIngredient(text) && !PART.test(text.replace(/\s*[-–:]+$/, ''));
+    // "בננה קפואה, כף חמאת בוטנים, חצי כוס חלב": הרשימה התחילה בלי שם
+    if (unnamed && /,$/.test(text) && isIngredientOnly(text) && !isChatter(text)) {
+      unsorted.push({ ...line, text: text.slice(0, -1) });
+      continue;
+    }
+    // "שקשוקה - 2 כוסות רסק", "2 כוסות אורז:": כמות היא אף פעם לא חלק מהשם
+    const amount = unnamed && !isChatter(text) ? amountInName(text) : -1;
+    if (amount >= 0) {
+      const words = text.split(' ');
+      const name = words.slice(0, amount).join(' ').replace(/\s*[-–+,:]+$/, '');
+      if (isPlainName(name)) result.title = tidyTitle(withoutFor(name));
+      else if (name) notes.push(name);
+      unsorted.push({ ...line, text: words.slice(amount).join(' ').replace(/\s*[-–:]+$/, '') });
+      continue;
+    }
+    if (unnamed) nickname ||= nicknameIn(text);
+    if (unnamed && isPlainName(text) && !nicknameIn(text)) {
+      result.title = (/מתכון/.test(text) && nameInside(text)) || tidyTitle(withoutFor(withoutHello(text))) || text;
       continue;
     }
 
     // "רונית נתנה לי את המתכון לעוגיות טחינה שאהבת": סיפור קטן לפני המצרכים. הוא לא שלב, והשם לפעמים בתוכו
-    if (!cooking && wordCount(text) > 7 && !isList(text) && !VERB_START.test(text) && lastList > i) {
+    if (!cooking && (unnamed || wordCount(text) > 7) && !isList(text) && lastUseful > i) {
       result.title ||= nameInside(text);
+      result.said.push(text + line.tail);
       notes.push(text + line.tail);
       continue;
     }
 
-    const part = PART.test(text) ? `${text}:` : text;
+    const next = lines[i + 1]?.text;
+    const part = partHeader(text, next) ?? text;
+    // אחרי ההכנה של הבצק מגיעים "למילוי:" והמצרכים שלו
+    if (section === 'steps' && part !== text && next && looksLikeIngredient(next) && !isTime(next)) section = 'ingredients';
     if (section === 'ingredients') {
       // לפעמים אחרי המצרכים מגיעים שלבים בלי כותרת
       if (looksLikeStep(text) && !looksLikeIngredient(text) && splitInlineList(text).length === 1) {
         section = 'steps';
         result.steps.push(text);
       } else if (isHeaderLine(part)) result.ingredients.push(part);
-      else result.ingredients.push(...toIngredients(text));
+      else addItems(text);
     } else if (section === 'steps') result.steps.push(part);
     else if (section === 'notes') notes.push(text + line.tail);
     else unsorted.push({ ...line, text: part });
   }
 
   // בלי כותרות בכלל: ניחוש לפי צורת השורה. מהשלב הראשון והלאה הכול שלבים
-  let inSteps = result.steps.length > 0;
+  // כל אלה נכתבו לפני הכותרת "הכנה", אם הייתה
+  const headed = result.steps.splice(0);
+  let inSteps = false;
+  const lastVerb = unsorted.map((l) => VERB_START.test(l.text)).lastIndexOf(true);
   for (const [i, { text, numbered }] of unsorted.entries()) {
     // אחרי ההכנה התחילה עוד רשימה: "ציפוי שוקולד", 100 גרם שוקולד, חצי כוס שמנת
     const item = (l?: Line) => !!l && !l.numbered && looksLikeIngredient(l.text) && !isTime(l.text);
@@ -419,13 +517,17 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
       inSteps = false;
       if (PART_NAME.test(result.steps.at(-1) ?? '')) result.ingredients.push(`${result.steps.pop()!.replace(/:$/, '')}:`);
     }
-    const short = wordCount(text) <= 4 && !numbered && !VERB_START.test(text);
-    if (!inSteps && (isList(text) || short)) result.ingredients.push(...toIngredients(text));
+    // "קצת יין מתוק או רום" בתוך הרשימה: אין כמות ואין פועל, וההכנה עוד לפנינו
+    const listing = i > 0 && wordCount(text) <= 8 && !hasVerb(text) && lastVerb > i;
+    const short = (wordCount(text) <= 4 || listing) && !numbered && !VERB_START.test(text) && !isTime(text);
+    if (!inSteps && (isList(text) || short) && !isTime(text)) addItems(text);
     else {
       inSteps = true;
       result.steps.push(text);
     }
   }
+
+  result.steps.push(...headed);
 
   result.title ||= tidyTitle(nickname.replace(/\?+$/, '')) || [...notes, ...farewell].map(nameInside).find(Boolean) || '';
   result.ingredients.push(...remembered);
@@ -433,6 +535,15 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
   if (result.steps.length === 1 && !lines.some((l) => l.numbered)) {
     result.steps = splitSteps(result.steps[0]);
     while (result.steps.length > 1 && FAREWELL.test(result.steps.at(-1)!)) farewell.unshift(result.steps.pop()!);
+  }
+  // "תחתית זהובה מובטחת!", "אין על זה בחנוכה": אחרי ההכנה כבר מדברים. לפעמים רק שם נאמר השם
+  const isRemark = (text: string) => !hasVerb(text) && !isTime(text) && !/\d/.test(text) && !isHeaderLine(text) && (text.endsWith('!') || isChatter(text) || FAREWELL.test(text) || /^(?:אין על|זה|עם \S+ זה)(?![א-ת])/.test(text));
+  while (result.steps.length > 1) {
+    const last = result.steps.at(-1)!;
+    const name = !result.title && !hasVerb(last) && !isTime(last) && amountInName(last) < 0 && !looksLikeIngredient(last) && !isIngredientOnly(last.split(',')[0]) && isPlainName(last.split(',')[0]) ? tidyTitle(last.split(',')[0]) : '';
+    if (!name && !isRemark(last)) break;
+    result.title ||= name;
+    farewell.unshift(result.steps.pop()!);
   }
   // כמה שלבים ממוספרים בשורה אחת
   result.steps = mergeStepHeaders(

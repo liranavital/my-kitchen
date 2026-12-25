@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURES } from '../test/fixtures';
 import { isHeaderLine } from './scale';
-import { splitAmounts, splitNamedList, splitParagraph, splitSentences, splitSteps } from './paragraph';
+import { amountInName, hasMeasure, isVerb, splitAmounts, splitNamedList, splitParagraph, splitSentences, splitSteps } from './paragraph';
 
 describe('splitAmounts', () => {
   it.each([
@@ -10,6 +10,9 @@ describe('splitAmounts', () => {
     ['כוס וחצי מים 1 1/2 כפיות מלח ו-3 שיני שום', ['כוס וחצי מים', '1 1/2 כפיות מלח', '3 שיני שום']],
     ['3 כפות מיץ לימון 2 כפות שמן זית', ['3 כפות מיץ לימון', '2 כפות שמן זית']],
     ['ביצה בצל גזר', ['ביצה', 'בצל', 'גזר']],
+    ['2 צרורות פטרוזיליה 2 ראשי שום כף גדושה פפריקה', ['2 צרורות פטרוזיליה', '2 ראשי שום', 'כף גדושה פפריקה']],
+    ["20 גר מלח 15 ג' סוכר 1 כפ' קינמון", ['20 גר מלח', "15 ג' סוכר", "1 כפ' קינמון"]],
+    ['שני פלפלים בצל אחד וכפית מלח', ['שני פלפלים', 'בצל אחד', 'כפית מלח']],
   ])('%s', (line, items) => expect(splitAmounts(line)).toEqual(items));
 
   it.each(['גרגרי חומוס 500 גרם', 'שום 3 שיניים', 'קופסת עגבניות 400 גרם מרוסקות', 'חבילה של 500 גרם פסטה', '500 גרם בשר (חצי בקר חצי כבש)', '2 או 3 ביצים', 'כוס חלב 3% שומן', 'מלח ופלפל', '2 בצלים גדולים קצוצים'])(
@@ -45,4 +48,24 @@ it('splitNamedList: שם ואחריו כמה מצרכים, ולא מצרך אח�
 
 it('splitSentences: מספור של שלב הוא לא סוף משפט', () => {
   expect(splitSentences('1. מערבבים 2. אופים')).toEqual(['1. מערבבים 2. אופים']);
+});
+
+describe('isVerb', () => {
+  it.each(['מערבבים', 'מערבבת', 'מערבב', 'לערבב', 'תערבבי', 'תערבב', 'ערבבו', 'הוספתי', 'טיגנתי', 'שמתי', 'תשים', 'תוסיפו', 'נוסיף', 'אופה', 'קולף'])('פועל: %s', (w) => expect(isVerb(w)).toBe(true));
+  // כל אלה היו יכולים לצאת מהטיה של פועל, והם מצרך או שם
+  it.each(['צלי', 'חלקי', 'שברי', 'פרסי', 'מסננת', 'תבלין', 'מלאי', 'קמח', 'שמן', 'טחינה', 'מחבת'])('לא פועל: %s', (w) => expect(isVerb(w)).toBe(false));
+});
+
+it('hasMeasure: כל המידות של units.ts, בלי מילים שהן גם שם של משהו אחר', () => {
+  for (const text of ['2 צרורות', '20 גר מלח', 'כף סוכר', "2 כ' מים", 'חופן נענע']) expect(hasMeasure(text), text).toBe(true);
+  for (const text of ['עוגה לראש השנה', 'הלזניה של מיכל', '3 ביצים', 'בצל אחד']) expect(hasMeasure(text), text).toBe(false);
+});
+
+it('amountInName: איפה נגמר השם ומתחיל מצרך', () => {
+  expect(['שקשוקה - 2 כוסות רסק', 'קובה חמוסטה, 3 ביצים', '2 כוסות אורז:'].map(amountInName)).toEqual([2, 2, 0]);
+  for (const name of ['פסטה 4 גבינות', 'עוגת כוס יוגורט', 'מרק 7 ירקות', 'עוגת גזר']) expect(amountInName(name), name).toBe(-1);
+});
+
+it('splitParagraph: "לעוף עם אורז צריך" הוא השם, ו"קודם את מטגנת" שייך לשלב', () => {
+  expect(splitParagraph('אז ככה: לעוף עם אורז צריך 8 כרעיים, 2 כוסות אורז, קודם את מטגנת את העוף')).toEqual(['אז ככה:', 'לעוף עם אורז', '8 כרעיים, 2 כוסות אורז', 'קודם את מטגנת את העוף']);
 });
