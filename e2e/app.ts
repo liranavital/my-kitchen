@@ -5,7 +5,8 @@ export const test = base.extend<{ app: Page }>({
   app: async ({ page }, use) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
+    // בדף ריק, אחרי "חזרה" אל מחוץ לאפליקציה, אין זיכרון לכתוב אליו
+    await page.addInitScript(() => location.protocol !== 'about:' && localStorage.setItem('mk:welcomed', '2'));
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await use(page);

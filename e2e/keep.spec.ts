@@ -30,6 +30,11 @@ const tapSomething = (page: Page, at: number) =>
     seen[Math.floor(x * seen.length)]?.click();
   }, at);
 
+/** "חזרה" מהמסך הראשון יוצאת מהאפליקציה, והדף נסגר תוך כדי הצעד. כל תקלה אחרת מפילה את הבדיקה */
+const leaving = (e: Error) => {
+  if (!e.message.includes('context was destroyed')) throw e;
+};
+
 for (const seed of [3, 11, 58]) {
   test(`שימוש אקראי לא מאבד שום מילה שלה (${seed})`, async ({ app }) => {
     test.setTimeout(90_000);
@@ -48,13 +53,15 @@ for (const seed of [3, 11, 58]) {
     for (let i = 0; i < STEPS; i++) {
       const dice = random();
       if (dice < 0.12) await app.evaluate((h) => void (location.hash = h), `/recipe/${pick(mine).id}${pick(['', '/edit', '/edit', '/cook'])}`);
-      else if (dice < 0.18) await app.evaluate(() => history.length > 2 && history.back());
-      else if (dice < 0.21) await app.reload();
-      else if (dice < 0.36) {
+      else if (dice < 0.18) await app.evaluate(() => history.length > 2 && history.back()).catch(leaving);
+      else if (dice < 0.21) {
+        // חלון שנסגר באותו רגע חוזר צעד אחורה, והדפדפן מבטל את הרענון. מרעננים שוב, כמו שהיא הייתה עושה
+        await app.reload().catch((e: Error) => (e.message.includes('ERR_ABORTED') ? app.reload() : Promise.reject(e)));
+      } else if (dice < 0.36) {
         const fields = app.locator('textarea:visible, input:visible:not([type=file], [type=checkbox], [type=radio])');
         const count = await fields.count();
         if (count) await fields.nth(Math.floor(random() * count)).fill(pick(TYPED), { timeout: 500 }).catch(() => undefined); // השדה נעלם באמצע
-      } else await tapSomething(app, random());
+      } else await tapSomething(app, random()).catch(leaving);
       await app.waitForTimeout(40);
       if (!app.url().startsWith('http://localhost')) await app.goto('/');
     }
