@@ -15,8 +15,12 @@ export const test = base.extend<{ app: Page }>({
 
 export { expect };
 
-/** מעבר למסך לפי הכתובת שלו, למשל go(page, '/shopping') */
+/**
+ * מעבר למסך לפי הכתובת שלו, למשל go(page, '/shopping').
+ * חלון שנסגר ממש עכשיו עוד מסיים צעד אחורה. באפליקציה navigate מחכה לו (lib/layers.ts), וכאן, כשכותבים את הכתובת ישר, מחכים בעצמנו.
+ */
 export async function go(page: Page, path: string) {
+  await page.waitForFunction(() => ((history.state as { layers?: number } | null)?.layers ?? 0) <= document.querySelectorAll('[role=dialog]').length);
   await page.evaluate((p) => {
     location.hash = p;
   }, path);

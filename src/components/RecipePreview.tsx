@@ -1,16 +1,17 @@
 import type { ReactNode } from 'react';
 import { isHeaderLine } from '../lib/scale';
-import { formatMinutes } from '../lib/timers';
+import { timeLabel } from '../lib/waiting';
 import { DEFAULT_CATEGORY, type RecipeDraft } from '../types';
 import RecipeImage from './RecipeImage';
+import Words from './Words';
 import './recipe-preview.css';
 
 /** מתכון שעוד לא בספר: רואים מה יש בו לפני שמחליטים. children = הפעולה, מתחת לשם */
 export default function RecipePreview({ recipe, kicker, children }: { recipe: RecipeDraft; kicker?: string; children?: ReactNode }) {
   const ingredients = recipe.ingredients ?? [];
   const steps = recipe.steps ?? [];
-  const minutes = (recipe.prepMinutes ?? 0) + (recipe.cookMinutes ?? 0);
-  const facts = [minutes > 0 && formatMinutes(minutes), recipe.servings && `${recipe.servings} מנות`].filter(Boolean);
+  const time = timeLabel({ prepMinutes: recipe.prepMinutes ?? 0, cookMinutes: recipe.cookMinutes ?? 0, steps });
+  const facts = [time, recipe.servings && `${recipe.servings} מנות`].filter(Boolean);
   return (
     <article className="preview">
       <RecipeImage recipe={{ ...recipe, title: recipe.title ?? '', categories: recipe.categories ?? [DEFAULT_CATEGORY] }} className="preview-img" />
@@ -25,7 +26,7 @@ export default function RecipePreview({ recipe, kicker, children }: { recipe: Re
             <ul className="preview-list">
               {ingredients.map((line, i) => (
                 <li key={i} className={isHeaderLine(line) ? 'preview-part' : undefined}>
-                  {line}
+                  <Words>{line}</Words>
                 </li>
               ))}
             </ul>
@@ -36,7 +37,9 @@ export default function RecipePreview({ recipe, kicker, children }: { recipe: Re
             <h3>הכנה</h3>
             <ol className="preview-steps">
               {steps.map((s, i) => (
-                <li key={i}>{s}</li>
+                <li key={i}>
+                  <Words>{s}</Words>
+                </li>
               ))}
             </ol>
           </>

@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import type { Recipe } from '../types';
 import { draftOf } from '../lib/recipeSearch/demo';
-import { formatMinutes } from '../lib/timers';
+import { timeLabel } from '../lib/waiting';
 import AddToBook, { type AddToBookFn } from './AddToBook';
-import { totalMinutes } from './RecipeCard';
 import RecipePreview from './RecipePreview';
 import RecipeRow from './RecipeRow';
 import Sheet from './Sheet';
@@ -15,7 +14,7 @@ export default function IdeaRows({ ideas, onAdd }: { ideas: Recipe[]; onAdd: Add
     <>
       <ul className="rows">
         {ideas.map((r) => (
-          <RecipeRow key={r.id} recipe={r} note={totalMinutes(r) > 0 ? formatMinutes(totalMinutes(r)) : undefined} onOpen={() => setChosen(r)} />
+          <RecipeRow key={r.id} recipe={r} note={timeLabel(r) || undefined} onOpen={() => setChosen(r)} />
         ))}
       </ul>
       {chosen && (
