@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DEFAULT_CATEGORY, type Recipe, type RecipeDraft } from '../../types';
+import AddToBook, { type AddToBookFn } from '../../components/AddToBook';
 import Icon from '../../components/Icon';
 import RecipeImage from '../../components/RecipeImage';
 import RecipePreview from '../../components/RecipePreview';
@@ -16,13 +17,13 @@ const IDEAS = ['עוגה', 'מרק', 'עוף', 'סלט', 'פסטה', 'אורז']
 interface Props {
   recipes: Recipe[];
   onClose: () => void;
-  onDraft: (d: RecipeDraft) => void;
+  onAdd: AddToBookFn;
   /** תוצאה מהרשת: אותה תיבה שמטפלת בקישור שהודבק */
   onLink: (url: string) => void;
 }
 
 /** חיפוש רעיון. ברשת כשהוא מופעל, ואחרת במתכונים של האפליקציה, ותמיד אומרים מאיפה הם */
-export default function SearchIdeas({ recipes, onClose, onDraft, onLink }: Props) {
+export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) {
   const [query, setQuery] = useSessionState('mk:ideaQuery', '');
   const [asked, setAsked] = useState(query);
   const [engine, setEngine] = useState<RecipeSearch | null>(null);
@@ -66,17 +67,7 @@ export default function SearchIdeas({ recipes, onClose, onDraft, onLink }: Props
 
   if (chosen)
     return (
-      <Sheet
-        key="preview"
-        title="רעיון למתכון"
-        onClose={onClose}
-        tall
-        foot={
-          <button className="btn btn-primary btn-xl" onClick={() => onDraft(chosen)}>
-            להמשיך עם המתכון הזה
-          </button>
-        }
-      >
+      <Sheet key="preview" title="רעיון למתכון" onClose={onClose} tall foot={<AddToBook recipe={chosen} onAdd={onAdd} />}>
         <button className="back-btn ideas-back" onClick={() => setChosen(null)}>
           <Icon name="back" size={22} /> לכל הרעיונות
         </button>
@@ -146,7 +137,7 @@ export default function SearchIdeas({ recipes, onClose, onDraft, onLink }: Props
         <a className={`btn btn-xl ${nothing ? 'btn-primary' : 'btn-ghost'}`} href={googleUrl(query.trim())} target="_blank" rel="noopener noreferrer">
           <Icon name="search" /> לחפש בגוגל
         </a>
-        <p className="hint">מצאת שם מתכון? מעתיקים את הקישור שלו, חוזרים לכאן ובוחרים "יש לי קישור או הודעה".</p>
+        <p className="hint">מצאת שם מתכון? מעתיקים את הקישור שלו, חוזרים לכאן ובוחרים "שלחו לי מתכון".</p>
       </div>
     </Sheet>
   );

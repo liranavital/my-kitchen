@@ -64,7 +64,7 @@ test.describe('מתכון לאחות', () => {
     await sister.goto(link);
     await expect(sister.getByRole('button', { name: 'להוסיף לספר שלי' }).or(sister.getByText('כבר בספר שלך'))).toBeVisible();
     await sister.goto(`${baseURL}/#/add`);
-    await sister.getByRole('button', { name: 'יש לי קישור או הודעה' }).click();
+    await sister.getByRole('button', { name: 'שלחו לי מתכון' }).click();
     await sister.getByRole('dialog').getByRole('textbox').fill(text);
     await sister.getByRole('button', { name: 'להמשיך' }).click();
     await expect(sister).toHaveURL(/#\/import\//);
@@ -161,7 +161,7 @@ for (const { width, size, scheme } of [
     await close();
 
     await go(app, '/add');
-    await app.getByRole('button', { name: 'יש לי קישור או הודעה' }).click();
+    await app.getByRole('button', { name: 'שלחו לי מתכון' }).click();
     await app.getByRole('dialog').getByRole('textbox').fill('המרק של אמא');
     await app.getByRole('button', { name: 'להמשיך' }).click();
     await expect(app.getByRole('button', { name: 'זה כן מתכון, להמשיך איתו' })).toBeVisible();

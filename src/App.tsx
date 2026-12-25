@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Recipe } from './types';
-import { navigate, useHashRoute, type Route } from './hooks/useHashRoute';
+import type { Recipe, RecipeDraft } from './types';
+import { goBack, navigate, useHashRoute, type Route } from './hooks/useHashRoute';
 import { useRecipes } from './hooks/useRecipes';
 import { useShoppingList } from './hooks/useShoppingList';
 import { TimersProvider } from './hooks/useTimers';
 import { cookingNow } from './lib/cookProgress';
 import { saveServings, savedServings } from './lib/portions';
+import { draftToRecipe } from './lib/recipe';
 import { isListed } from './lib/shopping';
 import Rescue from './components/Rescue';
 import TabBar, { TAB_ROUTES } from './components/TabBar';
@@ -111,21 +112,49 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
     });
   };
 
+  /**
+   * מתכון שלם, של האפליקציה או של המשפחה, נכנס ישר לספר בלי לעבור בטופס.
+   * replace: כשהמסך שממנו באים (קישור שנפתח) כבר לא נחוץ, וחזרה לא צריכה לעבור בו.
+   */
+  const addToBook = async (draft: RecipeDraft, replace = false) => {
+    const recipe = draftToRecipe(draft);
+    if (!recipe) return;
+    try {
+      await save(recipe);
+    } catch {
+      return toast('לא הצלחתי להוסיף את המתכון. אפשר לנסות שוב.');
+    }
+    const path = `/recipe/${encodeURIComponent(recipe.id)}`;
+    navigate(path, replace);
+    toast('המתכון בספר שלך', {
+      label: 'להחזיר',
+      onClick: () => {
+        // עדיין בדף שלו: חוזרים למקום שממנו באה. אם כבר עברה הלאה, לא מזיזים אותה
+        if (location.hash === `#${path}`) goBack();
+        else if (location.hash.startsWith(`#${path}/`)) navigate('/', true);
+        book.remove(recipe.id).then(
+          () => toast('המתכון יצא מהספר'),
+          () => toast('לא הצלחתי להוציא את המתכון. אפשר לנסות שוב.'),
+        );
+      },
+    });
+  };
+
   switch (route.name) {
     case 'home':
-      return <Home key={visit} recipes={recipes} onToggleFavorite={toggleFavorite} onRestore={book.restore} />;
+      return <Home key={visit} recipes={recipes} onToggleFavorite={toggleFavorite} onRestore={book.restore} onAdd={addToBook} />;
     case 'category':
-      return <CategoryPage category={route.category} recipes={recipes} onToggleFavorite={toggleFavorite} />;
+      return <CategoryPage category={route.category} recipes={recipes} onToggleFavorite={toggleFavorite} onAdd={addToBook} />;
     case 'what':
       return <CookWhat recipes={recipes} onAddMissing={shopping.addLines} />;
     case 'add':
-      return <AddRecipe recipes={recipes} />;
+      return <AddRecipe recipes={recipes} onAdd={addToBook} />;
     case 'shopping':
       return <ShoppingList list={shopping} />;
     case 'settings':
       return <Settings recipes={recipes} damaged={book.damaged} onMerge={book.merge} onRestore={book.restore} />;
     case 'import':
-      return <ImportRecipe data={route.data} recipes={recipes} onImport={save} />;
+      return <ImportRecipe data={route.data} recipes={recipes} onAdd={(r) => addToBook(r, true)} />;
     case 'new':
       return <EditRecipe key={route.draftId} draftId={route.draftId} recipes={recipes} onSave={save} />;
   }

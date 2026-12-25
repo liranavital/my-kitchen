@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Recipe } from '../../types';
+import type { AddToBookFn } from '../../components/AddToBook';
 import BackHeader from '../../components/BackHeader';
 import HowTo from '../../components/HowTo';
 import RecipePreview from '../../components/RecipePreview';
@@ -7,7 +8,6 @@ import { useToast } from '../../components/Toast';
 import { PROFILE } from '../../data/profile';
 import { navigate } from '../../hooks/useHashRoute';
 import { isIOS, isStandalone } from '../../lib/install';
-import { newId } from '../../lib/recipe';
 import { normalize } from '../../lib/search';
 import { decodeRecipe, sameRecipe, type SharedRecipe } from '../../lib/shareLink';
 import './import.css';
@@ -15,8 +15,7 @@ import './import.css';
 /**
  * מתכון שהמשפחה שלחה בקישור. הוא אף פעם לא דורס מתכון שלה: נכנס כמתכון חדש, או שמראים שכבר יש אותו.
  */
-export default function ImportRecipe({ data, recipes, onImport }: { data: string; recipes: Recipe[]; onImport: (r: Recipe) => Promise<void> }) {
-  const toast = useToast();
+export default function ImportRecipe({ data, recipes, onAdd }: { data: string; recipes: Recipe[]; onAdd: AddToBookFn }) {
   const [shared, setShared] = useState<SharedRecipe | null>(null);
   const [broken, setBroken] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -42,17 +41,8 @@ export default function ImportRecipe({ data, recipes, onImport }: { data: string
   const save = async () => {
     if (!shared || saving) return;
     setSaving(true);
-    const now = Date.now();
-    const recipe: Recipe = { ...shared, id: newId(), favorite: false, createdAt: now, updatedAt: now };
-    try {
-      await onImport(recipe);
-    } catch {
-      setSaving(false);
-      toast('לא הצלחתי להוסיף את המתכון. אפשר לנסות שוב.');
-      return;
-    }
-    toast('המתכון בספר שלך');
-    navigate(`/recipe/${encodeURIComponent(recipe.id)}`, true);
+    await onAdd(shared);
+    setSaving(false);
   };
 
   if (broken)
@@ -124,7 +114,7 @@ function MoveToApp({ onSaveHere, saving }: { onSaveHere: () => void; saving: boo
             {copied ? 'הקישור הועתק' : 'להעתיק את הקישור'}
           </button>,
           `פותחים את "${PROFILE.appTitle}" מהמסך של הטלפון`,
-          'לוחצים "הוספה", אחר כך "יש לי קישור או הודעה", ואז "להדביק"',
+          'לוחצים "הוספה", אחר כך "שלחו לי מתכון", ואז "להדביק"',
         ]}
       />
       <button className="link-btn" onClick={onSaveHere} disabled={saving}>

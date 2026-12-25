@@ -1,23 +1,28 @@
 import { useEffect, useState } from 'react';
-import type { Recipe, RecipeDraft } from '../../types';
+import type { Recipe } from '../../types';
+import type { AddToBookFn } from '../../components/AddToBook';
 import Icon, { type IconName } from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
 import { sceneUrl } from '../../lib/art';
 import { createDraft, deleteDraft, draftName, restoreDraft, unfinishedRecipes, type StoredDraft } from '../../lib/drafts';
+import { whatToCheck } from '../../lib/pasted';
 import { draftHasContent } from '../../lib/recipe';
 import { scanStatus } from '../../lib/scanClient';
 import { takeShared } from '../../lib/shareTarget';
-import PasteBox from './PasteBox';
+import PasteBox, { type OpenForm } from './PasteBox';
 import ScanRecipe from './ScanRecipe';
 import SearchIdeas from './SearchIdeas';
 import './add.css';
 
 type Open = 'paste' | 'search' | 'scan' | null;
 
-/** כל הדרכים להוסיף מתכון. כולן מסתיימות בטופס, לבדיקה לפני השמירה */
-export default function AddRecipe({ recipes }: { recipes: Recipe[] }) {
+/**
+ * כל הדרכים להוסיף מתכון. מה שהיא כותבת, מדביקה או מצלמת נפתח בטופס, לבדיקה לפני השמירה.
+ * מתכון של האפליקציה כבר מוכן, ונכנס ישר לספר (onAdd).
+ */
+export default function AddRecipe({ recipes, onAdd }: { recipes: Recipe[]; onAdd: AddToBookFn }) {
   const toast = useToast();
   const [open, setOpen] = useState<Open>(null);
   /** מה שהתיבה תתחיל לעבוד עליו מיד: שיתוף מאפליקציה אחרת, או תוצאה מהחיפוש */
@@ -34,12 +39,11 @@ export default function AddRecipe({ recipes }: { recipes: Recipe[] }) {
     if (shared) paste(shared);
   }, []);
 
-  const openForm = async (draft: RecipeDraft) => {
+  const openForm: OpenForm = async (draft, { unsure, more = [] } = {}) => {
+    // היו שני מתכונים בהודעה: השני מחכה ב"התחלת ועוד לא סיימת", ולא מתערבב עם הראשון
+    for (const other of more) await createDraft(other);
     navigate(`/new/${await createDraft(draft)}`);
-    if (!draftHasContent(draft)) return;
-    // לא אומרים "מילאתי" כשחלק מהמתכון עוד חסר
-    const missing = !draft.ingredients?.length ? 'את המצרכים' : !draft.steps?.length ? 'את ההכנה' : '';
-    toast(missing ? `כתבתי מה שהבנתי. נשאר להשלים ${missing}.` : 'מילאתי בשבילך. כדאי לעבור ולבדוק.');
+    if (draftHasContent(draft)) toast(whatToCheck(draft, { unsure, more: more.length }));
   };
   const close = () => setOpen(null);
 
@@ -50,14 +54,14 @@ export default function AddRecipe({ recipes }: { recipes: Recipe[] }) {
       <Unfinished />
 
       <div className="choices">
-        <Choice icon="link" tone="accent" title="יש לי קישור או הודעה" text="מהוואטסאפ או מאתר" onClick={() => paste()} />
+        <Choice icon="link" tone="accent" title="שלחו לי מתכון" text="הודעה מהוואטסאפ או קישור לאתר" onClick={() => paste()} />
         <Choice icon="edit" tone="gold" title="לכתוב מתכון" text="מהראש או מהמחברת" onClick={() => openForm({})} />
         <Choice icon="search" tone="olive" title="לחפש רעיון" text="למצוא משהו חדש לבשל" onClick={() => setOpen('search')} />
         {scanEnabled && <Choice icon="camera" tone="plain" title="לצלם מתכון" text="דף כתוב הופך למתכון בספר" onClick={() => setOpen('scan')} />}
       </div>
 
       {open === 'paste' && <PasteBox incoming={incoming} onClose={close} onDraft={openForm} />}
-      {open === 'search' && <SearchIdeas recipes={recipes} onClose={close} onDraft={openForm} onLink={paste} />}
+      {open === 'search' && <SearchIdeas recipes={recipes} onClose={close} onAdd={onAdd} onLink={paste} />}
       {open === 'scan' && <ScanRecipe onClose={close} onDraft={openForm} />}
     </div>
   );

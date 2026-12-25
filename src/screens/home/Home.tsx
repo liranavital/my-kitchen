@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, type Recipe } from '../../types';
+import type { AddToBookFn } from '../../components/AddToBook';
 import Icon from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
 import { openRecipe, RecipeGrid } from '../../components/RecipeCard';
@@ -28,6 +29,7 @@ interface Props {
   recipes: Recipe[];
   onToggleFavorite: (r: Recipe) => void;
   onRestore: (id: string) => Promise<void>;
+  onAdd: AddToBookFn;
 }
 
 const QUERY = 'mk:query';
@@ -40,7 +42,7 @@ export function forgetSearch() {
   }
 }
 
-export default function Home({ recipes, onToggleFavorite, onRestore }: Props) {
+export default function Home({ recipes, onToggleFavorite, onRestore, onAdd }: Props) {
   const [query, setQuery] = useSessionState(QUERY, '');
   const searching = query.trim() !== '';
   const all = useMemo(() => searchRecipes(recipes), [recipes]);
@@ -87,7 +89,7 @@ export default function Home({ recipes, onToggleFavorite, onRestore }: Props) {
       <SearchBox value={query} onChange={setQuery} placeholder="מה מחפשים?" />
 
       {searching ? (
-        <SearchResults query={query} recipes={recipes} onToggleFavorite={onToggleFavorite} onRestore={onRestore} />
+        <SearchResults query={query} recipes={recipes} onToggleFavorite={onToggleFavorite} onRestore={onRestore} onAdd={onAdd} />
       ) : (
         <>
           <nav className="tiles" aria-label="סוגי מתכונים">
@@ -150,7 +152,7 @@ export default function Home({ recipes, onToggleFavorite, onRestore }: Props) {
             <div className="empty">
               <p>הספר מחכה למתכון הראשון שלך.</p>
               <button className="btn btn-primary" onClick={() => navigate('/add', true)}>
-                <Icon name="plus" /> הוספת מתכון
+                <Icon name="plus" /> להוסיף מתכון
               </button>
             </div>
           )}

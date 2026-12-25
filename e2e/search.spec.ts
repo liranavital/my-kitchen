@@ -22,15 +22,20 @@ test('מילים של יום-יום מוצאות את המתכון', async ({ ap
   await expect(cards(app).filter({ hasText: /שניצל|שקשוקה|תפוחי אדמה/ })).toHaveCount(0);
 });
 
-test('אין בספר: רעיון מהאפליקציה, שנפתח בנגיעה אחת וממשיך לטופס', async ({ app }) => {
+test('אין בספר: רעיון מהאפליקציה, שנפתח בנגיעה אחת ובעוד אחת נכנס לספר', async ({ app }) => {
   await search(app, 'לביבות');
   await expect(app.getByRole('status').filter({ hasText: 'אין בספר, אבל יש לי רעיון' })).toBeVisible();
-  await expect(app.getByRole('button', { name: 'הוספת מתכון' })).toBeVisible();
+  await expect(app.getByRole('button', { name: 'להוסיף מתכון' })).toBeVisible();
   await app.getByRole('button', { name: /לביבות תפוחי אדמה/ }).click();
   const sheet = app.getByRole('dialog', { name: 'רעיון למתכון' });
   await expect(sheet).toContainText('מצרכים');
-  await sheet.getByRole('button', { name: 'להמשיך עם המתכון הזה' }).click();
-  await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('לביבות תפוחי אדמה');
+  await sheet.getByRole('button', { name: 'להוסיף לספר' }).click();
+  await expect(app.getByRole('heading', { level: 1, name: 'לביבות תפוחי אדמה' })).toBeVisible();
+  // הוא כבר בספר: החיפוש מוצא אותו שם, ולא מציע אותו שוב
+  await go(app, '/');
+  await search(app, 'לביבות');
+  await expect(cards(app)).toContainText('לביבות תפוחי אדמה');
+  await expect(app.getByText('אין בספר, אבל יש לי רעיון')).toHaveCount(0);
 });
 
 test('מתכון שיצא מהספר: אומרים את זה, ומחזירים אותו מתוך החיפוש', async ({ app }) => {
@@ -46,12 +51,12 @@ test('מתכון שיצא מהספר: אומרים את זה, ומחזירים �
   await expect(cards(app)).toContainText('שניצל');
 });
 
-test('שום דבר לא מתאים: הסבר קצר והוספת מתכון', async ({ app }) => {
+test('שום דבר לא מתאים: הסבר קצר ולהוסיף מתכון', async ({ app }) => {
   await search(app, 'זזז');
   await expect(app.getByText('עוד לא מצאתי')).toBeVisible();
   await search(app, 'זזזזזז');
   await expect(app.getByText('לא מצאתי בספר מתכון עם "זזזזזז"')).toBeVisible();
-  await app.getByRole('button', { name: 'הוספת מתכון' }).click();
+  await app.getByRole('button', { name: 'להוסיף מתכון' }).click();
   await expect(app.getByRole('heading', { name: 'מתכון חדש' })).toBeVisible();
 });
 

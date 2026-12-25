@@ -4,10 +4,13 @@ import HowTo from '../../components/HowTo';
 import Sheet from '../../components/Sheet';
 import { navigate } from '../../hooks/useHashRoute';
 import { useSessionState } from '../../hooks/useSessionState';
-import { understandPaste, withPageDetails } from '../../lib/pasted';
+import { understandPaste, withPageDetails, type PastedText } from '../../lib/pasted';
 import { draftHasContent, normalizeSource } from '../../lib/recipe';
 import { IMPORT_HELP, importFromLink, ImportFailure, type ImportErrorCode } from '../../lib/webImport';
 import Waiting from './Waiting';
+
+/** about: מה לא בטוח במה שנקרא, ומתכונים נוספים שהיו באותה הודעה */
+export type OpenForm = (draft: RecipeDraft, about?: Partial<Pick<PastedText, 'unsure' | 'more'>>) => Promise<void>;
 
 interface Failure {
   code: ImportErrorCode;
@@ -27,13 +30,13 @@ const CAN_READ_CLIPBOARD = typeof navigator !== 'undefined' && !!navigator.clipb
  * תיבה אחת לכל מה ששלחו לה: קישור, הודעה או מתכון מהמשפחה.
  * מה שהודבק נשמר עד שהמתכון נפתח בטופס, גם אם היא יוצאת לאתר וחוזרת.
  */
-export default function PasteBox({ incoming, onDraft, onClose }: { incoming: string; onDraft: (d: RecipeDraft) => Promise<void>; onClose: () => void }) {
+export default function PasteBox({ incoming, onDraft, onClose }: { incoming: string; onDraft: OpenForm; onClose: () => void }) {
   const [text, setText] = useSessionState(TEXT_KEY, '');
   const [failure, setFailure] = useSessionState<Failure | null>(FAILURE_KEY, null);
   const [loading, setLoading] = useState('');
   const [tip, setTip] = useState('');
   /** הטקסט שלא נראה כמו מתכון, ומה שבכל זאת הובן ממנו: אם טעינו, היא יכולה להמשיך איתו */
-  const [rejected, setRejected] = useState<{ text: string; draft: RecipeDraft } | null>(null);
+  const [rejected, setRejected] = useState<{ text: string; found: PastedText } | null>(null);
   const request = useRef<AbortController>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -43,8 +46,8 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
     onClose();
   };
 
-  const openForm = async (draft: RecipeDraft) => {
-    await onDraft(draft);
+  const openForm: OpenForm = async (draft, about) => {
+    await onDraft(draft, about);
     forgetPasted();
   };
 
@@ -60,9 +63,9 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
     }
     if (found.kind === 'empty') return;
     if (found.kind === 'text') {
-      const draft = withPageDetails(found.draft, lastFailure?.page);
+      const read = { ...found, draft: withPageDetails(found.draft, lastFailure?.page) };
       // לא פותחים טופס עם הודעה שאינה מתכון, ולא מוחקים את מה שהדביקה
-      return found.isRecipe ? openForm(draft) : setRejected({ text: value, draft });
+      return found.isRecipe ? openForm(read.draft, read) : setRejected({ text: value, found: read });
     }
     if (found.kind === 'shared') {
       forgetPasted();
@@ -110,7 +113,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
 
   if (loading)
     return (
-      <Sheet title="קישור או הודעה" onClose={close} tall>
+      <Sheet title="שלחו לי מתכון" onClose={close} tall>
         <Waiting title="המתכון בדרך אלייך" slow={`האתר ${loading} קצת איטי. עוד רגע.`}>
           <button className="btn btn-ghost" onClick={() => request.current?.abort()}>
             ביטול
@@ -145,7 +148,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
   );
 
   return (
-    <Sheet title="קישור או הודעה" onClose={close} tall foot={foot}>
+    <Sheet title="שלחו לי מתכון" onClose={close} tall foot={foot}>
       {failure && help ? (
         <div className="paste-failure" role="alert">
           <h3>{help.title}</h3>
@@ -176,8 +179,8 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
       {(tip || refused) && (
         <div className="paste-tip">
           <p role="status">{refused ? 'לא מצאתי כאן מתכון. אולי הועתקה הודעה אחרת? אפשר להעתיק את ההודעה עם המתכון, ולהדביק שוב.' : tip}</p>
-          {refused && draftHasContent(refused.draft) && (
-            <button className="link-btn" onClick={() => openForm(refused.draft)}>
+          {refused && draftHasContent(refused.found.draft) && (
+            <button className="link-btn" onClick={() => openForm(refused.found.draft, refused.found)}>
               זה כן מתכון, להמשיך איתו
             </button>
           )}

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { categoryOf, type CategoryId, type Recipe } from '../../types';
+import type { AddToBookFn } from '../../components/AddToBook';
 import BackHeader from '../../components/BackHeader';
 import Icon from '../../components/Icon';
 import IdeaRows from '../../components/IdeaRows';
@@ -11,7 +12,7 @@ import { ideasFor } from '../../lib/recipeSearch/demo';
 import { searchRecipes } from '../../lib/search';
 
 /** כל המתכונים מסוג אחד, או כל האהובים */
-export default function CategoryPage({ category, recipes, onToggleFavorite }: { category: CategoryId | 'favorites'; recipes: Recipe[]; onToggleFavorite: (r: Recipe) => void }) {
+export default function CategoryPage({ category, recipes, onToggleFavorite, onAdd }: { category: CategoryId | 'favorites'; recipes: Recipe[]; onToggleFavorite: (r: Recipe) => void; onAdd: AddToBookFn }) {
   const favorites = category === 'favorites';
   const list = useMemo(() => searchRecipes(recipes, favorites ? { favoritesOnly: true } : { category }), [recipes, favorites, category]);
   const removed = useRemoved(recipes);
@@ -47,7 +48,7 @@ export default function CategoryPage({ category, recipes, onToggleFavorite }: { 
       {ideas.length > 0 && (
         <section>
           <h2 className="section-title">רעיונות שעוד לא בספר</h2>
-          <IdeaRows ideas={ideas} />
+          <IdeaRows ideas={ideas} onAdd={onAdd} />
         </section>
       )}
     </div>

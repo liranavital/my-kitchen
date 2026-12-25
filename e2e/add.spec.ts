@@ -30,7 +30,7 @@ const box = (page: Page) => page.getByRole('dialog').getByRole('textbox');
 /** פותח את התיבה, כותב בה ולוחץ "להמשיך" */
 async function pasteByHand(page: Page, text: string) {
   await go(page, '/add');
-  await button(page, 'יש לי קישור או הודעה').click();
+  await button(page, 'שלחו לי מתכון').click();
   await box(page).fill(text);
   await button(page, 'להמשיך').click();
 }
@@ -61,7 +61,7 @@ test.describe('קישור או הודעה', () => {
     });
     await app.evaluate((link) => navigator.clipboard.writeText(`תראי איזה יופי ${link}`), LINK);
     await go(app, '/add');
-    await button(app, 'יש לי קישור או הודעה').click();
+    await button(app, 'שלחו לי מתכון').click();
     await button(app, 'להדביק').click();
 
     await expect(form(app).title).toHaveValue(IMPORTED.title);
@@ -88,7 +88,7 @@ test.describe('קישור או הודעה', () => {
 
     // הלכה לאתר והאפליקציה נטענה מחדש: הקישור וההסבר עדיין כאן
     await app.reload();
-    await button(app, 'יש לי קישור או הודעה').click();
+    await button(app, 'שלחו לי מתכון').click();
     await expect(box(app)).toHaveValue(LINK);
     await expect(alert).toBeVisible();
 
@@ -143,7 +143,7 @@ test.describe('קישור או הודעה', () => {
 
     // בפעם הבאה התיבה ריקה
     await go(app, '/add');
-    await button(app, 'יש לי קישור או הודעה').click();
+    await button(app, 'שלחו לי מתכון').click();
     await expect(box(app)).toHaveValue('');
   });
 
@@ -168,6 +168,27 @@ test.describe('קישור או הודעה', () => {
     await expectLines(app, ingredient, ['3 גזרים', '2 כוסות קמח', 'כוס סוכר']);
     await expectLines(app, step, ['מגררים את הגזר.', 'מערבבים הכול ואופים 40 דקות.']);
     await expect(app.getByText('מילאתי בשבילך')).toBeVisible();
+  });
+
+  test('סיפור בוואטסאפ: השם נמצא בתוכו, המצרכים עוברים לרשימה, ואומרים לה לבדוק', async ({ app }) => {
+    await pasteByHand(app, 'פרחי מה שלומך חמודה? 😘 הבטחתי לך אז הנה, הפשטידה של דליה. לוקחים 3 תפוחי אדמה ומגררים, מוסיפים 2 בצלים קצוצים, 4 ביצים וחצי כוס קמח. אופים 50 דקות.');
+    await expect(form(app).title).toHaveValue('הפשטידה של דליה');
+    await expectLines(app, ingredient, ['3 תפוחי אדמה', '2 בצלים קצוצים', '4 ביצים', 'חצי כוס קמח']);
+    await expectLines(app, step, ['לוקחים 3 תפוחי אדמה ומגררים', 'מוסיפים 2 בצלים קצוצים, 4 ביצים וחצי כוס קמח.', 'אופים 50 דקות.']);
+    await expect(app.getByText('כדאי לבדוק שלא חסר שום מצרך')).toBeVisible();
+    await expect(app.getByText('מילאתי בשבילך')).toHaveCount(0);
+  });
+
+  test('שני מתכונים בהודעה אחת: הראשון נפתח, והשני מחכה בהוספה', async ({ app }) => {
+    await pasteByHand(app, 'סלט כרוב\nחצי כרוב לבן\n2 כפות חומץ\nכף סוכר\nקוצצים ומערבבים\n\nסלט גזר\n5 גזרים\n2 שיני שום\nמגררים ומתבלים');
+    await expect(form(app).title).toHaveValue('סלט כרוב');
+    await expectLines(app, ingredient, ['חצי כרוב לבן', '2 כפות חומץ', 'כף סוכר']);
+    await expect(app.getByText('היו כאן שני מתכונים')).toBeVisible();
+    await form(app).save.click();
+    await expect(app.getByRole('heading', { level: 1, name: 'סלט כרוב' })).toBeVisible();
+    await go(app, '/add');
+    await button(app, /להמשיך: סלט גזר/).click();
+    await expectLines(app, ingredient, ['5 גזרים', '2 שיני שום']);
   });
 
   test('אתר שחסם ולא נקרא ממנו כלום: "לכתוב בעצמי" פותח טופס ולא נתקע', async ({ app }) => {
@@ -205,7 +226,7 @@ test.describe('קישור או הודעה', () => {
       navigator.clipboard.readText = () => Promise.reject(new DOMException('', 'NotAllowedError'));
     });
     await go(app, '/add');
-    await button(app, 'יש לי קישור או הודעה').click();
+    await button(app, 'שלחו לי מתכון').click();
     await button(app, 'להדביק').click();
     await expect(app.getByRole('status')).toContainText('לחיצה ארוכה');
     await expect(box(app)).toBeFocused();
@@ -224,7 +245,7 @@ test.describe('קישור או הודעה', () => {
 });
 
 test.describe('לחפש רעיון', () => {
-  test('בלי חיפוש ברשת: אומרים שהמתכונים מהאפליקציה, ובוחרים אחד', async ({ page }) => {
+  test('בלי חיפוש ברשת: אומרים שהמתכונים מהאפליקציה, ובלחיצה אחד מהם בספר, בלי טופס', async ({ page }) => {
     // ספר ריק, כדי שכל הרעיונות יהיו חדשים בשבילה
     await page.addInitScript(() => {
       localStorage.setItem('mk:welcomed', '2');
@@ -240,9 +261,43 @@ test.describe('לחפש רעיון', () => {
     const first = dialog.getByRole('listitem').first().getByRole('button');
     await first.click();
     const title = await dialog.locator('article h2').innerText();
-    await button(page, 'להמשיך עם המתכון הזה').click();
-    await expect(form(page).title).toHaveValue(title);
-    await expect(ingredient(page, 1)).not.toHaveValue('');
+    await button(page, 'להוסיף לספר').click();
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    const saved = (await inBook(page)).filter((r) => r.title === title);
+    expect(saved).toHaveLength(1);
+    expect(saved[0].ingredients.length).toBeGreaterThan(1);
+
+    // לא נשאר שום "התחלת לכתוב": היא לא כתבה כלום
+    await go(page, '/');
+    await expect(page.locator('.recipe-card')).toHaveCount(1);
+    await expect(page.getByText('התחלת לכתוב')).toHaveCount(0);
+  });
+
+  test('התחרטה על רעיון שהוסיפה: "להחזיר" מוציא אותו וחוזרים למקום שממנו באה', async ({ app }) => {
+    await go(app, '/category/soups');
+    const before = (await inBook(app)).length;
+    await app.locator('.row-open').first().click();
+    await button(app, 'להוסיף לספר').click();
+    await expect(app).toHaveURL(/#\/recipe\//);
+    expect(await inBook(app)).toHaveLength(before + 1);
+    await button(app, 'להחזיר').click();
+    await expect(app.getByRole('heading', { level: 1, name: 'מרקים' })).toBeVisible();
+    await expect(app.getByText('המתכון יצא מהספר')).toBeVisible();
+    expect(await inBook(app)).toHaveLength(before);
+  });
+
+  test('אין מקום בטלפון: אומרים את האמת, והרעיון נשאר פתוח', async ({ app }) => {
+    await go(app, '/category/soups');
+    await app.locator('.row-open').first().click();
+    await app.evaluate(() => {
+      IDBObjectStore.prototype.put = IDBObjectStore.prototype.add = () => {
+        throw new DOMException('', 'QuotaExceededError');
+      };
+    });
+    await button(app, 'להוסיף לספר').click();
+    await expect(app.getByText('לא הצלחתי להוסיף את המתכון')).toBeVisible();
+    await expect(app).toHaveURL(/#\/category\/soups/);
+    await expect(button(app, 'להוסיף לספר')).toBeEnabled();
   });
 
   test('לא נמצא: גוגל עם מה שחיפשה', async ({ app }) => {
@@ -291,6 +346,14 @@ test.describe('מתכון מהמשפחה', () => {
     await button(app, 'להוסיף לספר שלי').click();
     await expect(app).toHaveURL(/#\/recipe\//);
     await expect(app.getByRole('heading', { name: recipe.title }).first()).toBeVisible();
+
+    // גם כאן אפשר להתחרט, כמו בכל מתכון שנכנס בלי טופס
+    await button(app, 'להחזיר').click();
+    await expect(app.getByText('המתכון יצא מהספר')).toBeVisible();
+    expect((await inBook(app)).filter((r) => r.title === recipe.title)).toHaveLength(0);
+    await go(app, path);
+    await button(app, 'להוסיף לספר שלי').click();
+    await expect(app).toHaveURL(/#\/recipe\//);
 
     await go(app, path);
     await expect(app.getByText('כבר בספר שלך')).toBeVisible();

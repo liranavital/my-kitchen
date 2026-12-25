@@ -80,7 +80,7 @@ for (const chip of await calm.locator('.chips .chip').all().then((all) => all.sl
 await shoot(calm, 'what-at-home');
 await go(calm, '/add');
 await shoot(calm, 'add');
-await calm.getByRole('button', { name: 'יש לי קישור או הודעה' }).click();
+await calm.getByRole('button', { name: 'שלחו לי מתכון' }).click();
 await shoot(calm, 'add-link');
 await go(calm, '/');
 await go(calm, '/add');

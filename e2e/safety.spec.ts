@@ -82,7 +82,7 @@ test('אחרי "לחזור למתכון כמו שהיה" מה שנכתב שוב 
 
 test('הודעה עם ברכה ומצרכים בשורה אחת נכנסת למתכון', async ({ app }) => {
   await go(app, '/add');
-  await app.getByRole('button', { name: /יש לי קישור או הודעה/ }).click();
+  await app.getByRole('button', { name: /שלחו לי מתכון/ }).click();
   await app.getByRole('textbox').fill('הנה המתכון: 2 כוסות קמח, 3 ביצים, כוס סוכר, חצי כוס שמן');
   await app.getByRole('button', { name: 'להמשיך' }).click();
   await expect(app.getByLabel('מצרך 1', { exact: true })).toHaveValue('2 כוסות קמח');
@@ -91,7 +91,7 @@ test('הודעה עם ברכה ומצרכים בשורה אחת נכנסת למ�
 
 test('הודעה בלי מתכון נשארת בתיבה, ולא נפתח טופס ריק', async ({ app }) => {
   await go(app, '/add');
-  await app.getByRole('button', { name: /יש לי קישור או הודעה/ }).click();
+  await app.getByRole('button', { name: /שלחו לי מתכון/ }).click();
   const box = app.getByRole('textbox');
   await box.fill('היי אמא');
   await app.getByRole('button', { name: 'להמשיך' }).click();

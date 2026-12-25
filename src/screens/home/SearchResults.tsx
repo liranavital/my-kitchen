@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import type { Recipe } from '../../types';
+import type { AddToBookFn } from '../../components/AddToBook';
 import Icon from '../../components/Icon';
 import IdeaRows from '../../components/IdeaRows';
 import { RecipeGrid } from '../../components/RecipeCard';
@@ -14,13 +15,14 @@ interface Props {
   recipes: Recipe[];
   onToggleFavorite: (r: Recipe) => void;
   onRestore: (id: string) => Promise<void>;
+  onAdd: AddToBookFn;
 }
 
 /**
  * מה שנמצא בספר. כשאין שם מה שחיפשה, אף פעם לא נשארים עם מסך ריק:
  * מתכון שהוציאה, רעיון מהאפליקציה, או מה שהכי קרוב למה שכתבה.
  */
-export default function SearchResults({ query, recipes, onToggleFavorite, onRestore }: Props) {
+export default function SearchResults({ query, recipes, onToggleFavorite, onRestore, onAdd }: Props) {
   const removed = useRemoved(recipes);
   const found = useMemo(() => findRecipes(recipes, query), [recipes, query]);
   const elsewhere = useMemo(() => {
@@ -48,7 +50,7 @@ export default function SearchResults({ query, recipes, onToggleFavorite, onRest
       {ideas.length > 0 && (
         <section>
           <Heading>{ideas.length === 1 ? 'אין בספר, אבל יש לי רעיון' : 'אין בספר, אבל יש לי רעיונות'}</Heading>
-          <IdeaRows ideas={ideas} />
+          <IdeaRows ideas={ideas} onAdd={onAdd} />
         </section>
       )}
       {found.recipes.length > 0 && (
@@ -60,7 +62,7 @@ export default function SearchResults({ query, recipes, onToggleFavorite, onRest
       <div className="empty">
         {nothing && <NotFound query={query.trim()} />}
         <button className={`btn ${nothing ? 'btn-primary' : 'btn-ghost'}`} onClick={() => navigate('/add', true)}>
-          <Icon name="plus" /> הוספת מתכון
+          <Icon name="plus" /> להוסיף מתכון
         </button>
       </div>
     </>
