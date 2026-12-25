@@ -55,6 +55,9 @@ describe('סיבות אמיתיות להצעה', () => {
     expect(reasonOf([recipe('x', { lastCooked: plainDay.getTime() - 60 * DAY })], 'x')).toBe('מזמן לא הכנת אותו');
     expect(reasonOf([recipe('x', { prepMinutes: 10, cookMinutes: 10 })], 'x')).toBe('מוכן תוך 20 דקות');
     expect(reasonOf([recipe('x')], 'x')).toBe('');
+    // לפני שלושה שבועות זה לא "מזמן", ומתכון בלי זמן לא מבטיח כמה מהר הוא מוכן
+    expect(reasonOf([recipe('x', { lastCooked: plainDay.getTime() - 20 * DAY })], 'x')).toBe('');
+    expect(reasonOf([recipe('x', { prepMinutes: 0, cookMinutes: 0 })], 'x')).toBe('');
   });
 
   it('season: soup in winter, salad in summer, and produce at its best', () => {
@@ -102,6 +105,8 @@ describe('סיבות אמיתיות להצעה', () => {
     expect(reasonOf([omelette], 'x', plainDay, have)).toBe('יש לך את כל המצרכים');
     const more = { ...omelette, ingredients: [...omelette.ingredients, '200 גרם פטריות'] };
     expect(reasonOf([more], 'x', plainDay, have)).toBe('חסר לך רק פטריות');
+    const two = { ...omelette, ingredients: ['3 ביצים', '1 בצל', '2 עגבניות', '200 גרם פטריות', '1 גזר'] };
+    expect(reasonOf([two], 'x', plainDay, [...have, ingredientKey('עגבניות')])).toBe('יש לך כמעט את הכול');
     const best = suggestForToday([...list, omelette], { now: plainDay, have })[0];
     expect(best.recipe.id).toBe('x');
   });

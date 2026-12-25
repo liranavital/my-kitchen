@@ -21,6 +21,10 @@ describe('searchRecipes', () => {
     expect(all).toHaveLength(recipes.length);
     expect(all[0].favorite).toBe(true);
   });
+  it('בלי חיפוש: האהובים קודם, ובכל קבוצה מה שנגעה בו לאחרונה', () => {
+    const list = [['ישן', false, 1], ['חדש', false, 9], ['אהוב ישן', true, 2], ['אהוב חדש', true, 5]].map(([title, favorite, updatedAt]) => ({ ...recipes[0], id: String(title), title, favorite, updatedAt }) as Recipe);
+    expect(titles(searchRecipes(list, { query: '' }))).toEqual(['אהוב חדש', 'אהוב ישן', 'חדש', 'ישן']);
+  });
   it('finds by recipe name, including partial typing', () => {
     expect(titles(searchRecipes(recipes, { query: 'שקשוקה' }))).toEqual(['שקשוקה של שישי בבוקר']);
     expect(titles(searchRecipes(recipes, { query: 'עו' }))[0]).toBe('עוגת שוקולד בחושה');
@@ -225,6 +229,7 @@ describe('בלי משהו', () => {
     const bare = more('bare', 'רק שם', { ingredients: [] });
     expect(titles(all('בלי ביצים', [bare]))).not.toContain('רק שם');
   });
+  it('"ללא" הוא "בלי"', () => expect(titles(all('ללא ביצים'))).toEqual(titles(all('בלי ביצים'))));
   it('מילה שלא מוכרת לא מחזירה את כל הספר', () => expect(all('בלי קשקושים')).toEqual([]));
 });
 

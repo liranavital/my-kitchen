@@ -10,6 +10,7 @@ describe('מה שונה בין שתי גרסאות', () => {
   it('במילים שלה, עם מספר השורות כשחסר משהו', () => {
     expect(whatDiffers({ ...now, ingredients: ['קמח', '3 ביצים', 'סוכר'], notes: 'הסוד' }, now)).toBe('היו 3 מצרכים, ועכשיו אחד. שונים גם: ההערות.');
     expect(whatDiffers({ ...now, title: 'אחר', ingredients: ['סולת'], image: PHOTO }, now)).toBe('מה שונה: השם, המצרכים והתמונה.');
+    expect(whatDiffers({ ...now, title: 'אחר', notes: 'הסוד' }, now)).toBe('מה שונה: השם וההערות.');
     expect(whatDiffers({ ...now, servings: 9, story: 'סיפור', tags: ['קל'] }, now)).toBe('מה שונה: המנות והזמנים, הסיפור והסוג.');
     const empty = { ...now, ingredients: [], steps: [] };
     expect(whatDiffers({ ...now, steps: ['א', 'ב'] }, empty)).toBe('היה מצרך אחד, ועכשיו אין. היו 2 שלבים, ועכשיו אין.');
@@ -18,6 +19,7 @@ describe('מה שונה בין שתי גרסאות', () => {
 
   it('לב, יומן בישולים ותאריכים הם לא שינוי בתוכן', () => {
     expect(sameContent({ ...now, favorite: !now.favorite, favoriteAt: 3, cookedCount: 9, lastCooked: 9, updatedAt: 999 }, now)).toBe(true);
+    expect(sameContent({ ...now, notes: ' \n' }, now)).toBe(true); // רווח שנשאר בהערות
   });
 });
 
@@ -30,6 +32,7 @@ describe('הגרסאות הקודמות שברשומה', () => {
     const versions = [PHOTO, PHOTO, OTHER, OTHER, undefined].map((image, i) => recipe({ title: `גרסה ${i}`, image }));
     const record = saveAll(versions);
     expect(readPast(record, versions[4])).toEqual([3, 2, 1, 0].map((i) => ({ until: i + 1, recipe: versions[i] })));
+    expect(record).toMatchObject(versions[4]); // והמתכון עצמו שלם
     // תמונה שלא השתנתה לא נכתבת שוב
     expect(JSON.stringify(record).split(PHOTO)).toHaveLength(3);
   });
