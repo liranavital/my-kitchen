@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { quickest } from '../src/test/quickest';
 import { decodeHtml } from './html';
 import { cleanTitle, extractPage, minutesOf, parseJson, servingsOf, stepsOf } from './recipeFromHtml';
 
@@ -132,12 +133,13 @@ describe('JSON-LD', () => {
     ['אלפי תגיות מקוננות', '<b>', '<div itemscope itemtype="https://schema.org/Recipe"><i itemprop="name">'],
   ])('דף עוין לא תוקע את השרת: %s', (_name, bit, start) => {
     const junk = bit.repeat(200_000 / bit.length);
-    const began = performance.now();
-    read(page(`${start}${junk}`));
-    read(page(ld({ ...recipe, name: junk, recipeIngredient: [junk], recipeInstructions: junk })));
-    read(`${start}${junk}} x`);
+    const readAll = () => {
+      read(page(`${start}${junk}`));
+      read(page(ld({ ...recipe, name: junk, recipeIngredient: [junk], recipeInstructions: junk })));
+      read(`${start}${junk}} x`);
+    };
     // נמדד: היום עד 0.2 שניות. לפני ההגנה כל אחד מאלה לקח בין 2.4 ליותר מ-20 שניות
-    expect(performance.now() - began).toBeLessThan(1500);
+    expect(quickest(readAll, 1500)).toBeLessThan(1500);
   });
 
   it('ingredients in one string', () => {

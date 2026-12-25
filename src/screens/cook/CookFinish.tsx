@@ -5,7 +5,7 @@ import NotesCard from '../../components/NotesCard';
 import PhotoButton from '../../components/PhotoButton';
 import RecipeImage from '../../components/RecipeImage';
 import { PROFILE } from '../../data/profile';
-import { goBack, navigate } from '../../hooks/useHashRoute';
+import { backTo, navigate } from '../../hooks/useHashRoute';
 import { petalRain } from '../../lib/celebrate';
 import { cookedMilestone } from '../../lib/milestones';
 
@@ -43,7 +43,7 @@ export default function CookFinish({ recipe, cookedTotal, onCooked, onSaveNotes,
         <RecipeImage recipe={recipe} />
         <Bloom size={66} className="finish-bloom" />
       </div>
-      <h1>{milestone ? 'בתאבון!' : `בתאבון, ${PROFILE.name}!`}</h1>
+      <h1>{milestone ? 'בתיאבון!' : `בתיאבון, ${PROFILE.name}!`}</h1>
       <p>{milestone ?? recipe.title}</p>
       {/* הצילום שלה מחליף את הציור בכל הספר. למתכון שכבר יש תמונה מחליפים אותה בעריכה */}
       {!recipe.image && (
@@ -52,7 +52,7 @@ export default function CookFinish({ recipe, cookedTotal, onCooked, onSaveNotes,
         </PhotoButton>
       )}
       <NotesCard notes={recipe.notes} onSave={onSaveNotes} />
-      <button className="btn btn-primary btn-xl" onClick={() => goBack(`/recipe/${encodeURIComponent(recipe.id)}`)}>
+      <button className="btn btn-primary btn-xl" onClick={() => backTo(`/recipe/${encodeURIComponent(recipe.id)}`)}>
         חזרה למתכון
       </button>
       <button className="btn btn-block" onClick={() => navigate('/', true)}>

@@ -60,10 +60,10 @@ describe('סיבות אמיתיות להצעה', () => {
   it('season: soup in winter, salad in summer, and produce at its best', () => {
     const soup = recipe('מרק ירקות', { categories: ['soups'] });
     const salad = recipe('סלט קצוץ', { categories: ['salads'] });
-    expect(reasonOf([soup], soup.id, new Date(2026, 0, 12))).toBe('מחמם את הבית בחורף');
+    expect(reasonOf([soup], soup.id, new Date(2026, 0, 12))).toBe('חם וטוב לחורף');
     expect(reasonOf([soup], soup.id, new Date(2026, 6, 13))).toBe('');
     expect(reasonOf([salad], salad.id, new Date(2026, 6, 13))).toBe('קליל לימים חמים');
-    expect(reasonOf([recipe('x', { ingredients: ['2 חצילים גדולים'] })], 'x', new Date(2026, 6, 13))).toBe('עכשיו העונה של חצילים');
+    expect(reasonOf([recipe('x', { ingredients: ['2 חצילים גדולים'] })], 'x', new Date(2026, 6, 13))).toBe('עכשיו עונת החצילים');
   });
 
   it('"cold" is a whole word: a morning dish is not a cold one', () => {
@@ -74,7 +74,7 @@ describe('סיבות אמיתיות להצעה', () => {
 
   it('jam is not fruit in season', () => {
     expect(reasonOf([recipe('x', { ingredients: ['1 כוס ריבת תות'] })], 'x', new Date(2026, 0, 12))).toBe('');
-    expect(reasonOf([recipe('x', { ingredients: ['1 סלסלת תותים'] })], 'x', new Date(2026, 0, 12))).toBe('עכשיו העונה של תותים');
+    expect(reasonOf([recipe('x', { ingredients: ['1 סלסלת תותים'] })], 'x', new Date(2026, 0, 12))).toBe('עכשיו עונת התותים');
   });
 
   it('holidays and Shabbat', () => {

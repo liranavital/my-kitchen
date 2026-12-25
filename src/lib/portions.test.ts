@@ -15,7 +15,9 @@ describe('כמה מנות', () => {
     saveServings('b', 3, 0, s);
     saveServings('a', 9, HOUR, s);
     expect(savedServings(2 * 24 * HOUR, s)).toEqual({ a: 9, b: 3 });
-    expect(savedServings(4 * 24 * HOUR + 2 * HOUR, s)).toEqual({});
+    // בחרה ביום ראשון בבוקר, קנתה, ומבשלת ביום שישי בצהריים
+    expect(savedServings(5 * 24 * HOUR + 4 * HOUR, s)).toEqual({ a: 9, b: 3 });
+    expect(savedServings(8 * 24 * HOUR + 2 * HOUR, s)).toEqual({});
   });
   it('חזרה ל"כמו במתכון" היא לא בחירה, ולא נזכרת', () => {
     const s = memory();

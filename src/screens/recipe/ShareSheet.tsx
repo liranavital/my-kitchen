@@ -74,7 +74,10 @@ export default function ShareSheet({ recipe, servings, onClose }: { recipe: Reci
         onClick={() => {
           onClose();
           // אחרי שהגיליון נסגר, כדי שלא יודפס גם הוא
-          window.setTimeout(() => window.print(), 300);
+          window.setTimeout(() => {
+            document.documentElement.classList.toggle('print-no-notes', !withNotes);
+            window.print();
+          }, 300);
         }}
       >
         <Icon name="print" /> להדפיס

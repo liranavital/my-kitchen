@@ -12,10 +12,10 @@ import { useRemoved } from '../../hooks/useRemoved';
 import { useSessionState } from '../../hooks/useSessionState';
 import type { ShoppingApi } from '../../hooks/useShoppingList';
 import { sceneUrl } from '../../lib/art';
-import { cookFromHome, homeItems, type HomeItem, type HomeMatch } from '../../lib/basics';
+import { cookFromHome, homeItems, withIdeaItems, type HomeItem, type HomeMatch } from '../../lib/basics';
 import { isQuietDay, isYomKippur } from '../../lib/hebcal';
 import { isPassover, offerable } from '../../lib/passover';
-import { ideasFromHome } from '../../lib/recipeSearch/demo';
+import { ideasFromHome, ideasNow } from '../../lib/recipeSearch/demo';
 import { suggestForToday } from '../../lib/recommend';
 import { isListed } from '../../lib/shopping';
 import { cookingDay, shabbatCandlesTonight } from '../../lib/sky';
@@ -59,10 +59,10 @@ export default function CookWhat({ recipes, shopping, onAdd }: { recipes: Recipe
   // מתחלף רק כשמתחלף היום, או כששבת וחג נכנסים ויוצאים, ולא כל דקה
   const today = useMemo(() => now, [now.toDateString(), cookingDay(now).toDateString(), shabbatCandlesTonight(now), kippur, quiet]);
   const offered = useMemo(() => offerable(recipes, today), [recipes, today]);
-  const items = useMemo(() => homeItems(offered), [offered]);
+  const removed = useRemoved(recipes);
+  const items = useMemo(() => withIdeaItems(homeItems(offered), ideasNow([...recipes, ...removed], today)), [offered, recipes, removed, today]);
   const marked = useMemo(() => items.filter((i) => i.keys.some((k) => have.includes(k))), [items, have]);
   const keys = useMemo(() => marked.flatMap((i) => i.keys), [marked]);
-  const removed = useRemoved(recipes);
   const ideas = useMemo(() => ideasFromHome(keys, [...recipes, ...removed], today), [keys, recipes, removed, today]);
 
   return (
@@ -206,9 +206,12 @@ function FromHome({ recipes, items, marked, have, onHave, shopping, ideas, onAdd
               עוד מתכונים
             </button>
           )}
+          {groups.length === 0 && ideas.length === 0 && <p className="empty">עוד לא מצאתי מתכון לזה. אפשר לסמן עוד משהו שיש בבית.</p>}
           {ideas.length > 0 && (
             <section>
-              <h2 className="section-title">רעיונות שעוד לא בספר</h2>
+              <h2 ref={groups.length === 0 ? heading : undefined} tabIndex={-1} className="section-title">
+                רעיונות שעוד לא בספר
+              </h2>
               <IdeaRows ideas={ideas.map((m) => m.recipe)} onAdd={onAdd} note={(r) => noteOf(ideas.find((m) => m.recipe === r)!)} />
             </section>
           )}

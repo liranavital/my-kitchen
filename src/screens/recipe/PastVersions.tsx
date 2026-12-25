@@ -21,10 +21,10 @@ export default function PastVersions({ recipe }: { recipe: Recipe }) {
   return (
     <>
       <button className="link-btn no-print" onClick={() => setOpen(true)}>
-        להחזיר לגרסה הקודמת
+        להחזיר את מה שהיה כתוב קודם
       </button>
       {open && (
-        <Sheet title="איך המתכון היה קודם" onClose={() => setOpen(false)}>
+        <Sheet title="איך היה המתכון קודם" onClose={() => setOpen(false)}>
           <ul className="versions">
             {past.map(({ until, recipe: version }) => (
               <li key={until}>

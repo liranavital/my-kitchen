@@ -157,6 +157,8 @@ test('רענון בזמן צלצול מעל חיפוש: חזרה עוצרת את
   const alert = app.getByRole('alertdialog', { name: 'הזמן נגמר' });
   await expect(alert).toBeVisible();
   await expect(app.locator('.home-searching')).toBeAttached();
+  // שתי תחנות: החיפוש, ומעליו הצלצול. הן נוספות רגע אחרי הציור, ואצבע לעולם לא מספיקה לפניהן כמו מחשב
+  await expect.poll(() => app.evaluate(() => (history.state as { layers?: number }).layers)).toBe(2);
   await app.goBack();
   await expect(alert).toBeHidden();
   await expect(app.getByRole('searchbox')).toHaveValue('עוגה');

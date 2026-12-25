@@ -76,7 +76,9 @@ function small(x: number, kind: 'gram' | 'ml'): Measured {
   return exact({ n, kind });
 }
 
-function big(x: number, kind: 'kilo' | 'liter'): Measured {
+function big(amount: number, kind: 'kilo' | 'liter'): Measured {
+  // "1 ק"ג ו-690 גרם" זו לא כמות שקונים. מעל קילו עשרה גרם לכאן או לכאן לא משנים
+  const x = amount > 1 ? Math.round(amount * 40) / 40 : amount;
   const n = nearest(x, QUARTERS);
   if (off(x, n) <= 0.01) return exact({ n, kind });
   const rest = kind === 'kilo' ? 'gram' : 'ml';

@@ -124,6 +124,12 @@ export function formatMinutes(minutes: number): string {
   return `${hours} ו-${m} דקות`;
 }
 
+/** "עברה שעה ורבע", "עברו 20 דקות" */
+export function timePassed(seconds: number): string {
+  const time = formatMinutes(Math.round(seconds / 60));
+  return time && `${/^(?:שעה|דקה)/.test(time) ? 'עברה' : 'עברו'} ${time}`;
+}
+
 export interface KitchenTimer {
   id: string;
   /** "שלב 3" */

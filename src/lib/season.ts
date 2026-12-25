@@ -64,9 +64,9 @@ function findReason(recipe: Recipe, date: Date): string | null {
   // רק מה שהמתכון באמת עליו: המצרכים הראשונים. קישוא אחד במרק עוף הוא לא סיבה
   const fresh = [recipe.title, ...recipe.ingredients.filter((line) => !isHeaderLine(line)).slice(0, 2)].filter((line) => !PRESERVED.test(line));
   const inSeason = PRODUCE.find((p) => p.months.includes(month) && fresh.some((line) => mentions(line, p.name)));
-  if (inSeason) return `עכשיו העונה של ${inSeason.label}`;
+  if (inSeason) return `עכשיו עונת ה${inSeason.label}`;
   const season = seasonOf(date);
-  if (season === 'winter' && isCozy(recipe)) return 'מחמם את הבית בחורף';
+  if (season === 'winter' && isCozy(recipe)) return 'חם וטוב לחורף';
   if (season === 'summer' && isFresh(recipe)) return 'קליל לימים חמים';
   return null;
 }

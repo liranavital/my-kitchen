@@ -4,7 +4,7 @@ import Icon from '../../components/Icon';
 import IngredientList, { IngredientText } from '../../components/IngredientList';
 import Sheet from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
-import { goBack } from '../../hooks/useHashRoute';
+import { backTo } from '../../hooks/useHashRoute';
 import { useTimers } from '../../hooks/useTimers';
 import { speak, speechRecognitionSupported, speechSynthesisSupported, stopSpeaking, useVoiceCommands } from '../../hooks/useVoice';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -73,6 +73,17 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
   leaving.current = () => finished && onDone();
   useEffect(() => () => leaving.current(), []);
 
+  // טקסט גדול על מסך קטן: המשך השלב היה נחתך בדיוק בסוף שורה, ולא היה סימן שיש עוד
+  const page = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLSpanElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    if (!end.current) return setMore(false);
+    const watch = new IntersectionObserver(([e]) => setMore(!e.isIntersecting && e.boundingClientRect.top > (e.rootBounds?.top ?? 0)), { root: page.current });
+    watch.observe(end.current);
+    return () => watch.disconnect();
+  }, [index, finished]);
+
   /** לחיצה כפולה מהרגל על "הבא" דילגה על שלב שלם. מיד אחרי מעבר הכפתורים נחים רגע */
   const [resting, setResting] = useState(false);
   useEffect(() => {
@@ -81,7 +92,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
     return () => window.clearTimeout(timer);
   }, [index]);
 
-  const read = useCallback((i: number) => speak(i < steps.length ? steps[i].text : 'סיימנו! בתאבון!'), [steps]);
+  const read = useCallback((i: number) => speak(i < steps.length ? steps[i].text : 'סיימנו! בתיאבון!'), [steps]);
   const goTo = (i: number) => {
     const next = Math.max(0, Math.min(steps.length, i));
     if (next === index) return;
@@ -92,7 +103,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
 
   const timeText = (d: DetectedDuration) => formatMinutes(Math.round(d.seconds / 60)) || d.text;
   /** שני זמנים באותו שלב ("20 דקות, להפוך, ועוד 40") הם שני טיימרים, והשם מבדיל ביניהם */
-  const timerName = (d: DetectedDuration) => (durations.length > 1 ? `שלב ${index + 1}, ${timeText(d)}` : `שלב ${index + 1}`);
+  const timerName = (d: DetectedDuration) => (durations.length > 1 ? `שלב ${index + 1}, טיימר ${forTime(timeText(d))}` : `שלב ${index + 1}`);
   const startTimer = (seconds: number, label: string, about?: string) => timers.start({ label, seconds, about, detail: recipe.title, recipeId: recipe.id });
   const startStepTimer = (d: DetectedDuration) => startTimer(d.seconds, timerName(d), timerAbout(step.text, d));
   /** לחיצה אחת מקריאה את השלב, וממשיכה להקריא כל שלב חדש. עוד לחיצה מפסיקה */
@@ -146,7 +157,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
     goTo(index + (dx > 0 ? 1 : -1));
   };
 
-  const leave = () => goBack(`/recipe/${encodeURIComponent(recipe.id)}`);
+  const leave = () => backTo(`/recipe/${encodeURIComponent(recipe.id)}`);
 
   if (finished) return <CookFinish recipe={recipe} cookedTotal={cookedTotal} onCooked={onCooked} onSaveNotes={onSaveNotes} onSavePhoto={onSavePhoto} onBack={() => goTo(steps.length - 1)} />;
 
@@ -168,7 +179,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
       </div>
 
       {/* key: כל שלב מתחיל מלמעלה, גם אם הקודם נגלל */}
-      <div key={index} className="cook-step" onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })} onTouchEnd={onTouchEnd}>
+      <div key={index} ref={page} className="cook-step" onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })} onTouchEnd={onTouchEnd}>
         <article className={`turn-${direction}`} aria-live="polite">
           {step.section && <h2>{step.section}</h2>}
           <p className={`cook-text ${step.text.length > 170 ? 'long' : ''}`}>
@@ -192,6 +203,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
               </button>
             );
           })}
+          <span ref={end} className="cook-end" />
           {needed.length > 0 && (
             <ul className="cook-needed" aria-label="מה צריך בשלב הזה">
               {needed.map((line, i) => (
@@ -221,6 +233,11 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
       </div>
 
       <footer className="cook-foot">
+        {more && (
+          <button className="cook-more" onClick={() => page.current?.scrollBy({ top: page.current.clientHeight * 0.7, behavior: 'smooth' })}>
+            יש עוד למטה
+          </button>
+        )}
         <div className="cook-tools">
           <button onClick={() => setSheet('ingredients')}>
             <Icon name="list" size={24} /> מצרכים

@@ -3,7 +3,7 @@ import { navigate, type Route } from '../hooks/useHashRoute';
 import { useBook } from '../hooks/useRecipes';
 import { useTimers } from '../hooks/useTimers';
 import { sceneUrl } from '../lib/art';
-import { formatClock, remainingSeconds, type KitchenTimer } from '../lib/timers';
+import { formatClock, remainingSeconds, timePassed, type KitchenTimer } from '../lib/timers';
 import { openLayer } from '../lib/layers';
 import type { Recipe } from '../types';
 import Icon from './Icon';
@@ -21,9 +21,27 @@ export default function TimerDock({ route }: { route: Route }) {
   const { timers, now, togglePause, addMinutes, remove, putBack, stopRinging } = useTimers();
   const toast = useToast();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const ringing = timers.filter((t) => t.ringing);
   const running = timers.filter((t) => !t.ringing);
   const open = running.find((t) => t.id === openId);
+  // בזמן הבישול הטקסט של השלב חשוב יותר: רואים את הטיימר שיצלצל ראשון, והשאר בלחיצה
+  const next = running.reduce<KitchenTimer | undefined>((first, t) => (!first || (t.pausedRemaining === null && (first.pausedRemaining !== null || t.endAt < first.endAt)) ? t : first), undefined);
+  const others = route.name === 'cook' ? running.length - 1 : 0;
+  const timerRow = (t: KitchenTimer, onClick: () => void, note?: string) => (
+    <button key={t.id} className="timer" onClick={onClick}>
+      <Icon name="timer" size={26} />
+      <span className="timer-name">
+        {/* קודם שם המאכל: כשיש שני סירים על האש, "שלב 3" לא אומר לה איזה מהם */}
+        <strong>{t.detail ?? t.label}</strong>
+        {(note || t.detail) && <small>{note ?? t.label}</small>}
+      </span>
+      <span className="timer-clock">
+        {formatClock(remainingSeconds(t, now))}
+        {t.pausedRemaining !== null && <small>בהפסקה</small>}
+      </span>
+    </button>
+  );
   const isOpenNow = (id: string) => route.name === 'cook' && route.id === id;
   const { recipes } = useBook();
   /** המתכונים שמצלצלים. כשיש שניים, צלחת אחת הייתה מטעה */
@@ -51,17 +69,21 @@ export default function TimerDock({ route }: { route: Route }) {
     <>
       {running.length > 0 && (
         <div className="timer-dock no-print" role="region" aria-label="טיימרים" ref={dock}>
-          {running.map((t) => (
-            <button key={t.id} className="timer" onClick={() => setOpenId(t.id)}>
-              <Icon name="timer" size={26} />
-              <TimerName timer={t} />
-              <span className="timer-clock">
-                {formatClock(remainingSeconds(t, now))}
-                {t.pausedRemaining !== null && <small>בהפסקה</small>}
-              </span>
-            </button>
-          ))}
+          {next && others > 0 ? timerRow(next, () => setListOpen(true), others === 1 ? 'ועוד טיימר אחד' : `ועוד ${others} טיימרים`) : running.map((t) => timerRow(t, () => setOpenId(t.id)))}
         </div>
+      )}
+
+      {listOpen && running.length > 0 && (
+        <Sheet title="הטיימרים שלי" onClose={() => setListOpen(false)}>
+          <div className="timer-list">
+            {running.map((t) =>
+              timerRow(t, () => {
+                setListOpen(false);
+                setOpenId(t.id);
+              }),
+            )}
+          </div>
+        </Sheet>
       )}
 
       {open && (
@@ -87,7 +109,7 @@ export default function TimerDock({ route }: { route: Route }) {
                 navigate(cookPath(open.recipeId!));
               }}
             >
-              לחזור לבישול
+              {route.name === 'cook' ? 'לעבור לבישול הזה' : 'לחזור לבישול'}
             </button>
           )}
           <button
@@ -108,6 +130,8 @@ export default function TimerDock({ route }: { route: Route }) {
           timers={ringing}
           dish={dishes.size === 1 ? recipes?.find((r) => dishes.has(r.id)) : undefined}
           onStop={stopRinging}
+          // היא באמצע מתכון אחר: "לחזור לבישול" נשמע כמו להישאר בו
+          backLabel={(route.name === 'cook' && ringing.find((t) => t.recipeId === backTo)?.detail) || undefined}
           onMore={() => ringing.forEach((t) => addMinutes(t.id, 2))}
           onBack={
             backTo
@@ -123,18 +147,8 @@ export default function TimerDock({ route }: { route: Route }) {
   );
 }
 
-/** קודם שם המאכל: כשיש שני סירים על האש, "שלב 3" לא אומר לה איזה מהם */
-function TimerName({ timer }: { timer: KitchenTimer }) {
-  return (
-    <span className="timer-name">
-      <strong>{timer.detail ?? timer.label}</strong>
-      {timer.detail && <small>{timer.label}</small>}
-    </span>
-  );
-}
-
 /** באייפון אין רטט לאתרים, לכן ההתראה ממלאת את כל המסך ואי אפשר לפספס אותה */
-function TimeIsUp({ timers, dish, onStop, onMore, onBack }: { timers: KitchenTimer[]; dish?: Recipe; onStop: () => void; onMore: () => void; onBack?: () => void }) {
+function TimeIsUp({ timers, dish, backLabel, onStop, onMore, onBack }: { timers: KitchenTimer[]; dish?: Recipe; backLabel?: string; onStop: () => void; onMore: () => void; onBack?: () => void }) {
   const stop = useRef<HTMLButtonElement>(null);
   const latest = useRef(onStop);
   latest.current = onStop;
@@ -181,8 +195,15 @@ function TimeIsUp({ timers, dish, onStop, onMore, onBack }: { timers: KitchenTim
           <h2>הזמן נגמר!</h2>
           {timers.map((t) => (
             <p key={t.id}>
-              <Words>{t.about ?? t.label}</Words>
-              {t.detail && <strong>{t.detail}</strong>}
+              {/* מה שהיה כתוב בשלב כבר נגמר. בשורה הראשונה "מכניסים לתנור" נשמע כמו הוראה חדשה */}
+              <strong>{t.detail ?? t.label}</strong>
+              {timePassed(t.total)}
+              {/* "עברו 20 דקות" ומתחתיו "טיימר ל-20 דקות" זה אותו דבר פעמיים */}
+              {t.detail && (t.about || !t.label.startsWith('טיימר')) && (
+                <small>
+                  <Words>{t.about ? `${t.label.split(',')[0]}: ${t.about}` : t.label}</Words>
+                </small>
+              )}
               {late(t) && <small>{late(t)}</small>}
             </p>
           ))}
@@ -191,7 +212,7 @@ function TimeIsUp({ timers, dish, onStop, onMore, onBack }: { timers: KitchenTim
           </button>
           {onBack && (
             <button className="btn btn-glass btn-block" onClick={onBack}>
-              לחזור לבישול
+              {backLabel ? `לעבור אל ${backLabel}` : 'לחזור לבישול'}
             </button>
           )}
           <button className="btn btn-glass btn-block" onClick={onMore}>

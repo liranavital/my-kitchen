@@ -68,7 +68,7 @@ test.describe('תיקון שהתחילה ולא שמרה', () => {
     await says(app, 'השינויים נשמרו');
     await expect(oil(app)).toHaveText('9 כפות שמן זית');
     await expect(strip(app)).toHaveCount(0);
-    await press(app, 'להחזיר');
+    await press(app, 'להחזיר כמו שהיה');
     await expect(oil(app)).toHaveText('3 כפות שמן זית');
     await app.reload();
     await expect(oil(app)).toHaveText('3 כפות שמן זית');
@@ -113,7 +113,7 @@ test.describe('טעות שכבר נשמרה', () => {
   test('חוזרת מיד מההודעה, ואפשר להתחרט גם על זה', async ({ app }) => {
     const before = await saveMistake(app);
     await says(app, 'השינויים נשמרו');
-    await press(app, 'להחזיר');
+    await press(app, 'להחזיר כמו שהיה');
     await expect(count(app)).toHaveText(before);
     await press(app, 'התחרטתי');
     await expect(count(app)).toHaveCount(1);
@@ -122,13 +122,13 @@ test.describe('טעות שכבר נשמרה', () => {
   test('חוזרת גם אחרי ימים, מתחתית הדף של המתכון', async ({ app }) => {
     await go(app, SHAKSHUKA);
     await expect(app.getByRole('button', { name: 'להוציא מהספר' })).toBeVisible();
-    await expect(app.getByRole('button', { name: 'להחזיר לגרסה הקודמת' })).toHaveCount(0);
+    await expect(app.getByRole('button', { name: 'להחזיר את מה שהיה כתוב קודם' })).toHaveCount(0);
     const before = await saveMistake(app);
     await app.reload();
     // לב לא נחשב שינוי, ולא דוחק את הגרסה הטובה
     await press(app, 'לאהובים');
-    await press(app, 'להחזיר לגרסה הקודמת');
-    const sheet = app.getByRole('dialog', { name: 'איך המתכון היה קודם' });
+    await press(app, 'להחזיר את מה שהיה כתוב קודם');
+    const sheet = app.getByRole('dialog', { name: 'איך היה המתכון קודם' });
     await expect(sheet.getByRole('listitem')).toHaveCount(1);
     await expect(sheet).toContainText(`היו ${before.length} מצרכים, ועכשיו אחד.`);
     await sheet.getByRole('button', { name: /^להחזיר/ }).click();
@@ -163,7 +163,7 @@ test('גרסה קודמת חזרה בזמן ששינויים מחכים: לא ש
   const before = await saveMistake(app);
   await startFixing(app, '9 כפות שמן זית');
   await expect(strip(app).getByRole('button', { name: 'לשמור' })).toBeVisible();
-  await press(app, 'להחזיר לגרסה הקודמת');
+  await press(app, 'להחזיר את מה שהיה כתוב קודם');
   await app.getByRole('dialog').getByRole('button', { name: /^להחזיר/ }).click();
   await expect(count(app)).toHaveText(before);
   await expect(strip(app).getByRole('button', { name: 'לשמור' })).toHaveCount(0);
@@ -177,8 +177,8 @@ test('ההודעה על השמירה לא חוסמת את הקישור לגרס�
   await saveMistake(app);
   await expect(app.locator('.toast.show')).toBeVisible();
   await app.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await app.getByRole('button', { name: 'להחזיר לגרסה הקודמת' }).click({ timeout: 3000 });
-  await expect(app.getByRole('dialog', { name: 'איך המתכון היה קודם' })).toBeVisible();
+  await app.getByRole('button', { name: 'להחזיר את מה שהיה כתוב קודם' }).click({ timeout: 3000 });
+  await expect(app.getByRole('dialog', { name: 'איך היה המתכון קודם' })).toBeVisible();
 });
 
 test.describe('טלפון חדש', () => {
@@ -296,7 +296,7 @@ for (const { width, size, scheme } of [
     await app.reload(); // בלי ההודעה של השמירה, שמכסה לכמה שניות את סוף הדף
     await expect(strip(app)).toBeVisible();
     expect.soft(await auditScreen(app), 'תיקון שמחכה').toEqual([]);
-    await press(app, 'להחזיר לגרסה הקודמת');
+    await press(app, 'להחזיר את מה שהיה כתוב קודם');
     expect.soft(await auditScreen(app), 'גרסאות קודמות').toEqual([]);
     await press(app, 'סגירה');
     await sheetGone(app);

@@ -21,6 +21,8 @@ describe('aisleOf', () => {
   it('sorts ingredients into supermarket aisles', () => {
     expect(aisleOf('עגבניות')).toBe('produce');
     expect(aisleOf('פלפל אדום')).toBe('produce');
+    expect(aisleOf('עגבניות מרוסקות')).toBe('pantry');
+    expect(aisleOf('עגבניות מגוררות')).toBe('produce');
     expect(aisleOf('פלפל שחור')).toBe('spices');
     expect(aisleOf('שמן זית')).toBe('spices');
     expect(aisleOf('ביצים')).toBe('dairy');
@@ -293,7 +295,7 @@ describe('חיבור כמויות', () => {
   it('כל שורה שנספרת באמת נכנסת, ושורה שלא נכנסת לא נספרת', () => {
     const lines = ['1,000 גרם קמח', '2 כוסות', '3', 'לבצק:', '1 כוס מים', '', '5%', 'מלח', '2 ביצים'];
     const { list, added } = mergeLines([], lines, 'חלה');
-    expect(list.map(itemLabel)).toEqual(['1,000 גרם קמח', 'מלח', '2 ביצים']);
+    expect(list.map(itemLabel)).toEqual(['1 ק"ג קמח', 'מלח', '2 ביצים']);
     expect(added).toBe(3);
     expect(lines.filter(isBuyable)).toHaveLength(added);
     // נוספו שתיים, גם אם הרשימה עצמה לא התארכה
@@ -321,7 +323,7 @@ describe('שינוי מספר המנות אחרי שהמתכון כבר ברשי
 
   it('הכמות מתחלפת, ולא מצטברת', () => {
     const list = addFromRecipe(start(), twelve, twelve, 'קציצות');
-    expect(labels(list)).toEqual(['1,400 גרם בשר טחון', '4 ביצים', '6 בצלים', 'פטרוזיליה', 'חרדל']);
+    expect(labels(list)).toEqual(['1 ק"ג ו-400 גרם בשר טחון', '4 ביצים', '6 בצלים', 'פטרוזיליה', 'חרדל']);
     expect(labels(addFromRecipe(list, six, six, 'קציצות'))).toEqual(labels(start()));
   });
 

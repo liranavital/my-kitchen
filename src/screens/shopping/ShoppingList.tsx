@@ -36,8 +36,12 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
         className="shop-add"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim()) list.addText(text.trim());
+          const added = text.trim();
+          if (!added) return;
+          list.addText(added);
           setText('');
+          // הפריט נכנס למחלקה שלו, ולפעמים היא מתחת לקצה המסך. בלי מילה זה נראה כאילו כלום לא קרה
+          toast(added.length > 30 ? 'נוסף לרשימה' : `${added} ברשימה`);
         }}
       >
         <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="למשל: חלב" aria-label="מה להוסיף לרשימה?" enterKeyHint="done" />
@@ -79,7 +83,7 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
           <div className="shop-actions">
             {bought.length > 0 && (
               <button className="btn btn-olive btn-xl" onClick={() => clear(bought, list.clearChecked)}>
-                <Icon name="check" /> להוציא את מה שקניתי
+                <Icon name="check" /> להוציא את מה שסימנתי
               </button>
             )}
             {left > 0 && (

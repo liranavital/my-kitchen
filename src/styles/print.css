@@ -34,8 +34,16 @@
   .print-only {
     display: block;
   }
+  /* ההערות הן פתק לעצמה. הן מודפסות רק אם סימנה "גם את ההערות שלי" */
+  .print-no-notes .note {
+    display: none !important;
+  }
 
-  .recipe-page .recipe-hero {
+  .recipe-page .recipe-photo {
+    display: contents; /* הכפתור שסביב הצילום שלה: בלי זה הצילום נחתך לפס לרוחב הדף */
+  }
+  .recipe-page .recipe-hero,
+  .recipe-page .recipe-photo .recipe-hero {
     float: left;
     width: 4.6cm;
     height: 3.6cm;
@@ -57,7 +65,6 @@
     background: none; /* אחרת הדף מכסה את התמונה */
   }
   /* צילום של דף מהמחברת: התמונה היא המתכון, והיא תופסת את כל הדף */
-  .recipe-page.only-photo .recipe-photo,
   .recipe-page.only-photo .recipe-hero {
     float: none;
     width: 100%;

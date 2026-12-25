@@ -313,7 +313,12 @@ function writeScaled(a: Amount, factor: number, after: string): string {
   const { kind, whole } = a.unit?.unit ?? { kind: 'count' as const, whole: false };
   const prefix = /^כ/.test(a.prefix) && !/^כמעט/.test(a.prefix) ? 'כ-' : a.prefix.replace(/מ$/, 'מ-');
   const tail = a.between + after;
-  if (a.max === null) return write(inKitchen(a.qty * factor, kind, whole), a.unit, tail, prefix);
+  if (a.max === null) {
+    const now = inKitchen(a.qty * factor, kind, whole);
+    // מ-8 ל-9 מנות: עוף אחד נשאר עוף אחד. "בערך 1 עוף" בכל שורה רק מבלבל
+    const same = now.hedge === 'בערך ' && now.parts[0].n === a.qty && Math.abs(factor - 1) <= 0.17;
+    return write(same ? { ...now, hedge: '' } : now, a.unit, tail, prefix);
+  }
   const low = roughly(a.qty * factor, kind, whole);
   const high = roughly(a.max * factor, kind, whole);
   const [from] = low.parts;

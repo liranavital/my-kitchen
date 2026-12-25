@@ -13,6 +13,8 @@ export interface HomeItem {
   keys: string[];
   /** מהבסיסיים שמוצגים מיד, בלי לפתוח את הרשימה המלאה */
   first: boolean;
+  /** אף מתכון בספר לא משתמש בו, רק רעיון של האפליקציה. מוצג רק כשמחפשים אותו */
+  idea?: true;
 }
 
 /** שם, ואחריו השמות האחרים שלו במתכונים. לפי הסדר שבו הם מוצגים */
@@ -67,6 +69,12 @@ export function homeItems(recipes: Recipe[]): HomeItem[] {
     ...GROUPS.filter((g) => g.keys.some((k) => used.has(k))).map((g, i) => ({ key: g.keys[0], label: g.label, keys: g.keys, first: i < FIRST })),
     ...vocabulary.filter((v) => !GROUPED.has(v.key) && !SMALL_KEYS.has(v.key)).map((v) => ({ key: v.key, label: spokenLabel(v.label), keys: [v.key], first: false })),
   ];
+}
+
+/** חציל שעוד אין לו מתכון בספר: מי שמחפשת אותו מוצאת, ומקבלת רעיונות */
+export function withIdeaItems(items: HomeItem[], ideas: Recipe[]): HomeItem[] {
+  const known = new Set(items.flatMap((i) => i.keys));
+  return [...items, ...homeItems(ideas).filter((i) => !i.keys.some((k) => known.has(k))).map((i) => ({ ...i, first: false, idea: true as const }))];
 }
 
 export interface HomeMatch {

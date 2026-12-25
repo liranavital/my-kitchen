@@ -46,6 +46,21 @@
   padding: 18px 20px;
   touch-action: pan-y;
 }
+.cook-end {
+  display: block;
+  height: 1px;
+}
+.cook-more {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  min-height: 48px;
+  border: 0;
+  background: linear-gradient(transparent, var(--bg) 45%);
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
 /* כל שלב מתחיל באותו גובה, כדי שהעין לא תחפש אותו אחרי "הבא" */
 .cook-step article {
   width: 100%;
@@ -109,6 +124,7 @@
 }
 
 .cook-foot {
+  position: relative;
   padding: 10px 14px calc(12px + var(--safe-bottom));
   border-top: 1.5px solid var(--separator);
   background: var(--bg-elev);

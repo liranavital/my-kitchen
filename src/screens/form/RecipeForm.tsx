@@ -79,7 +79,7 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
       return;
     }
     if (isFirstOwn) petalRain({ count: 28 });
-    if (recipe) toast('השינויים נשמרו', changed ? { label: 'להחזיר', onClick: () => void bringBack(recipe) } : undefined);
+    if (recipe) toast('השינויים נשמרו', changed ? { label: 'להחזיר כמו שהיה', onClick: () => void bringBack(recipe) } : undefined);
     else toast(isFirstOwn ? `המתכון הראשון שלך בספר, ${PROFILE.name}!` : 'המתכון נשמר בספר');
   };
 

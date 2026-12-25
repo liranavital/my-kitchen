@@ -16,7 +16,7 @@ test('מוסיפים, מסמנים, מורידים, ואפשר להחזיר', as
   await app.reload();
   await expect(app.getByRole('checkbox', { name: 'חלב' })).toBeChecked();
 
-  await app.getByRole('button', { name: 'להוציא את מה שקניתי' }).click();
+  await app.getByRole('button', { name: 'להוציא את מה שסימנתי' }).click();
   await expect(app.getByRole('checkbox', { name: 'חלב' })).toHaveCount(0);
   await app.getByRole('button', { name: 'להחזיר' }).click();
   await expect(app.getByRole('checkbox', { name: 'חלב' })).toBeChecked();

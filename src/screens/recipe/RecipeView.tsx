@@ -15,7 +15,7 @@ import { petalPopFrom } from '../../lib/celebrate';
 import { cookedSummary } from '../../lib/cooked';
 import { OCCASIONS } from '../../lib/hebcal';
 import { getCookProgress } from '../../lib/cookProgress';
-import { amountText, savedTicks, writtenFor } from '../../lib/portions';
+import { amountText, forServings, savedTicks, writtenFor } from '../../lib/portions';
 import { isOnlyPhoto } from '../../lib/recipe';
 import { scaleIngredients, servingsFactor } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
@@ -210,6 +210,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
       {sheet === 'share' && <ShareSheet recipe={recipe} servings={servings} onClose={close} />}
       {sheet === 'shopping' && (
         <AddToShopping
+          amount={recipe.servingsGuessed ? amount : `הכמויות ${forServings(servings)}`}
           lines={toBuy}
           ready={savedTicks(recipe.id, recipe.ingredients)}
           isListed={isListed}

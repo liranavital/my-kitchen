@@ -132,9 +132,10 @@ export function onLeaveScreen(leave: () => void): () => void {
   };
 }
 
-function depth(): number {
-  return (history.state as { d?: number } | null)?.d ?? 0;
-}
+/** d: כמה תחנות יש מאחור. from: מאיזה מסך הגיעו לכאן */
+const station = () => (history.state ?? {}) as { d?: number; from?: string };
+const depth = (): number => station().d ?? 0;
+const replaceStation = (hash: string, d = depth()) => history.replaceState({ d, from: station().from }, '', hash);
 
 /** בדרך הביתה, דרך כל התחנות שנוספו */
 let goingHome = false;
@@ -142,7 +143,7 @@ const isHome = () => parseHash(location.hash).name === 'home';
 
 function replaceWith(hash: string) {
   pending = 'tab';
-  history.replaceState({ d: depth() }, '', hash);
+  replaceStation(hash);
   window.dispatchEvent(new Event(ROUTE_EVENT));
 }
 
@@ -167,13 +168,13 @@ export function navigate(path: string, replace = false) {
     if (replace && path === '/' && depth() > 0) return goHome();
     if (replace && path !== '/' && isHome() && depth() === 0) {
       pending = 'tab';
-      history.pushState({ d: 1 }, '', hash);
+      history.pushState({ d: 1, from: location.hash }, '', hash);
       window.dispatchEvent(new Event(ROUTE_EVENT));
       return;
     }
     pending = replace ? 'tab' : 'forward';
-    if (replace) history.replaceState({ d: depth() }, '', hash);
-    else history.pushState({ d: depth() + 1 }, '', hash);
+    if (replace) replaceStation(hash);
+    else history.pushState({ d: depth() + 1, from: location.hash }, '', hash);
     window.dispatchEvent(new Event(ROUTE_EVENT));
   });
 }
@@ -182,8 +183,23 @@ export function navigate(path: string, replace = false) {
 export function goBack(fallback = '/') {
   withoutLayers(() => {
     if (depth() > 0) return history.back();
-    pending = 'back';
-    history.replaceState({ d: 0 }, '', `#${fallback}`);
-    window.dispatchEvent(new Event(ROUTE_EVENT));
+    showInstead(fallback);
+  });
+}
+
+function showInstead(path: string) {
+  pending = 'back';
+  replaceStation(`#${path}`);
+  window.dispatchEvent(new Event(ROUTE_EVENT));
+}
+
+/**
+ * חזרה למסך מסוים, גם כשלא הגיעו ממנו. "חזרה למתכון" אחרי שעברה בין שני סירים
+ * הייתה מחזירה אותה לבישול של הסיר השני, ומהמסך הראשי היא הייתה חוזרת לשם ולא למתכון.
+ */
+export function backTo(path: string) {
+  withoutLayers(() => {
+    if (depth() > 0 && station().from === `#${path}`) return history.back();
+    showInstead(path);
   });
 }

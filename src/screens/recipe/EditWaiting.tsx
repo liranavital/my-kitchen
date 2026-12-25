@@ -37,7 +37,7 @@ export default function EditWaiting({ recipe }: { recipe: Recipe }) {
     }
     setWaiting(null);
     await deleteDraft(id);
-    toast('השינויים נשמרו', { label: 'להחזיר', onClick: () => void bringBack(recipe) });
+    toast('השינויים נשמרו', { label: 'להחזיר כמו שהיה', onClick: () => void bringBack(recipe) });
   };
 
   return (

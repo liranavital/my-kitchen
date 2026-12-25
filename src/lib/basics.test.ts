@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLLECTION } from '../data/recipes';
-import { cookFromHome, homeItems } from './basics';
+import { cookFromHome, homeItems, withIdeaItems } from './basics';
 import { normalizeRecipe } from './recipe';
 
 const recipe = (title: string, ingredients: string[]) => normalizeRecipe({ id: title, title, ingredients }, 1)!;
@@ -25,6 +25,15 @@ describe('homeItems', () => {
     for (const odd of ['סודה', 'גרידת לימון', 'מיץ לימון', 'תמצית וניל', 'חלמונים', 'אבקת אפייה', 'שומשום', 'קרח', 'מי ורדים', 'כרעי עוף', 'שניצלים']) expect(labels).not.toContain(odd);
     expect(labels).toContain('שמרים');
     expect(new Set(labels).size).toBe(labels.length);
+  });
+});
+
+describe('withIdeaItems', () => {
+  it('adds what only the ideas use, marked as such, and never doubles or reorders what the book has', () => {
+    const book = homeItems([recipe('חביתה', ['1 בצל', '3 ביצים'])]);
+    const more = withIdeaItems(book, [recipe('סלט חצילים', ['2 חצילים', '1 בצל']), recipe('עוגת תמרים', ['כוס תמרים', '2 ביצים'])]);
+    expect(more.slice(0, book.length)).toEqual(book);
+    expect(more.slice(book.length).map((i) => [i.label, i.first, i.idea])).toEqual([['חצילים', false, true], ['תמר', false, true]]);
   });
 });
 

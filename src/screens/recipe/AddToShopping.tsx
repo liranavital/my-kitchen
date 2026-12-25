@@ -6,6 +6,8 @@ import { isPantryBasic } from '../../lib/pantry';
 import { isBuyable } from '../../lib/shopping';
 
 interface Props {
+  /** לכמה הכמויות: "ל-9 מנות". הכפתור "לקניות" נמצא מעל בחירת המנות, וקל לשכוח לבחור קודם */
+  amount: string;
   lines: string[];
   /** המקומות ב-lines של מה שכבר הוציאה על השיש */
   ready: ReadonlySet<number>;
@@ -18,7 +20,7 @@ interface Props {
 }
 
 /** מסומן מה שכנראה צריך לקנות, ומה שהכמות שלו השתנתה. מלח, קמח ומה שכבר ברשימה מופיעים בנפרד, ובלי סימון */
-export default function AddToShopping({ lines, ready, isListed, isChanged, onAdd, onClose }: Props) {
+export default function AddToShopping({ amount, lines, ready, isListed, isChanged, onAdd, onClose }: Props) {
   // נקבע בפתיחה: אחרת ההוספה עצמה הייתה מזיזה שורות בזמן שהחלון נסגר
   const [groups] = useState(() => {
     const items = lines.flatMap((line, at) => (isBuyable(line) ? [{ line, at }] : []));
@@ -51,7 +53,8 @@ export default function AddToShopping({ lines, ready, isListed, isChanged, onAdd
         </button>
       }
     >
-      <p className="hint">לחיצה על שורה מוסיפה או מורידה אותה.</p>
+      <p className="buy-for">{amount}</p>
+      <p className="hint">לוחצים על מה שלא צריך, והסימון יוצא.</p>
       {groups.map(({ kind, title, items }) => (
         <section key={kind}>
           {title && <h3 className="buy-group">{title}</h3>}

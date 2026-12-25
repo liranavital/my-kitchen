@@ -22,14 +22,14 @@ test('שני סירים על האש: לכל אחד השלב וההערה שלו'
   await go(app, '/recipe/seed-tahini/cook');
   while (await next(app).isVisible()) await next(app).click();
   await app.getByRole('button', { name: 'סיימתי!' }).click();
-  await expect(app.getByRole('heading', { name: /בתאבון/ })).toBeVisible();
+  await expect(app.getByRole('heading', { name: /בתיאבון/ })).toBeVisible();
   await addNote(app, 'לטחינה: עוד לימון');
 
   // חוזרים לסיר הראשון דרך הטיימר שלו
   await dock(app).click();
-  await app.getByRole('button', { name: 'לחזור לבישול' }).click();
+  await app.getByRole('button', { name: 'לעבור לבישול הזה' }).click();
   await expect(app.getByText('שלב 2 מתוך')).toBeVisible();
-  await expect(app.getByRole('heading', { name: /בתאבון/ })).toHaveCount(0);
+  await expect(app.getByRole('heading', { name: /בתיאבון/ })).toHaveCount(0);
 
   await go(app, '/recipe/seed-tahini');
   await expect(notesOf(app)).toHaveText('לטחינה: עוד לימון');
@@ -110,8 +110,14 @@ test('שני זמנים באותו שלב הם שני טיימרים', async ({ 
   await app.getByRole('button', { name: 'מתחילים לבשל' }).click();
   await app.getByRole('button', { name: 'טיימר ל-20 דקות' }).click();
   await app.getByRole('button', { name: 'טיימר ל-40 דקות' }).click();
-  await expect(dock(app)).toHaveCount(2);
   await expect(app.getByText('הטיימר פועל')).toHaveCount(2);
+  // בבישול שורה אחת, עם מה שיצלצל ראשון. בלחיצה רואים את שניהם
+  await expect(dock(app)).toHaveCount(1);
+  await expect(dock(app)).toContainText(/(20:00|19:\d\d)/);
+  await dock(app).click();
+  const list = app.getByRole('dialog', { name: 'הטיימרים שלי' });
+  await expect(list.locator('.timer')).toHaveCount(2);
+  await expect(list).toContainText(/(40:00|39:\d\d)/);
 });
 
 test('הורדה מהספר כשההערה פתוחה: ההערה נשמרת, ו"להחזיר" נשאר על המסך', async ({ app }) => {

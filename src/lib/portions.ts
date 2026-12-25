@@ -32,8 +32,8 @@ interface Portion {
 
 const KEY = 'mk:portions';
 const HOUR = 60 * 60 * 1000;
-/** קונים ביום רביעי ומבשלים ביום שישי */
-const KEEP_SERVINGS = 4 * 24 * HOUR;
+/** קונים ביום ראשון ומבשלים ביום שישי */
+const KEEP_SERVINGS = 8 * 24 * HOUR;
 /** מה שהוצא מהמקרר שייך לבישול של היום */
 const KEEP_TICKS = 14 * HOUR;
 

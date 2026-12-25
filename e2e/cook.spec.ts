@@ -9,7 +9,7 @@ test('שלב אחרי שלב עד הסוף, והבישול נרשם פעם אח�
   for (let i = 0; i < 5; i++) await app.getByRole('button', { name: 'הבא' }).click();
   await expect(app.getByRole('status').filter({ hasText: 'שלב' })).toHaveText('שלב 6 מתוך 6');
   await app.getByRole('button', { name: 'סיימתי!' }).click();
-  await expect(app.getByRole('heading', { level: 1 })).toHaveText(/בתאבון/);
+  await expect(app.getByRole('heading', { level: 1 })).toHaveText(/בתיאבון/);
   // חוזרים אחורה ושוב מסיימים: עדיין פעם אחת
   await app.getByRole('button', { name: 'חזרה לשלב האחרון' }).click();
   await app.getByRole('button', { name: 'סיימתי!' }).click();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectDurations, formatClock, formatMinutes, remainingSeconds, reviveTimers, type KitchenTimer } from './timers';
+import { detectDurations, formatClock, formatMinutes, remainingSeconds, reviveTimers, timePassed, type KitchenTimer } from './timers';
 
 const secs = (t: string) => detectDurations(t).map((d) => d.seconds);
 
@@ -129,5 +129,12 @@ describe('טיימרים אחרי שהאפליקציה נסגרה', () => {
     const [t] = reviveTimers('[{"id":"a","total":60,"endAt":60000,"label":{"x":1},"pausedRemaining":"5"}]', 0);
     expect(t).toMatchObject({ label: 'טיימר', pausedRemaining: null, ringing: false });
     expect(remainingSeconds(t, 0)).toBe(60);
+  });
+});
+
+describe('timePassed', () => {
+  it('מה עבר, בעברית תקינה. טיימר קצר מדקה: אין מה לומר', () => {
+    expect([60, 5 * 60, 60 * 60, 75 * 60, 120 * 60].map(timePassed)).toEqual(['עברה דקה', 'עברו 5 דקות', 'עברה שעה', 'עברה שעה ורבע', 'עברו שעתיים']);
+    expect(timePassed(20)).toBe('');
   });
 });

@@ -15,9 +15,9 @@ interface Props {
 export default function IngredientPicker({ items, marked, onToggle, found, onClose }: Props & { found: number; onClose: () => void }) {
   const [query, setQuery] = useState('');
   const groups = useMemo(() => {
-    const shown = items.filter((i) => textMatches(i.label, query));
+    const shown = items.filter((i) => (query.trim() || !i.idea || marked.includes(i)) && textMatches(i.label, query));
     return AISLES.map((a) => ({ ...a, items: shown.filter((i) => aisleOf(i.label) === a.id) })).filter((g) => g.items.length);
-  }, [items, query]);
+  }, [items, marked, query]);
   return (
     <Sheet
       title="מה יש בבית?"
@@ -36,7 +36,7 @@ export default function IngredientPicker({ items, marked, onToggle, found, onClo
           <IngredientChips items={g.items} marked={marked} onToggle={onToggle} />
         </section>
       ))}
-      {groups.length === 0 && <p className="empty">אין מצרך כזה במתכונים שבספר.</p>}
+      {groups.length === 0 && <p className="empty">עוד אין לי מתכון עם המצרך הזה.</p>}
     </Sheet>
   );
 }

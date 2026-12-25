@@ -81,6 +81,12 @@ html.has-tabbar .timer-dock {
     display: none;
   }
 }
+.timer-list {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--timer-bg);
+}
 .timer-big {
   font-size: 4rem;
   font-weight: 700;
@@ -125,6 +131,10 @@ html.has-tabbar .timer-dock {
 }
 .timer-alert p :is(strong, small) {
   display: block;
+}
+.timer-alert p strong {
+  font-size: 1.6rem;
+  line-height: 1.25;
 }
 .timer-alert p small {
   font-size: var(--text-m);

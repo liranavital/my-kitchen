@@ -68,11 +68,16 @@ function timely(pool: Recipe[], category: CategoryId, now: Date): Recipe[] {
 export const ideasFor = (category: CategoryId, book: Pick<Recipe, 'id' | 'title'>[], now: Date, limit = 3): Recipe[] =>
   suggestForToday(timely(notIn(book, ideas), category, now), { now, limit }).map((s) => s.recipe);
 
-/** רעיונות לפי מה שיש בבית: רק מה שכמעט אפשר לבשל, ורק עם הדבר העיקרי שסימנה, אם סימנה כזה */
-export function ideasFromHome(have: string[], book: Pick<Recipe, 'id' | 'title'>[], now: Date, limit = 3): HomeMatch[] {
+/** מה שיש באפליקציה ועוד לא בספר, ומתאים לימים האלה */
+export function ideasNow(book: Pick<Recipe, 'id' | 'title'>[], now: Date): Recipe[] {
   if (isYomKippur(now)) return [];
   const far = notItsHoliday(now);
-  const { matches, close } = cookFromHome(offerable(notIn(book, ideas), now).filter((r) => !far(r)), have);
+  return offerable(notIn(book, ideas), now).filter((r) => !far(r));
+}
+
+/** רעיונות לפי מה שיש בבית: רק מה שכמעט אפשר לבשל, ורק עם הדבר העיקרי שסימנה, אם סימנה כזה */
+export function ideasFromHome(have: string[], book: Pick<Recipe, 'id' | 'title'>[], now: Date, limit = 3): HomeMatch[] {
+  const { matches, close } = cookFromHome(ideasNow(book, now), have);
   return close ? matches.filter((m) => m.main || !matches.some((other) => other.main)).slice(0, limit) : [];
 }
 

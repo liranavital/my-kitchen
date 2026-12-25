@@ -19,7 +19,7 @@ describe('עונות', () => {
     expect(offSeason(soup, on(7))).toBe(true);
     expect(seasonalReason(soup, on(7))).toBeNull();
     expect(offSeason(soup, on(1))).toBe(false);
-    expect(seasonalReason(soup, on(1))).toBe('מחמם את הבית בחורף');
+    expect(seasonalReason(soup, on(1))).toBe('חם וטוב לחורף');
     expect(seasonalReason(soup, on(4))).toBeNull();
     expect(seasonalReason(recipe('סלט ירוק', { categories: ['salads'] }), on(7))).toBe('קליל לימים חמים');
   });
@@ -30,9 +30,9 @@ describe('עונות', () => {
   });
 
   it('פרי בעונה רק כשהמתכון באמת עליו, וכשהוא טרי', () => {
-    expect(seasonalReason(recipe('חצילים בטחינה'), on(8))).toBe('עכשיו העונה של חצילים');
+    expect(seasonalReason(recipe('חצילים בטחינה'), on(8))).toBe('עכשיו עונת החצילים');
     expect(seasonalReason(recipe('חצילים בטחינה'), on(2))).toBeNull();
-    expect(seasonalReason(recipe('עוגה', { ingredients: ['לציפוי:', '2 כוסות תותים'] }), on(1))).toBe('עכשיו העונה של תותים');
+    expect(seasonalReason(recipe('עוגה', { ingredients: ['לציפוי:', '2 כוסות תותים'] }), on(1))).toBe('עכשיו עונת התותים');
     expect(seasonalReason(recipe('עוגה', { ingredients: ['2 כוסות תותים קפואים'] }), on(1))).toBeNull();
     expect(seasonalReason(recipe('מרק עוף', { ingredients: ['עוף', 'גזר', 'קישוא'] }), on(6))).toBeNull();
   });

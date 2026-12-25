@@ -67,9 +67,9 @@ const GROUPS: Record<string, State[]> = {
       await button(app, 'עוד מצרכים').click();
       await expect(sheet(app, 'מה יש בבית?')).toBeVisible();
     }],
-    ['אין מצרך כזה', async (app) => {
+    ['אין מתכון עם המצרך', async (app) => {
       await app.getByRole('dialog').getByRole('searchbox').fill(WORD);
-      await expect(app.getByText('אין מצרך כזה')).toBeVisible();
+      await expect(app.getByText('עוד אין לי מתכון עם המצרך הזה.')).toBeVisible();
     }],
   ],
   'מתכון וקניות': [
@@ -105,7 +105,7 @@ const GROUPS: Record<string, State[]> = {
       await app.getByLabel('מה להוסיף לרשימה?').fill(WORD);
       await app.keyboard.press('Enter');
       await app.locator('.shop-list .ing').first().click();
-      await expect(button(app, 'להוציא את מה שקניתי')).toBeVisible();
+      await expect(button(app, 'להוציא את מה שסימנתי')).toBeVisible();
     }],
   ],
   'בישול וטיימרים': [
@@ -125,7 +125,7 @@ const GROUPS: Record<string, State[]> = {
       await expect(app.getByRole('dialog')).toHaveCount(0);
       while (await app.getByRole('button', { name: 'הבא' }).isVisible()) await app.getByRole('button', { name: 'הבא' }).click();
       await button(app, 'סיימתי!').click();
-      await expect(app.getByRole('heading', { name: /בתאבון/ })).toBeVisible();
+      await expect(app.getByRole('heading', { name: /בתיאבון/ })).toBeVisible();
     }],
     ['שלושה טיימרים מעל הבית', async (app) => {
       await go(app, '/');
