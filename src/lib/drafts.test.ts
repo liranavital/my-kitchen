@@ -51,6 +51,16 @@ describe('סכנה 5: מתכון באמצע כתיבה', () => {
     expect(await app.listDrafts()).toMatchObject([{ id, recipeId: 'mine', draft: { title: 'שוב' } }]);
   });
 
+  it('טיוטה שהוסרה חוזרת בדיוק כמו שהייתה', async () => {
+    let app = await openApp();
+    const id = await app.createDraft({ title: 'א', image: PHOTO });
+    const [entry] = await app.listDrafts();
+    await app.deleteDraft(id);
+    await app.restoreDraft(entry);
+    app = await openApp();
+    expect(await app.listDrafts()).toEqual([entry]);
+  });
+
   it('טופס שהתרוקן לא משאיר טיוטה', async () => {
     const app = await openApp();
     const id = await app.createDraft({ title: 'א' });

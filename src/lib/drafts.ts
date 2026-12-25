@@ -91,6 +91,12 @@ export async function listDrafts(): Promise<StoredDraft[]> {
   return all.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+/** מחזיר טיוטה שהוסרה, בדיוק כמו שהייתה */
+export async function restoreDraft(entry: StoredDraft): Promise<void> {
+  closed.delete(entry.id);
+  await write(entry);
+}
+
 /** מחיקה שנכשלה לא מדווחת: המתכון כבר בספר, ולכל היותר הטיוטה תופיע שוב */
 export async function deleteDraft(id: string): Promise<void> {
   closed.add(id);

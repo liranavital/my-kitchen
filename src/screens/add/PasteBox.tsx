@@ -27,7 +27,7 @@ const CAN_READ_CLIPBOARD = typeof navigator !== 'undefined' && !!navigator.clipb
  * תיבה אחת לכל מה ששלחו לה: קישור, הודעה או מתכון מהמשפחה.
  * מה שהודבק נשמר עד שהמתכון נפתח בטופס, גם אם היא יוצאת לאתר וחוזרת.
  */
-export default function PasteBox({ incoming, onDraft, onClose }: { incoming: string; onDraft: (d: RecipeDraft) => Promise<boolean>; onClose: () => void }) {
+export default function PasteBox({ incoming, onDraft, onClose }: { incoming: string; onDraft: (d: RecipeDraft) => Promise<void>; onClose: () => void }) {
   const [text, setText] = useSessionState(TEXT_KEY, '');
   const [failure, setFailure] = useSessionState<Failure | null>(FAILURE_KEY, null);
   const [loading, setLoading] = useState('');
@@ -42,7 +42,8 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
   };
 
   const finish = async (draft: RecipeDraft) => {
-    if (await onDraft(draft)) forgetPasted();
+    await onDraft(draft);
+    forgetPasted();
   };
 
   const work = async (value: string, lastFailure = failure) => {

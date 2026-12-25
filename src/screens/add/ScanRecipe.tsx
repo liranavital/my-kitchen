@@ -9,7 +9,7 @@ type Photo = Awaited<ReturnType<typeof prepareImage>>;
 const MAX_PHOTOS = 4;
 
 /** מתכון כתוב על דף: מצלמים (עד 4 דפים), והטקסט נפתח בטופס לבדיקה */
-export default function ScanRecipe({ onDraft, onClose }: { onDraft: (d: RecipeDraft) => Promise<boolean>; onClose: () => void }) {
+export default function ScanRecipe({ onDraft, onClose }: { onDraft: (d: RecipeDraft) => Promise<void>; onClose: () => void }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [keepPhoto, setKeepPhoto] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -37,7 +37,7 @@ export default function ScanRecipe({ onDraft, onClose }: { onDraft: (d: RecipeDr
     setProblem('');
     try {
       const recipe = await scanImages(photos.map(({ media_type, data }) => ({ media_type, data })));
-      if (!(await onDraft(scanToDraft(recipe, keepPhoto ? photos[0].dataUrl : undefined)))) setBusy(false);
+      await onDraft(scanToDraft(recipe, keepPhoto ? photos[0].dataUrl : undefined));
     } catch (e) {
       const err = e instanceof ScanError ? e : new ScanError('failed');
       if (err.code === 'bad_code') setNeedCode(true);

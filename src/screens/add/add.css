@@ -1,14 +1,3 @@
-.notebook-scene {
-  width: 8.6rem;
-  max-width: 36vw;
-  height: auto;
-}
-@media (prefers-color-scheme: dark) {
-  .notebook-scene {
-    filter: brightness(0.88);
-  }
-}
-
 /* ---------- הדרכים להוסיף ---------- */
 .choices {
   display: grid;

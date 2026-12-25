@@ -15,11 +15,15 @@ const MESSAGE = 'עוגת תפוחים של שרה\nמצרכים:\n3 תפוחי�
 
 /** השדות של הטופס, במקום אחד */
 const form = (page: Page) => ({
-  title: page.getByLabel(/שם המתכון/),
-  ingredients: page.getByLabel(/מצרכים/),
-  steps: page.getByLabel(/שלבי הכנה/),
-  save: page.getByRole('button', { name: 'שמירה בספר' }),
+  title: page.getByLabel('איך קוראים למתכון?'),
+  save: page.getByRole('button', { name: 'לשמור בספר' }),
 });
+const ingredient = (page: Page, n: number) => page.getByLabel(`מצרך ${n}`, { exact: true });
+const step = (page: Page, n: number) => page.getByLabel(`שלב ${n}`, { exact: true });
+async function expectLines(page: Page, line: typeof step, texts: string[]) {
+  for (const [i, text] of texts.entries()) await expect(line(page, i + 1)).toHaveValue(text);
+  await expect(line(page, texts.length + 1)).toHaveCount(0);
+}
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 const box = (page: Page) => page.getByRole('dialog').getByRole('textbox');
 
@@ -61,8 +65,8 @@ test.describe('קישור או הודעה', () => {
     await button(app, 'להדביק').click();
 
     await expect(form(app).title).toHaveValue(IMPORTED.title);
-    await expect(form(app).ingredients).toHaveValue(IMPORTED.ingredients.join('\n'));
-    await expect(form(app).steps).toHaveValue(IMPORTED.steps.join('\n'));
+    await expectLines(app, ingredient, IMPORTED.ingredients);
+    await expectLines(app, step, IMPORTED.steps);
     await expect(app.getByText('מילאתי בשבילך')).toBeVisible();
     expect(asked).toBe(LINK);
 
@@ -134,8 +138,8 @@ test.describe('קישור או הודעה', () => {
   test('הודעה עם מתכון ממלאת את הטופס', async ({ app }) => {
     await pasteByHand(app, MESSAGE);
     await expect(form(app).title).toHaveValue('עוגת תפוחים של שרה');
-    await expect(form(app).ingredients).toHaveValue('3 תפוחים\n2 כוסות קמח');
-    await expect(form(app).steps).toHaveValue('מערבבים הכול\nאופים 40 דקות');
+    await expectLines(app, ingredient, ['3 תפוחים', '2 כוסות קמח']);
+    await expectLines(app, step, ['מערבבים הכול', 'אופים 40 דקות']);
 
     // בפעם הבאה התיבה ריקה
     await go(app, '/add');
@@ -143,7 +147,7 @@ test.describe('קישור או הודעה', () => {
     await expect(box(app)).toHaveValue('');
   });
 
-  test('אין מקום בטלפון: אומרים שלא הצליח, ומה שהדביקה נשאר', async ({ app }) => {
+  test('אין מקום בטלפון: המתכון נפתח, והשמירה אומרת את האמת ולא מאבדת כלום', async ({ app }) => {
     await app.evaluate(() => {
       const full = () => {
         throw new DOMException('', 'QuotaExceededError');
@@ -155,8 +159,12 @@ test.describe('קישור או הודעה', () => {
       IDBObjectStore.prototype.put = IDBObjectStore.prototype.add = full;
     });
     await pasteByHand(app, MESSAGE);
-    await expect(app.getByText('לא הצלחתי לפתוח מתכון חדש')).toBeVisible();
-    await expect(box(app)).toHaveValue(MESSAGE);
+    await expectLines(app, ingredient, ['3 תפוחים', '2 כוסות קמח']);
+    await form(app).save.click();
+    await expect(app.getByText('לא הצלחתי לשמור')).toBeVisible();
+    await expect(form(app).title).toHaveValue('עוגת תפוחים של שרה');
+    await expectLines(app, step, ['מערבבים הכול', 'אופים 40 דקות']);
+    expect((await inBook(app)).some((r) => r.title === 'עוגת תפוחים של שרה')).toBe(false);
   });
 
   test('כשהטלפון לא מרשה להדביק, מסבירים איך מדביקים ביד', async ({ app }) => {
@@ -201,7 +209,7 @@ test.describe('לחפש רעיון', () => {
     const title = await dialog.locator('article h2').innerText();
     await button(page, 'להמשיך עם המתכון הזה').click();
     await expect(form(page).title).toHaveValue(title);
-    await expect(form(page).ingredients).not.toHaveValue('');
+    await expect(ingredient(page, 1)).not.toHaveValue('');
   });
 
   test('לא נמצא: גוגל עם מה שחיפשה', async ({ app }) => {
@@ -289,6 +297,6 @@ test('לכתוב מתכון: טופס ריק, ומה שהתחילה מחכה ל�
   await go(app, '/add');
   await button(app, 'להסיר את עוגיות של יום שישי').click();
   await expect(button(app, /להמשיך:/)).toHaveCount(0);
-  await button(app, 'ביטול').click();
+  await button(app, 'להחזיר').click();
   await expect(button(app, /להמשיך: עוגיות של יום שישי/)).toBeVisible();
 });

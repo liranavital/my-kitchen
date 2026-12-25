@@ -4,11 +4,11 @@ import Icon, { type IconName } from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
-import { createDraft, deleteDraft, listDrafts, saveDraft, type StoredDraft } from '../../lib/drafts';
+import { sceneUrl } from '../../lib/art';
+import { createDraft, deleteDraft, listDrafts, restoreDraft, type StoredDraft } from '../../lib/drafts';
 import { draftHasContent } from '../../lib/recipe';
 import { scanStatus } from '../../lib/scanClient';
 import { takeShared } from '../../lib/shareTarget';
-import NotebookScene from './NotebookScene';
 import PasteBox from './PasteBox';
 import ScanRecipe from './ScanRecipe';
 import SearchIdeas from './SearchIdeas';
@@ -34,22 +34,15 @@ export default function AddRecipe({ recipes }: { recipes: Recipe[] }) {
     if (shared) paste(shared);
   }, []);
 
-  /** false = לא נפתח, ומי שקרא שומר את מה שהיה לו */
-  const openForm = async (draft: RecipeDraft): Promise<boolean> => {
-    try {
-      navigate(`/new/${await storeDraft(draft)}`);
-      if (draftHasContent(draft)) toast('מילאתי בשבילך. כדאי לעבור ולבדוק.');
-      return true;
-    } catch {
-      toast('לא הצלחתי לפתוח מתכון חדש. אפשר לנסות שוב.');
-      return false;
-    }
+  const openForm = async (draft: RecipeDraft) => {
+    navigate(`/new/${await createDraft(draft)}`);
+    if (draftHasContent(draft)) toast('מילאתי בשבילך. כדאי לעבור ולבדוק.');
   };
   const close = () => setOpen(null);
 
   return (
     <div className="page">
-      <KitchenHeader title="מתכון חדש" sub="מאיפה מתחילים?" scene={<NotebookScene />} />
+      <KitchenHeader title="מתכון חדש" sub="מאיפה מתחילים?" scene={<img src={sceneUrl('notebook')} alt="" />} />
 
       <Unfinished />
 
@@ -65,16 +58,6 @@ export default function AddRecipe({ recipes }: { recipes: Recipe[] }) {
       {open === 'scan' && <ScanRecipe onClose={close} onDraft={openForm} />}
     </div>
   );
-}
-
-/** אם אין מקום לתמונה, עדיף מתכון בלי תמונה מאשר כלום */
-async function storeDraft(draft: RecipeDraft): Promise<string> {
-  try {
-    return await createDraft(draft);
-  } catch (err) {
-    if (!draft.image) throw err;
-    return createDraft({ ...draft, image: undefined });
-  }
 }
 
 function Choice({ icon, tone, title, text, onClick }: { icon: IconName; tone: string; title: string; text: string; onClick: () => void }) {
@@ -104,7 +87,11 @@ function Unfinished() {
   const remove = async (d: StoredDraft) => {
     await deleteDraft(d.id);
     await load();
-    toast(`"${nameOf(d)}" הוסר`, { label: 'ביטול', onClick: () => void saveDraft(d.id, d.draft).then(load) });
+    toast(`"${nameOf(d)}" ירד מהרשימה`, {
+      label: 'להחזיר',
+      onClick: () =>
+        restoreDraft(d).then(load, () => toast('לא הצלחתי להחזיר אותו. אפשר לנסות שוב.')),
+    });
   };
 
   if (drafts.length === 0) return null;
