@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { parseVoiceCommand, type VoiceCommand } from '../lib/voice';
 
 // טיפוסים מינימליים – Web Speech API עדיין לא בספריית ה-DOM של TypeScript בכל הדפדפנים
@@ -31,9 +31,9 @@ function hebrewVoice(): SpeechSynthesisVoice | undefined {
   return speechSynthesis.getVoices().find((v) => v.lang?.toLowerCase().startsWith('he') || v.lang?.toLowerCase().startsWith('iw'));
 }
 
-/** הקראה בקול בעברית. מחזיר false אם אין תמיכה. */
-export function speak(text: string): boolean {
-  if (!speechSynthesisSupported()) return false;
+/** הקראה בקול בעברית */
+export function speak(text: string) {
+  if (!speechSynthesisSupported()) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'he-IL';
@@ -41,7 +41,6 @@ export function speak(text: string): boolean {
   const voice = hebrewVoice();
   if (voice) u.voice = voice;
   speechSynthesis.speak(u);
-  return true;
 }
 
 export function stopSpeaking() {
@@ -53,7 +52,6 @@ export function stopSpeaking() {
  * דורש אינטרנט בכרום (הזיהוי נעשה בשרת) ואישור מיקרופון.
  */
 export function useVoiceCommands(enabled: boolean, onCommand: (cmd: VoiceCommand) => void) {
-  const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState('');
   const [error, setError] = useState('');
   const handler = useRef(onCommand);
@@ -94,12 +92,10 @@ export function useVoiceCommands(enabled: boolean, onCommand: (cmd: VoiceCommand
       };
       // הזיהוי נעצר מעצמו אחרי שקט – מפעילים מחדש
       rec.onend = () => {
-        setListening(false);
         if (active) window.setTimeout(begin, 300);
       };
       try {
         rec.start();
-        setListening(true);
       } catch {
         /* כבר רץ */
       }
@@ -108,10 +104,8 @@ export function useVoiceCommands(enabled: boolean, onCommand: (cmd: VoiceCommand
     return () => {
       active = false;
       rec?.abort();
-      setListening(false);
     };
   }, [enabled]);
 
-  const clearError = useCallback(() => setError(''), []);
-  return { listening, heard, error, clearError };
+  return { heard, error };
 }

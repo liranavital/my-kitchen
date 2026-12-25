@@ -66,7 +66,7 @@ export default function ScanRecipe({ onDraft, onClose }: { onDraft: (d: RecipeDr
         <Waiting title="רגע, קוראים את המתכון" slow="כתב יד לוקח בערך חצי דקה." />
       ) : (
         <>
-          <p className="paste-intro">מצלמים את הדף ישר מלמעלה, באור טוב. אפשר עד {MAX_PHOTOS} דפים של אותו מתכון.</p>
+          <p>מצלמים את הדף ישר מלמעלה, באור טוב. אפשר עד {MAX_PHOTOS} דפים של אותו מתכון.</p>
           {photos.length < MAX_PHOTOS && (
             <div className="scan-pick">
               <button className={`btn ${started ? 'btn-ghost' : 'btn-primary'}`} onClick={() => camera.current?.click()}>

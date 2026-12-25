@@ -2,9 +2,6 @@
 .form-page > .form-note {
   margin-top: 20px;
 }
-.form-page .field > span {
-  font-size: var(--text);
-}
 .form-page > .field > span {
   font-family: var(--font-display);
   font-size: 1.5rem;

@@ -39,7 +39,7 @@ export const DAILY_LINES: string[] = [
 ];
 
 /** משפט היום: אותו משפט כל היום, ומתחלף בחצות */
-export const lineOfTheDay = (date = new Date()): string => DAILY_LINES[dayNumber(date) % DAILY_LINES.length];
+export const lineOfTheDay = (date: Date): string => DAILY_LINES[dayNumber(date) % DAILY_LINES.length];
 
 const ORDINAL = ['', 'ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי', 'שמיני'];
 

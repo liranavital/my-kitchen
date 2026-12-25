@@ -65,19 +65,23 @@ export class ScanError extends Error {
   }
 }
 
-/** תמונה לסריקה: מספיק גדולה כדי לקרוא כתב יד (1400px), אבל קלה לשליחה ולשרת */
-export function prepareImage(file: File, maxSize = 1400, quality = 0.8): Promise<{ dataUrl: string; media_type: string; data: string }> {
+/** מספיק גדולה כדי לקרוא כתב יד, אבל קלה לשליחה ולשרת */
+const LONGEST_SIDE = 1400;
+const QUALITY = 0.8;
+
+/** תמונה לסריקה */
+export function prepareImage(file: File): Promise<{ dataUrl: string; media_type: string; data: string }> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+      const scale = Math.min(1, LONGEST_SIDE / Math.max(img.width, img.height));
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
       canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
-      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const dataUrl = canvas.toDataURL('image/jpeg', QUALITY);
       resolve({ dataUrl, media_type: 'image/jpeg', data: dataUrl.slice(dataUrl.indexOf(',') + 1) });
     };
     img.onerror = () => {
@@ -100,7 +104,7 @@ export async function scanImages(images: { media_type: string; data: string }[])
   } catch {
     throw new ScanError('offline');
   }
-  // בשרת הפיתוח המקומי (vite) אין פונקציות – מקבלים 404/405
+  // האתר עלה בלי הפונקציות שלו (functions/api)
   if (res.status === 404 || res.status === 405) throw new ScanError('not_configured');
   const data = (await res.json().catch(() => ({}))) as { recipe?: ScannedRecipe; error?: string };
   if (!res.ok || !data.recipe) throw new ScanError(data.error ?? 'failed');

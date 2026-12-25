@@ -183,9 +183,6 @@ section + .choices {
 .ideas-search {
   margin-top: 4px;
 }
-.ideas-search button {
-  min-height: var(--tap);
-}
 .ideas-chips {
   margin: 16px 0 8px;
 }

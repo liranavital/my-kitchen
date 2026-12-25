@@ -1,7 +1,7 @@
 /* =====================================================================
    צבעים, גדלים ומרווחים. כל שאר הקבצים משתמשים רק במה שמוגדר כאן.
    הרעיון: מטבח ביתי. קיר בצבע חמאה, מדף עץ, מפה משובצת, נייר קרם וחרס.
-   כל זוגות הטקסט-רקע נבדקים אוטומטית (e2e/contrast) לפי WCAG AA.
+   כל זוגות הטקסט-רקע נבדקים אוטומטית (e2e/audit.ts) לפי WCAG AA.
    ===================================================================== */
 :root {
   /* רקעים */
@@ -51,7 +51,6 @@
   --glass-edge: rgba(0, 0, 0, 0.35);
 
   /* הרקע מאחורי האיור, לכל סוג מתכון */
-  --heart: var(--accent);
   --cat-favorites: linear-gradient(160deg, #fbe3de, #f0b3a4);
   --cat-salads: linear-gradient(160deg, #f1f4df, #cfdba6);
   --cat-soups: linear-gradient(160deg, #fdf0d2, #efca86);
@@ -133,7 +132,6 @@ html.has-tabbar {
     --danger-text: #f29a90;
     --timer-bg: #4a392e;
 
-    --heart: #f6ad97;
     --cat-favorites: linear-gradient(160deg, #57302a, #7d4437);
     --cat-salads: linear-gradient(160deg, #3b4227, #59653a);
     --cat-soups: linear-gradient(160deg, #4a3a1f, #7a5a2a);

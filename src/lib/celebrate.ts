@@ -81,7 +81,7 @@ function run(particles: Particle[], gravity: number) {
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** "גשם" עדין של עלי כותרת על כל המסך – לרגעים גדולים */
-export function petalRain({ count = 36 } = {}) {
+export function petalRain({ count }: { count: number }) {
   const w = window.innerWidth;
   const particles: Particle[] = Array.from({ length: count }, (_, i) => ({
     x: rand(0, w),

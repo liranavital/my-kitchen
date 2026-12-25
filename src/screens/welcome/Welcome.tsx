@@ -126,8 +126,8 @@ function Flowers() {
         <path d="M50 128h60l-2 7H52Z" fill="#ead8bc" />
         <path d="M58 142c-4 12-7 34 1 50" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.65" />
       </svg>
-      <Bloom size={92} className="flower-side flower-right" />
-      <Bloom size={84} className="flower-side flower-left" />
+      <Bloom size={92} className="flower-right" />
+      <Bloom size={84} className="flower-left" />
       <Bloom size={136} className="flower-main" />
     </div>
   );

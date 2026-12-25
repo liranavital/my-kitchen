@@ -170,7 +170,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
         </div>
       ) : (
         <>
-          <p className="paste-intro">מעתיקים הודעה עם מתכון או קישור, ומדביקים כאן. את השאר אני אסדר.</p>
+          <p>מעתיקים הודעה עם מתכון או קישור, ומדביקים כאן. את השאר אני אסדר.</p>
           <p className="hint paste-how">
             <b>איך מעתיקים בוואטסאפ?</b> לוחצים על ההודעה לחיצה ארוכה, ואז "העתקה".
           </p>
