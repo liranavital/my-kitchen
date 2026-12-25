@@ -260,7 +260,6 @@ textarea.input {
 .kitchen-scene > img {
   width: 112px;
   height: 112px;
-  margin-bottom: -5px; /* עומד על המדף */
 }
 .kitchen-shelf {
   position: relative;
