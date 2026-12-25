@@ -18,6 +18,11 @@ export const AISLES: { id: AisleId; label: string; emoji: string }[] = [
 
 /** סדר הכללים חשוב: הספציפי קודם ("פלפל שחור" לפני "פלפל") */
 const AISLE_RULES: [AisleId, string[]][] = [
+  // יוצאים מהכלל, שמילה אחרת בשם שלהם הייתה שולחת אותם למחלקה הלא נכונה
+  ['spices', ['אגוז מוסקט', 'שום גבישי', 'אבקת שום', 'אבקת בצל']],
+  ['pantry', ['חלב קוקוס', 'קרם קוקוס', 'ריבת', 'מי ורדים', 'מי זהר', 'רסק תפוחים', 'ביסקוויט', 'שקדים', 'שקדי', 'אגוז', 'דגני', 'אפונה יבשה', 'שעועית לבנה', 'שעועית אדומה', 'שעועית יבשה', 'חומוס', 'סירופ', 'תה', 'קפה', 'חיטה', 'גריסים', 'פריקה', 'עלי סיגר']],
+  ['produce', ['שעועית ירוקה', 'אפונה', 'עלי גפן', 'ריחן', 'רימונ', 'פרחי']],
+  ['dairy', ['שמנת', 'שמנת חמוצה']],
   ['spices', ['פלפל שחור', 'פלפל לבן', 'פלפל חריף יבש', 'מלח', 'פפריקה', 'כמון', 'כורכום', 'קינמון', 'הל', 'זעתר', 'אורגנו', 'בהרט', 'ציפורן', 'אגוז מוסקט', 'שמן', 'חומץ', 'רסק', 'ציר', 'אבקת מרק', 'סילאן', 'טחינה', 'סויה', 'חרדל', 'מיונז', 'קטשופ', 'ממרח', 'רוטב', 'סחוג', 'הריסה', 'עלי דפנה']],
   ['dairy', ['ביצ', 'חלמונ', 'חלבונ', 'חלב', 'חמאה', 'גבינ', 'שמנת', 'יוגורט', 'לבנה', 'קוטג', 'מסקרפונה', 'ריקוטה', 'פרמזן', 'מוצרלה']],
   ['meat', ['עוף', 'בשר', 'כרעיים', 'כרע', 'שוקיים', 'כנפיים', 'חזה', 'פרגיות', 'שניצל', 'טחון', 'הודו', 'כבד', 'צלי', 'אסאדו', 'נקניק', 'דג', 'סלמון', 'טונה', 'אמנון', 'בקלה', 'מוסר']],
@@ -46,8 +51,13 @@ export interface ShoppingItem {
   from: string[];
 }
 
-/** מילים שבדרך כלל לא קונים */
-const SKIP = new Set(['מים', 'מים קרים', 'קרח'].map(normalize));
+/** מים מהברז וקרח לא קונים */
+const NOT_BOUGHT = /^(מימ|קרח)( |$)/;
+
+/** שורת מצרכים שיש מה לקנות בה: לא כותרת, לא מים */
+export function isBuyable(line: string): boolean {
+  return !!line.trim() && !isHeaderLine(line) && !NOT_BOUGHT.test(normalize(splitIngredient(line).name));
+}
 
 /** מפתח איחוד: "כוסות"="כוס", "ביצים"="ביצה" */
 const keyOf = (name: string, unit: string) => `${normalize(adjustUnit(name, 1))}|${normalize(adjustUnit(unit, 1))}`;
@@ -59,9 +69,9 @@ const makeId = () => `s${Date.now().toString(36)}${(counter++).toString(36)}`;
 export function addToList(list: ShoppingItem[], lines: string[], recipeTitle?: string): ShoppingItem[] {
   const result = list.map((i) => ({ ...i, from: [...i.from] }));
   for (const line of lines) {
-    if (!line.trim() || isHeaderLine(line)) continue;
+    if (!isBuyable(line)) continue;
     const { qty, unit, name } = splitIngredient(line);
-    if (!name || SKIP.has(normalize(name))) continue;
+    if (!name) continue;
     const key = keyOf(name, unit);
     const existing = result.find((i) => keyOf(i.name, i.unit) === key && !i.checked);
     if (existing) {
@@ -84,6 +94,28 @@ export function addToList(list: ShoppingItem[], lines: string[], recipeTitle?: s
   return result;
 }
 
+/** הרשימה כפי שנשמרה בטלפון. פריט פגום מתוקן, ולא מפיל את המסך */
+export function reviveList(saved: string | null): ShoppingItem[] {
+  try {
+    const list: unknown = JSON.parse(saved ?? '[]');
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((i): i is Partial<ShoppingItem> & { name: string } => typeof i?.name === 'string' && !!i.name.trim())
+      .map((i) => ({
+        id: typeof i.id === 'string' ? i.id : makeId(),
+        name: i.name,
+        unit: typeof i.unit === 'string' ? i.unit : '',
+        qty: typeof i.qty === 'number' && Number.isFinite(i.qty) ? i.qty : null,
+        note: typeof i.note === 'string' ? i.note : undefined,
+        aisle: AISLES.some((a) => a.id === i.aisle) ? i.aisle! : aisleOf(i.name),
+        checked: i.checked === true,
+        from: Array.isArray(i.from) ? i.from.filter((f) => typeof f === 'string') : [],
+      }));
+  } catch {
+    return [];
+  }
+}
+
 /** הוספה ידנית של פריט ("2 קרטוני חלב") */
 export function addManual(list: ShoppingItem[], text: string): ShoppingItem[] {
   return addToList(list, [text]);
@@ -102,7 +134,7 @@ export function groupByAisle(list: ShoppingItem[]) {
     ...a,
     items: list
       .filter((i) => i.aisle === a.id)
-      .sort((x, y) => Number(x.checked) - Number(y.checked) || x.name.localeCompare(y.name, 'he')),
+      .sort((x, y) => x.name.localeCompare(y.name, 'he')),
   })).filter((g) => g.items.length > 0);
 }
 

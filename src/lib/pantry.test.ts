@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ingredientKey, matchPantry, pantryVocabulary } from './pantry';
+import { ingredientKey, matchPantry, pantryVocabulary, spokenLabel } from './pantry';
 import { FIXTURES } from '../test/fixtures';
 import type { Recipe } from '../types';
 
@@ -73,5 +73,25 @@ describe('review fixes', () => {
     for (const frag of ['ריבת', 'שורש', 'חזה', 'מיכל']) expect(labels).not.toContain(frag);
     expect(labels).toContain('ריבת תות');
     expect(labels).toContain('חזה עוף');
+  });
+});
+
+describe('מה שיש בבית', () => {
+  const book = (ingredients: string[]) => [{ ...recipes[0], id: 'x', ingredients }];
+  it('tells potatoes from apples', () => {
+    expect(ingredientKey('תפוחי אדמה')).toBe(ingredientKey('תפוח אדמה'));
+    expect(ingredientKey('תפוחי עץ')).toBe(ingredientKey('תפוחים'));
+    expect(ingredientKey('תפוחי אדמה')).not.toBe(ingredientKey('תפוחי עץ'));
+  });
+  it('dried spices are never "missing", garlic and nuts are', () => {
+    const [m] = matchPantry(book(['3 ביצים', '1 כפית פפריקה', '2 עלי דפנה', '1 כפית שום גבישי', '3 שיני שום', '1 כוס אגוזים']), [ingredientKey('ביצים')]);
+    expect(m.missing).toEqual(['שום', 'אגוזים']);
+  });
+  it('whoever has a lemon has lemon juice', () => {
+    const [m] = matchPantry(book(['2 כפות מיץ לימון', '1 כפית גרידת לימון', '2 חלמונים']), ['לימון', 'ביצה'].map(ingredientKey));
+    expect(m.missing).toEqual([]);
+  });
+  it('speaks in plural where it sounds natural', () => {
+    expect(['ביצה', 'תפוח אדמה', 'בצל', 'שום'].map(spokenLabel)).toEqual(['ביצים', 'תפוחי אדמה', 'בצל', 'שום']);
   });
 });

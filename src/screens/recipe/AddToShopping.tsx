@@ -2,11 +2,11 @@ import { useState } from 'react';
 import Icon from '../../components/Icon';
 import { IngredientText } from '../../components/IngredientList';
 import Sheet from '../../components/Sheet';
-import { isHeaderLine } from '../../lib/scale';
+import { isBuyable } from '../../lib/shopping';
 
 /** הכול מסומן מראש, ואמא מורידה את מה שכבר יש בבית */
 export default function AddToShopping({ lines, onAdd, onClose }: { lines: string[]; onAdd: (lines: string[]) => void; onClose: () => void }) {
-  const items = lines.filter((l) => l.trim() && !isHeaderLine(l));
+  const items = lines.filter(isBuyable);
   const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
   const toggle = (i: number) =>
     setSkipped((prev) => {

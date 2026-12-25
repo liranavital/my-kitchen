@@ -1,26 +1,35 @@
 import { useCallback, useEffect, useState } from 'react';
-import { addManual, addToList, type ShoppingItem } from '../lib/shopping';
+import { addManual, addToList, reviveList, type ShoppingItem } from '../lib/shopping';
 
 const KEY = 'mk:shopping';
 
+function load(): ShoppingItem[] {
+  try {
+    return reviveList(localStorage.getItem(KEY));
+  } catch {
+    return [];
+  }
+}
+
 export function useShoppingList() {
-  const [items, setItems] = useState<ShoppingItem[]>(() => {
+  const [items, setItems] = useState(load);
+  useEffect(() => {
     try {
-      return JSON.parse(localStorage.getItem(KEY) || '[]');
+      localStorage.setItem(KEY, JSON.stringify(items));
     } catch {
-      return [];
+      /* הרשימה עדיין על המסך, ותישמר בשינוי הבא */
     }
-  });
-  useEffect(() => localStorage.setItem(KEY, JSON.stringify(items)), [items]);
+  }, [items]);
 
   return {
     items,
     addLines: useCallback((lines: string[], title?: string) => setItems((l) => addToList(l, lines, title)), []),
     addText: useCallback((text: string) => setItems((l) => addManual(l, text)), []),
     toggle: useCallback((id: string) => setItems((l) => l.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i))), []),
-    remove: useCallback((id: string) => setItems((l) => l.filter((i) => i.id !== id)), []),
     clearChecked: useCallback(() => setItems((l) => l.filter((i) => !i.checked)), []),
     clearAll: useCallback(() => setItems([]), []),
+    /** ביטול של ניקוי: מחזיר את מה שהוסר, בלי לדרוס מה שנוסף בינתיים */
+    putBack: useCallback((removed: ShoppingItem[]) => setItems((l) => [...removed, ...l.filter((i) => !removed.some((r) => r.id === i.id))]), []),
   };
 }
 

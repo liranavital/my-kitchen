@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addToList, aisleOf, groupByAisle, itemLabel, shoppingShareText } from './shopping';
+import { addToList, aisleOf, groupByAisle, isBuyable, itemLabel, reviveList, shoppingShareText } from './shopping';
 import { splitIngredient } from './ingredientName';
 
 describe('splitIngredient', () => {
@@ -71,5 +71,52 @@ describe('measure words without a number', () => {
     const { splitIngredient: split } = await import('./ingredientName');
     expect(split('קורט פלפל שחור').name).toBe('פלפל שחור');
     expect(split('חופן פטרוזיליה קצוצה').name).toBe('פטרוזיליה');
+  });
+});
+
+describe('שמות נקיים ומחלקות נכונות', () => {
+  it('drops preparation words from the name', () => {
+    const names: [string, string][] = [
+      ['1 בצל מגורר וסחוט', 'בצל'],
+      ['3 שיני שום כתושות', 'שום'],
+      ['2 גזרים חתוכים לעיגולים', 'גזרים'],
+      ['1 עוף שלם חתוך ל-8 חלקים', 'עוף'],
+      ['1 כוס אורז לא מבושל', 'אורז'],
+      ['100 גרם חמאה קרה', 'חמאה'],
+      ['800 גרם בצק עלים מופשר', 'בצק עלים'],
+    ];
+    for (const [line, name] of names) expect(splitIngredient(line).name, line).toBe(name);
+  });
+  it('finds the right aisle for names that contain another ingredient', () => {
+    const aisles: [string, string][] = [
+      ['שמנת מתוקה', 'dairy'],
+      ['שמן זית', 'spices'],
+      ['שעועית לבנה', 'pantry'],
+      ['גבינה לבנה', 'dairy'],
+      ['שעועית ירוקה', 'produce'],
+      ['ביסקוויטים טחונים', 'pantry'],
+      ['ריבת תות', 'pantry'],
+      ['שום גבישי', 'spices'],
+      ['שום', 'produce'],
+      ['חלב קוקוס', 'pantry'],
+      ['אגוז מוסקט', 'spices'],
+      ['אגוזי מלך', 'pantry'],
+    ];
+    for (const [name, aisle] of aisles) expect(aisleOf(name), name).toBe(aisle);
+  });
+  it('water, ice and headers are not something to buy', () => {
+    expect(['2 כוסות מים רותחים', 'מים לפי הצורך', 'קרח', 'לבצק:', ' '].some(isBuyable)).toBe(false);
+    expect(['1 כפית מי ורדים', 'מלח', '2 ביצים'].every(isBuyable)).toBe(true);
+  });
+});
+
+describe('רשימה שנשמרה בטלפון', () => {
+  it('comes back as it was, and broken entries never crash the screen', () => {
+    const list = addToList([], ['2 ביצים', 'מלח'], 'חלה');
+    expect(reviveList(JSON.stringify(list))).toEqual(list);
+    expect(reviveList(null)).toEqual([]);
+    expect(reviveList('{')).toEqual([]);
+    expect(reviveList('{"a":1}')).toEqual([]);
+    expect(reviveList('[null, 5, {"name": "חלב"}]')).toMatchObject([{ name: 'חלב', unit: '', qty: null, checked: false, from: [], aisle: 'dairy' }]);
   });
 });

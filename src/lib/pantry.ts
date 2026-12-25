@@ -7,42 +7,46 @@ import { COMPOUND_HEADS, splitIngredient } from './ingredientName';
 import { normalize } from './search';
 
 /**
- * מצרכים שכמעט תמיד יש בבית – לא נחשבים "חסרים".
- * בודקים את השם המלא (בלי "הנמכה" של סיומות): "שמנת" היא לא "שמן", "פלפל אדום" הוא ירק.
+ * מצרכים שכמעט תמיד יש בבית, ולכן אף פעם לא "חסרים".
+ * בודקים את השם המלא: "שמנת" היא לא "שמן", ו"פלפל אדום" הוא ירק.
  */
-const STAPLE_RULES: [string, string[] | null][] = [
-  // [מילה ראשונה, מילה שנייה מותרת (null = כל מילה שנייה, [] = רק בלי מילה שנייה)]
-  ['מלח', null],
-  ['מים', null],
-  ['שמן', null],
-  ['פלפל', ['שחור', 'לבן', 'גרוס']],
-  ['סוכר', ['לבן', 'רגיל', 'דק']],
-  ['קמח', ['לבן', 'רגיל']],
+const STAPLES: { first: string; /** רק עם המילה השנייה הזו. בלי השדה: כל המשך מתאים */ then?: string[]; /** גם לבד, בלי מילה שנייה */ alone?: boolean }[] = [
+  { first: 'מלח' },
+  { first: 'מים' },
+  { first: 'שמן' },
+  { first: 'פלפל', then: ['שחור', 'לבן', 'גרוס'] },
+  { first: 'סוכר', then: ['לבן', 'רגיל', 'דק'], alone: true },
+  { first: 'קמח', then: ['לבן', 'רגיל'], alone: true },
+  ...['פפריקה', 'כמון', 'כורכום', 'קינמון', 'הל', 'זעתר', 'אורגנו', 'בהרט', 'ציפורן'].map((first) => ({ first })),
+  { first: 'אגוז', then: ['מוסקט'] },
+  { first: 'עלי', then: ['דפנה'] },
+  { first: 'שום', then: ['גבישי'] },
 ];
 
 export function isStapleName(name: string): boolean {
   const [first = '', second] = normalize(name).split(' ');
-  return STAPLE_RULES.some(([w, allowed]) => {
-    if (first !== normalize(w)) return false;
-    if (allowed === null || second === undefined) return allowed === null || w !== 'פלפל';
-    return allowed.map(normalize).includes(second);
+  return STAPLES.some((s) => {
+    if (first !== normalize(s.first)) return false;
+    if (!s.then) return true;
+    return second === undefined ? !!s.alone : s.then.map(normalize).includes(second);
   });
 }
 
-/** מפתח השוואה למצרך: המילה הראשונה, ביחיד, בלי סיומות רבים/נקבה */
 /** המילים שמזהות את המצרך: מילה אחת, או שתיים בשם מורכב ("רסק עגבניות") */
 export function ingredientWords(name: string): string {
   const words = name.trim().split(/\s+/);
+  if (/^תפוחי?$/.test(words[0])) return words[1] === 'אדמה' ? 'תפוחי אדמה' : 'תפוח';
+  if (words.some((w) => w === 'דג' || w === 'דגים')) return 'דג';
   return COMPOUND_HEADS.has(words[0]) && words[1] ? `${words[0]} ${words[1]}` : (words[0] ?? '');
 }
 
+/** מפתח השוואה למצרך: ביחיד, בלי סיומות רבים/נקבה */
 export function ingredientKey(name: string): string {
   const words = normalize(adjustUnit(ingredientWords(name), 1)).split(' ');
   if (words.length > 1) return words.join(' ');
   const first = words[0] ?? '';
   return first.length > 3 ? first.replace(/(ות|ימ|ה|ת)$/, '') : first;
 }
-
 
 export interface PantryItem {
   key: string;
@@ -95,9 +99,17 @@ export function recipeKeys(recipe: Recipe): { key: string; label: string; lines:
   return [...out].map(([key, v]) => ({ key, label: v.label, lines: v.lines }));
 }
 
+/** מי שיש לה לימון, יש לה גם מיץ לימון */
+const PARTS_OF: [string, string[]][] = [
+  ['לימון', ['מיץ לימון', 'גרידת לימון']],
+  ['תפוז', ['מיץ תפוזים', 'גרידת תפוז']],
+  ['ביצה', ['חלמונים', 'חלבונים']],
+];
+
 /** מתכונים שאפשר להכין עם מה שיש – הכי מתאימים קודם */
 export function matchPantry(recipes: Recipe[], haveKeys: Iterable<string>): PantryMatch[] {
   const have = new Set(haveKeys);
+  for (const [whole, parts] of PARTS_OF) if (have.has(ingredientKey(whole))) parts.forEach((p) => have.add(ingredientKey(p)));
   if (have.size === 0) return [];
   return recipes
     .map((recipe) => {
@@ -115,3 +127,7 @@ export function matchPantry(recipes: Recipe[], haveKeys: Iterable<string>): Pant
     .filter((m) => m.have.length > 0)
     .sort((a, b) => b.score - a.score || a.missing.length - b.missing.length);
 }
+
+/** "ביצים" ו"עגבניות" נשמעים טבעי יותר מ"ביצה" כשמסמנים מה יש בבית */
+const SAID_IN_PLURAL = new Set(['ביצה', 'עגבנייה', 'מלפפון', 'תפוח', 'חציל', 'קישוא', 'פלפל', 'גזר']);
+export const spokenLabel = (label: string): string => (SAID_IN_PLURAL.has(label) ? adjustUnit(label, 2) : label === 'תפוח אדמה' ? 'תפוחי אדמה' : label);
