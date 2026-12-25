@@ -175,15 +175,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
             <Words>{step.text}</Words>
           </p>
           {factor !== 1 && hasAmount(step.text, recipe.ingredients) && <p className="hint">הכמות שכתובה בשלב הזה היא {writtenFor(recipe)}.</p>}
-          {needed.length > 0 && (
-            <ul className="cook-needed" aria-label="מה צריך בשלב הזה">
-              {needed.map((line, i) => (
-                <li key={i}>
-                  <IngredientText line={line} />
-                </li>
-              ))}
-            </ul>
-          )}
+          {/* הטיימר לפני המצרכים: בשלב ארוך הוא היה נשאר מתחת לקצה המסך */}
           {durations.map((d) => {
             const running = timers.timers.some((t) => t.recipeId === recipe.id && t.label === timerName(d) && !t.ringing);
             return running ? (
@@ -200,6 +192,15 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
               </button>
             );
           })}
+          {needed.length > 0 && (
+            <ul className="cook-needed" aria-label="מה צריך בשלב הזה">
+              {needed.map((line, i) => (
+                <li key={i}>
+                  <IngredientText line={line} />
+                </li>
+              ))}
+            </ul>
+          )}
           {index === 0 && <p className="hint">{wake.locked ? 'המסך יישאר דלוק עד הסוף.' : wake.supported ? '' : 'בטלפון הזה המסך עלול לכבות. נגיעה קטנה מדי פעם תשאיר אותו דלוק.'}</p>}
           {voiceOn ? (
             <p className="hint">

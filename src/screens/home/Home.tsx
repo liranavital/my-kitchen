@@ -11,7 +11,7 @@ import { PROFILE } from '../../data/profile';
 import { navigate } from '../../hooks/useHashRoute';
 import { useNow } from '../../hooks/useNow';
 import { useSessionState } from '../../hooks/useSessionState';
-import { categoryArt } from '../../lib/art';
+import { categoryArt, sceneUrl } from '../../lib/art';
 import { openLayer } from '../../lib/layers';
 import { isHers } from '../../lib/backup';
 import { cookingNow } from '../../lib/cookProgress';
@@ -104,7 +104,7 @@ export default function Home({ recipes, onToggleFavorite, onRestore, onAdd }: Pr
           <nav className="tiles" aria-label="סוגי מתכונים">
             <button className="tile" onClick={() => navigate('/category/favorites')}>
               <span className="tile-art tile-fav">
-                <Icon name="heart" size={38} filled />
+                <img src={sceneUrl('heart')} alt="" />
               </span>
               אהובים
             </button>

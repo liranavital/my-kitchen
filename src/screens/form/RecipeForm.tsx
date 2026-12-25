@@ -263,7 +263,7 @@ function TagPicker({ value, onChange }: { value: string[]; onChange: (tags: stri
           aria-label="מילה משלך"
           enterKeyHint="done"
         />
-        <button type="button" className="btn btn-sm" onClick={add}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={add}>
           להוסיף
         </button>
       </div>

@@ -98,6 +98,22 @@
   margin-top: 8px;
 }
 
+/* בטלפון נמוך, או כשסרגלי הדפדפן פתוחים, הכפתור הראשי חייב להישאר על המסך */
+@media (max-height: 720px) {
+  .welcome-wall {
+    height: calc(clamp(170px, 31dvh, 400px) + var(--safe-top));
+  }
+  .welcome-text {
+    padding-top: 4px;
+  }
+  .welcome-text > p {
+    margin-bottom: 16px;
+  }
+  .welcome-text .btn {
+    margin-top: 16px;
+  }
+}
+
 @media screen and (prefers-color-scheme: dark) {
   .welcome-scene,
   .welcome-bunting {

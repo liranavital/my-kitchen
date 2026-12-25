@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { navigate, type Route } from '../hooks/useHashRoute';
+import { useBook } from '../hooks/useRecipes';
 import { useTimers } from '../hooks/useTimers';
+import { sceneUrl } from '../lib/art';
 import { formatClock, remainingSeconds, type KitchenTimer } from '../lib/timers';
 import { openLayer } from '../lib/layers';
+import type { Recipe } from '../types';
 import Icon from './Icon';
 import Portal from './Portal';
+import RecipeImage from './RecipeImage';
 import Sheet from './Sheet';
 import Words from './Words';
 import { useToast } from './Toast';
@@ -21,6 +25,9 @@ export default function TimerDock({ route }: { route: Route }) {
   const running = timers.filter((t) => !t.ringing);
   const open = running.find((t) => t.id === openId);
   const isOpenNow = (id: string) => route.name === 'cook' && route.id === id;
+  const { recipes } = useBook();
+  /** המתכונים שמצלצלים. כשיש שניים, צלחת אחת הייתה מטעה */
+  const dishes = new Set(ringing.map((t) => t.recipeId));
   /** המתכון שמצלצל, אם היא עכשיו במסך אחר */
   const backTo = ringing.map((t) => t.recipeId).find((id) => id && !isOpenNow(id));
 
@@ -99,6 +106,7 @@ export default function TimerDock({ route }: { route: Route }) {
       {ringing.length > 0 && (
         <TimeIsUp
           timers={ringing}
+          dish={dishes.size === 1 ? recipes?.find((r) => dishes.has(r.id)) : undefined}
           onStop={stopRinging}
           onMore={() => ringing.forEach((t) => addMinutes(t.id, 2))}
           onBack={
@@ -126,7 +134,7 @@ function TimerName({ timer }: { timer: KitchenTimer }) {
 }
 
 /** באייפון אין רטט לאתרים, לכן ההתראה ממלאת את כל המסך ואי אפשר לפספס אותה */
-function TimeIsUp({ timers, onStop, onMore, onBack }: { timers: KitchenTimer[]; onStop: () => void; onMore: () => void; onBack?: () => void }) {
+function TimeIsUp({ timers, dish, onStop, onMore, onBack }: { timers: KitchenTimer[]; dish?: Recipe; onStop: () => void; onMore: () => void; onBack?: () => void }) {
   const stop = useRef<HTMLButtonElement>(null);
   const latest = useRef(onStop);
   latest.current = onStop;
@@ -159,7 +167,14 @@ function TimeIsUp({ timers, onStop, onMore, onBack }: { timers: KitchenTimer[]; 
     <Portal>
       <div className="timer-alert" role="alertdialog" aria-modal="true" aria-label="הזמן נגמר">
         <div className="timer-alert-card">
-          <Icon name="timer" size={96} />
+          {/* חדשות טובות: האוכל מוכן. סימן של שעון על אדום נראה כמו תקלה */}
+          {dish ? (
+            <div className="plate" aria-hidden="true">
+              <RecipeImage recipe={dish} />
+            </div>
+          ) : (
+            <img className="scene" src={sceneUrl('pot')} alt="" />
+          )}
           <h2>הזמן נגמר!</h2>
           {timers.map((t) => (
             <p key={t.id}>

@@ -13,6 +13,7 @@ body {
   font-family: var(--font);
   font-size: var(--text);
   line-height: 1.5;
+  text-wrap: pretty; /* שמילה אחת לא תישאר לבד בסוף */
   color: var(--label);
   background: var(--bg);
   min-height: 100dvh;

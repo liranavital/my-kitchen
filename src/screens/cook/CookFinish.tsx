@@ -39,7 +39,7 @@ export default function CookFinish({ recipe, cookedTotal, onCooked, onSaveNotes,
 
   return (
     <div className="cook-finish page">
-      <div className="finish-plate" aria-hidden="true">
+      <div className="plate finish-plate" aria-hidden="true">
         <RecipeImage recipe={recipe} />
         <Bloom size={66} className="finish-bloom" />
       </div>

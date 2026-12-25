@@ -54,7 +54,7 @@ const WORDS = {
 } as const;
 
 export type ArtKey = keyof typeof WORDS;
-export type SceneKey = 'pot' | 'notebook' | 'basket' | 'jars';
+export type SceneKey = 'pot' | 'notebook' | 'basket' | 'jars' | 'heart';
 
 /** מילה מהטבלה ← תבנית שתופסת גם "קציצות", "הקציצות" ו"קציצת" */
 function wordPattern(word: string): string {

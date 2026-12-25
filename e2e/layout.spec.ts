@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, go, test } from './app';
 import { auditScreen } from './audit';
 
@@ -48,4 +49,55 @@ test('הבדיקה עצמה מוצאת בעיות', async ({ app }) => {
   });
   const found = (await auditScreen(app)).join('\n');
   for (const kind of ['ניגודיות', 'טקסט קטן', 'קטן ללחיצה', 'אין שם לקורא מסך', 'גלילה לרוחב']) expect(found).toContain(kind);
+});
+
+/** מה שחשוב חייב להיות על המסך בלי לגלול */
+const seenWhole = async (page: Page, name: string | RegExp) => {
+  const button = page.getByRole('button', { name }).first();
+  await expect(button).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect(button).toBeInViewport({ ratio: 1 });
+};
+
+test('קבלת הפנים: הכפתור הראשי על המסך גם בטלפון נמוך', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height, size] of [[390, 664, 'normal'], [390, 664, 'xlarge'], [360, 640, 'xlarge'], [320, 568, 'normal']] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.evaluate((s) => localStorage.setItem('mk:textSize', s), size);
+    await page.reload();
+    await seenWhole(page, 'לספר המתכונים');
+  }
+});
+
+test('הבית: ארבעה סוגים בכל שורה, גם באותיות גדולות', async ({ app }) => {
+  for (const [width, size, rows] of [[390, 'normal', 2], [390, 'xlarge', 2], [360, 'xlarge', 2], [820, 'normal', 1]] as const) {
+    await app.setViewportSize({ width, height: 844 });
+    await app.evaluate((s) => localStorage.setItem('mk:textSize', s), size);
+    await app.reload();
+    await expect(app.locator('.tile')).toHaveCount(8);
+    const tops = await app.locator('.tile').evaluateAll((tiles) => tiles.map((t) => Math.round(t.getBoundingClientRect().top)));
+    expect(new Set(tops).size, `${width} ${size}`).toBe(rows);
+  }
+});
+
+test('בישול: הטיימר של השלב נראה בלי לגלול, גם כשהשלב ארוך', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka/cook');
+  for (const step of ['שלב 2', 'שלב 3']) {
+    await app.getByRole('button', { name: 'הבא' }).click();
+    await expect(app.locator('.cook-count')).toContainText(step);
+  }
+  const [text, timer, foot] = await Promise.all(['.cook-text', '.cook-step .btn-gold', '.cook-foot'].map((s) => app.locator(s).first().boundingBox()));
+  expect(timer!.y).toBeGreaterThan(text!.y);
+  expect(timer!.y + timer!.height).toBeLessThanOrEqual(foot!.y);
+});
+
+test('עריכה: ההודעה לא מכסה את "חזרה"', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka/edit');
+  await app.getByRole('button', { name: /^להסיר: / }).first().click();
+  const toast = app.locator('.toast.show');
+  await expect(toast).toBeVisible();
+  await app.waitForTimeout(400);
+  const [message, back] = await Promise.all([toast.boundingBox(), app.getByRole('button', { name: 'חזרה' }).boundingBox()]);
+  expect(message!.y).toBeGreaterThanOrEqual(back!.y + back!.height);
 });

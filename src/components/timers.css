@@ -111,8 +111,9 @@ html.has-tabbar .timer-dock {
   overflow-wrap: anywhere;
   text-align: center;
 }
-.timer-alert .icon {
+.timer-alert .scene {
   display: block;
+  height: 8rem;
   margin: 0 auto 8px;
 }
 .timer-alert h2 {
@@ -132,15 +133,15 @@ html.has-tabbar .timer-dock {
   margin-top: 28px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .timer-alert .icon {
+  .timer-alert :is(.plate, .scene) {
     animation: ring 0.5s ease-in-out infinite alternate;
   }
 }
 @keyframes ring {
   from {
-    transform: rotate(-12deg);
+    transform: rotate(-3deg);
   }
   to {
-    transform: rotate(12deg);
+    transform: rotate(3deg);
   }
 }

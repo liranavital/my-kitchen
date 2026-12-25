@@ -1,10 +1,11 @@
-/* אם אין מקום לשורה אחת, השם יורד לשורה הבאה. "שבת שלום" לא נשבר באמצע */
+/* הברכה בשורה והשם בשורה, גדול כמו כל כותרת. כך גובה הראש לא משתנה בין "בוקר טוב" ל"צהריים טובים" */
 .greeting {
-  display: inline-block;
+  display: block;
+  white-space: nowrap;
 }
-/* "צהריים טובים, פרח" נכנס בשורה אחת ליד החלון, וגובה הראש לא משתנה לפי השעה */
 .home h1 {
-  font-size: min(1.65rem, 11vw);
+  font-size: min(var(--text-2xl), 8.4vw);
+  line-height: 1.1;
 }
 
 /* מה שמיוחד היום: נר של חנוכה, ערב שבת, מה שבישלה אתמול */
@@ -63,11 +64,10 @@
   align-items: center;
   gap: 6px;
   min-height: var(--tap);
-  margin: 10px -4px 0;
-  padding: 6px 14px;
+  margin: 4px 0 0;
+  padding: 6px 0;
   border: 0;
-  border-radius: 999px;
-  background: var(--bg-elev);
+  background: none;
   color: var(--label-2);
   font-size: var(--text-m);
   font-weight: 600;
@@ -76,9 +76,15 @@
 /* ---------- סוגי המתכונים ---------- */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
-  gap: 12px 10px;
+  /* ארבעה בשורה גם באותיות גדולות. רק במסך צר מאוד שלושה, כדי שהמילים לא ייגעו זו בזו */
+  grid-template-columns: repeat(auto-fill, minmax(max(3.5rem, calc((100% - 24px) / 4)), 1fr));
+  gap: 12px 8px;
   margin-top: 18px;
+}
+@media (min-width: 700px) {
+  .tiles {
+    grid-template-columns: repeat(8, 1fr);
+  }
 }
 .tile {
   display: flex;
@@ -106,10 +112,11 @@
 }
 .tile-art img {
   height: 3.9rem;
+  max-width: 92%;
+  object-fit: contain;
 }
 .tile-fav {
   background: var(--cat-favorites);
-  color: var(--heart);
 }
 
 /* ---------- הצעה להיום ---------- */

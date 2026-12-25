@@ -24,6 +24,20 @@
   margin-top: 32px;
   text-align: center;
 }
+/* הכפתור המלא הוא רק "להוציא את מה שקניתי". שני ירוקים זה מעל זה נראו כמו טעות */
+.shop-actions .btn-olive + .btn-whatsapp {
+  --edge: var(--fill-strong);
+  background: var(--bg-elev);
+  color: var(--label);
+}
+.shop-actions .btn-olive + .btn-whatsapp svg {
+  color: var(--whatsapp);
+}
+@media screen and (prefers-color-scheme: dark) {
+  .shop-actions .btn-olive + .btn-whatsapp svg {
+    filter: brightness(1.6);
+  }
+}
 .shop-actions .link-btn {
   margin-top: 14px;
 }
