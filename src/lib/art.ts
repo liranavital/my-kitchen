@@ -61,7 +61,7 @@ const WORDS = {
 } as const;
 
 export type ArtKey = keyof typeof WORDS;
-export type SceneKey = 'pot' | 'notebook' | 'basket' | 'jars' | 'heart';
+type SceneKey = 'pot' | 'notebook' | 'basket' | 'jars' | 'heart';
 
 /** מילה מהטבלה ← תבנית שתופסת גם "קציצות", "הקציצות" ו"קציצת" */
 function wordPattern(word: string): string {
@@ -136,5 +136,5 @@ export const categoryArt = (c: CategoryId): string | undefined => artUrl(CATEGOR
 /** החפץ שעומד על המדף בראש המסך. הציור מגיע עד תחתית הקובץ, כדי שיעמוד ולא ירחף */
 export const sceneUrl = (key: SceneKey): string | undefined => SCENE_FILES[`../assets/scene/${key}.svg`];
 
-/** כל האיורים. הראשונים מופיעים גם במסך קבלת הפנים */
+/** כל האיורים. הבדיקות מוודאות שלכל שם יש ציור, ושאין ציור בלי שם */
 export const ALL_ART = Object.keys(WORDS) as ArtKey[];

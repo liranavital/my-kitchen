@@ -67,7 +67,7 @@ function valueOf(table: [string, number][], word: string | undefined): number {
   return word ? table.find(([forms]) => forms.split('|').includes(word))![1] : 0;
 }
 
-export interface NumberRead {
+interface NumberRead {
   value: number;
   length: number;
 }

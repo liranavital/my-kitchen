@@ -3,7 +3,7 @@
  * חלון אחר יכול לבקש את המאגר, ולפעמים הפתיחה פשוט לא חוזרת.
  * הכלל: פעולה מצליחה רק אחרי שהכול באמת נכתב, וכל כישלון נזרק למי שביקש.
  */
-export interface Database {
+interface Database {
   /** פעולה אחת שלמה: או שהכול נכתב, או שכלום. בתוך work מחכים רק ל-ask */
   run<T>(stores: string | string[], mode: IDBTransactionMode, work: (t: IDBTransaction) => Promise<T>): Promise<T>;
 }

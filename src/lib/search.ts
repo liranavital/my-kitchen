@@ -8,7 +8,7 @@ import { fold, matchWord, slipTo, slipToStart, wordOf, type Match, type Word } f
 
 export { normalize };
 
-export interface SearchOptions {
+interface SearchOptions {
   query?: string;
   category?: CategoryId | 'all';
   favoritesOnly?: boolean;

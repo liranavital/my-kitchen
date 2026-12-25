@@ -4,7 +4,7 @@
  */
 import type { Kind } from './units';
 
-export interface Part {
+interface Part {
   n: number;
   kind: Kind;
 }

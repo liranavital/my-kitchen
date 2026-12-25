@@ -2,7 +2,7 @@
  * הודעות כמו שהן מגיעות באמת: סיפור, הכתבה, רשימה בלי כותרות, שני מתכונים יחד, וגם הודעה שהיא לא מתכון.
  * נכתבו במיוחד לבדיקות. title ריק: בהודעה אין שם, ועדיף שדה ריק משם לא נכון.
  */
-export interface Message {
+interface Message {
   about: string;
   text: string;
   title: string;

@@ -35,7 +35,7 @@ export function publicUrl(raw: string, base?: string): URL | null {
   return url;
 }
 
-export interface SafeFetchOptions {
+interface SafeFetchOptions {
   fetch: FetchFn;
   accept: string;
   /** סוגי התוכן המותרים */
@@ -46,7 +46,7 @@ export interface SafeFetchOptions {
   selfHost?: string;
 }
 
-export interface Fetched {
+interface Fetched {
   /** הכתובת הסופית, אחרי ההפניות */
   url: URL;
   contentType: string;

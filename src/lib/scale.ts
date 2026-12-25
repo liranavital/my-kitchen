@@ -210,7 +210,7 @@ function findAmounts(line: string): { main: Amount | null; more: Amount[] } {
   return ofAnother ? { main: null, more: [as(main), ...more] } : { main: as(main), more };
 }
 
-export interface ParsedIngredient {
+interface ParsedIngredient {
   /** הטקסט המקורי */
   original: string;
   /** שורת כותרת (למשל "לבצק:") – לא מחושבת */

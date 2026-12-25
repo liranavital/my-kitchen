@@ -83,7 +83,7 @@ const lines = (v: unknown, maxItems: number, maxLen: number): string[] =>
     : [];
 
 /** הופך כל קלט (גם עוין) למתכון תקין ובטוח – או זורק שגיאה אם אין בו מתכון */
-export function sanitizeShared(raw: unknown): SharedRecipe {
+function sanitizeShared(raw: unknown): SharedRecipe {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('bad recipe');
   const r = raw as Record<string, unknown>;
   // קודם חותכים לגודל סביר, ואז אותו שער כניסה כמו כל מתכון אחר

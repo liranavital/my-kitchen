@@ -3,7 +3,7 @@ import type { Recipe } from '../types';
 import { mentions } from './ingredientName';
 import { isHeaderLine } from './scale';
 
-export type Season = 'winter' | 'summer' | 'between';
+type Season = 'winter' | 'summer' | 'between';
 
 export function seasonOf(date: Date): Season {
   const m = date.getMonth() + 1;

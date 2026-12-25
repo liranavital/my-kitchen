@@ -8,7 +8,7 @@ import { isHeaderLine, parseIngredient, writeAmount } from './scale';
 import { normalize } from './normalize';
 import { adjustUnit, ratio, readUnit } from './units';
 
-export type AisleId = 'produce' | 'meat' | 'dairy' | 'pantry' | 'spices' | 'other';
+type AisleId = 'produce' | 'meat' | 'dairy' | 'pantry' | 'spices' | 'other';
 
 export const AISLES: { id: AisleId; label: string; emoji: string }[] = [
   { id: 'produce', label: 'ירקות ופירות', emoji: '🥬' },

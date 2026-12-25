@@ -3,7 +3,7 @@
 /** pack: אריזה, שאפשר לקחת ממנה רבע. piece: ענף, שן, צרור. count: המצרך עצמו */
 export type Kind = 'cup' | 'tbsp' | 'tsp' | 'kilo' | 'gram' | 'liter' | 'ml' | 'pack' | 'piece' | 'count';
 
-export interface Unit {
+interface Unit {
   kind: Kind;
   one: string;
   many: string;

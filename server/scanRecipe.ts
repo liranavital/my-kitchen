@@ -9,7 +9,7 @@ import * as z from 'zod/v4';
 export const MODEL = 'claude-opus-5-5';
 export const MAX_IMAGES = 4;
 /** סך כל ה-base64 – מעט מתחת למגבלת הבקשה של ה-API */
-export const MAX_TOTAL_BASE64 = 20 * 1024 * 1024;
+const MAX_TOTAL_BASE64 = 20 * 1024 * 1024;
 const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
 type MediaType = (typeof MEDIA_TYPES)[number];
 
@@ -28,7 +28,7 @@ export const ScannedRecipeSchema = z.object({
 });
 export type ScannedRecipe = z.infer<typeof ScannedRecipeSchema>;
 
-export const SYSTEM_PROMPT = `You transcribe handwritten family recipes, usually in Hebrew, from photos of recipe cards, notebook pages or scraps of paper. The result goes into a personal recipe book app, so it must be faithful to what is written.
+const SYSTEM_PROMPT = `You transcribe handwritten family recipes, usually in Hebrew, from photos of recipe cards, notebook pages or scraps of paper. The result goes into a personal recipe book app, so it must be faithful to what is written.
 
 Rules:
 - Write everything in the language of the card (normally Hebrew). Do not translate.
@@ -42,7 +42,7 @@ Rules:
 - If a word is hard to read, give your best reading in place and also list it in uncertain. If the images contain no recipe at all, set readable to false and leave the other fields empty.
 - Several images are pages of the same recipe, in order.`;
 
-export interface ScanImage {
+interface ScanImage {
   media_type: string;
   data: string;
 }
@@ -53,7 +53,7 @@ export interface ScanEnv {
   SCAN_CODE?: string;
 }
 
-export type ScanResult =
+type ScanResult =
   | { ok: true; recipe: ScannedRecipe }
   | { ok: false; status: number; error: 'not_configured' | 'bad_code' | 'bad_request' | 'too_large' | 'unreadable' | 'refused' | 'bad_key' | 'no_credit' | 'busy' | 'failed' };
 

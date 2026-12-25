@@ -172,7 +172,7 @@ function useTimersState() {
   return { timers, now, start, togglePause, addMinutes, remove, putBack, stopRinging };
 }
 
-export type TimersApi = ReturnType<typeof useTimersState>;
+type TimersApi = ReturnType<typeof useTimersState>;
 const TimersContext = createContext<TimersApi | null>(null);
 
 /** הטיימרים חיים ברמת האפליקציה: ממשיכים לרוץ ולהיראות גם כשעוברים מסך */

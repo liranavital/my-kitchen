@@ -58,7 +58,7 @@ export const isSpiceName = (name: string): boolean => isOneOf(SPICES, name);
 export const isPantryBasic = (line: string): boolean => isStapleName(splitIngredient(line).name);
 
 /** המילים שמזהות את המצרך: מילה אחת, או שתיים בשם מורכב ("רסק עגבניות") */
-export function ingredientWords(name: string): string {
+function ingredientWords(name: string): string {
   const words = name.trim().split(/\s+/);
   if (/^תפוחי?$/.test(words[0])) return words[1] === 'אדמה' ? 'תפוחי אדמה' : 'תפוח';
   if (words.some((w) => w === 'דג' || w === 'דגים')) return 'דג';
@@ -76,7 +76,7 @@ export function ingredientKey(name: string): string {
   return first.length > 3 ? first.replace(/(ות|ימ|ה|ת)$/, '') : first;
 }
 
-export interface PantryItem {
+interface PantryItem {
   key: string;
   label: string;
   /** בכמה מתכונים מופיע – כדי להציג קודם את הנפוצים */
@@ -103,7 +103,7 @@ export function pantryVocabulary(recipes: Recipe[]): PantryItem[] {
   return [...map.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'he'));
 }
 
-export interface PantryMatch {
+interface PantryMatch {
   recipe: Recipe;
   have: string[];
   missing: string[];
@@ -113,7 +113,7 @@ export interface PantryMatch {
   score: number;
 }
 
-export function recipeKeys(recipe: Recipe): { key: string; label: string; lines: string[] }[] {
+function recipeKeys(recipe: Recipe): { key: string; label: string; lines: string[] }[] {
   const out = new Map<string, { label: string; lines: string[] }>();
   for (const line of recipe.ingredients) {
     if (isHeaderLine(line)) continue;

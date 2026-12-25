@@ -12,8 +12,8 @@ import { publicUrl, type FetchFn } from './safeFetch';
 export interface SearchEnv {
   RECIPE_SEARCH_KEY?: string;
 }
-export type SearchError = 'disabled' | 'bad_request' | 'bad_key' | 'busy' | 'failed';
-export type SearchResult = { status: number; body: { results: FoundRecipe[] } | { error: SearchError } };
+type SearchError = 'disabled' | 'bad_request' | 'bad_key' | 'busy' | 'failed';
+type SearchResult = { status: number; body: { results: FoundRecipe[] } | { error: SearchError } };
 
 const MAX_RESULTS = 10;
 const SUMMARY_LENGTH = 110;

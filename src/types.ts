@@ -7,7 +7,7 @@ import type { OccasionId } from './lib/hebcal';
 
 export type CategoryId = 'salads' | 'soups' | 'mains' | 'sides' | 'baking' | 'desserts' | 'holidays';
 
-export interface Category {
+interface Category {
   id: CategoryId;
   label: string;
   emoji: string;

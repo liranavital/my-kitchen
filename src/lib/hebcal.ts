@@ -93,7 +93,7 @@ export function hebrewDateLabel(date: Date): string {
   return `${hebrewNumeral(day)} ב${month}`;
 }
 
-export interface OccasionMoment {
+interface OccasionMoment {
   occasion: Occasion;
   /** 0 = היום/החג כבר התחיל */
   daysUntil: number;

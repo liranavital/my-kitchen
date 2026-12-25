@@ -22,7 +22,7 @@ export interface CopyContent {
 }
 
 /** גרסה 1 היא המבנה הישן של מתכון (קטגוריה אחת, secretNotes). normalizeRecipe פותח את שתיהן */
-export interface BookCopy {
+interface BookCopy {
   /** ראשון, כדי שמי שפותח את העותק עצמו יראה קודם כול הסבר ולא קוד */
   'מה זה': string;
   app: 'my-kitchen';
@@ -87,7 +87,7 @@ export async function readCopy(file: File): Promise<CopyContent> {
   return openCopy(await file.text());
 }
 
-export type SendResult = 'sent' | 'downloaded' | 'cancelled';
+type SendResult = 'sent' | 'downloaded' | 'cancelled';
 
 /**
  * פותח את חלון השיתוף של הטלפון עם העותק. בלי await לפני השיתוף: הטלפון מרשה אותו רק מיד אחרי הלחיצה.

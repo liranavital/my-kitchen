@@ -1,5 +1,5 @@
 /** גודל האותיות. כל הגדלים באפליקציה ב-rem, ולכן מספיק לשנות את הבסיס */
-export type TextSize = 'normal' | 'large' | 'xlarge';
+type TextSize = 'normal' | 'large' | 'xlarge';
 
 export const TEXT_SIZES: { id: TextSize; label: string; scale: number }[] = [
   { id: 'normal', label: 'רגיל', scale: 1 },

@@ -11,14 +11,14 @@ import { offSeason, seasonalReason } from './season';
 import { cookingDay, shabbatCandlesTonight } from './sky';
 import { readyIn } from './waiting';
 
-export interface Suggestion {
+interface Suggestion {
   recipe: Recipe;
   /** סיבה אמיתית וקצרה: "מהאהובים שלך". ריק כשאין משהו מיוחד לומר */
   reason: string;
   score: number;
 }
 
-export interface SuggestOptions {
+interface SuggestOptions {
   now?: Date;
   /** מפתחות המצרכים שסומנו "יש לי" (ingredientKey מתוך pantry.ts) */
   have?: string[];

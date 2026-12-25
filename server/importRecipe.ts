@@ -4,7 +4,7 @@ import { decodeHtml } from './html';
 import { extractPage } from './recipeFromHtml';
 import { FetchFailure, publicUrl, safeFetch, type FetchFn } from './safeFetch';
 
-export type ImportResult = { status: number; body: ImportReply };
+type ImportResult = { status: number; body: ImportReply };
 
 const PAGE_LIMIT = 4 * 1024 * 1024;
 const IMAGE_LIMIT = 4 * 1024 * 1024;

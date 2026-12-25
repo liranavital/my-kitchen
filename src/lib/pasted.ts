@@ -18,7 +18,7 @@ export interface PastedText {
   /** רשימת המצרכים נאספה מתוך ההסבר, או קצרה מדי, ולכן צריך לומר לה לבדוק אותה */
   unsure: boolean;
 }
-export type Pasted = { kind: 'empty' } | { kind: 'shared'; data: string } | { kind: 'link'; url: string } | PastedText;
+type Pasted = { kind: 'empty' } | { kind: 'shared'; data: string } | { kind: 'link'; url: string } | PastedText;
 
 export function understandPaste(text: string): Pasted {
   if (!text.trim()) return { kind: 'empty' };
