@@ -17,7 +17,7 @@ npm run test:e2e    # בדיקות מסך (Playwright), על הגרסה הבנו
 src/types.ts          מודל הנתונים (Recipe, RecipeDraft)
 src/lib/              לוגיקה טהורה, בלי React. לכל קובץ יש קובץ בדיקות לידו
   recipe.ts           normalizeRecipe: השער היחיד לכל מתכון שמגיע מבחוץ
-  db.ts, storage.ts   שמירה בטלפון. snapshots.ts עותק יומי, backup.ts עותק לשליחה, drafts.ts מתכון באמצע כתיבה
+  db.ts, storage.ts   שמירה בטלפון. snapshots.ts עותק יומי, backup.ts עותק לשליחה, drafts.ts מתכון באמצע כתיבה, versions.ts מה היה כתוב במתכון קודם
   scale.ts            כמויות בעברית: פענוח, חישוב מחדש וניסוח. נשען על hebrewNumber.ts, units.ts ו-measure.ts (0.4 כוס = 6 כפות)
   ingredientName.ts   מה שם המצרך בשורה. shopping.ts, pantry.ts ו-stepIngredients.ts נשענים עליו
   portions.ts         כמה מנות בחרה ומה כבר הוציאה. cookProgress.ts באיזה שלב היא
