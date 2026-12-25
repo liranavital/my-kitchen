@@ -18,17 +18,15 @@ import './styles/components.css';
 import './styles/effects.css';
 import './styles/print.css';
 import './lib/install';
+import { keepUpdated } from './lib/appUpdate';
 import { applyTextSize } from './lib/prefs';
 import { receiveShare } from './lib/shareTarget';
 import App from './App';
-import { registerSW } from 'virtual:pwa-register';
 
 applyTextSize();
 receiveShare();
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  registerSW({ immediate: true });
-}
+if ('serviceWorker' in navigator && import.meta.env.PROD) keepUpdated();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

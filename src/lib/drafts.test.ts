@@ -79,6 +79,28 @@ describe('סכנה 5: מתכון באמצע כתיבה', () => {
   });
 });
 
+describe('עריכה של מתכון שכבר בספר', () => {
+  it('נשמר רק מה שהשתנה, כך שהערה חדשה יותר לא חוזרת אחורה', async () => {
+    const { changesFrom } = await openApp();
+    const recipe = { title: 'מרק', notes: 'ישן', ingredients: ['1 בצל'], tags: [], servings: 4 };
+    const edits = changesFrom(recipe, { ...recipe, ingredients: ['2 בצלים'], tags: [], occasions: [], story: '' });
+    expect(edits).toEqual({ ingredients: ['2 בצלים'] });
+    expect({ ...recipe, notes: 'חדש', ...edits }).toMatchObject({ notes: 'חדש', ingredients: ['2 בצלים'] });
+  });
+  it('גם מחיקה של שדה היא שינוי', async () => {
+    const { changesFrom } = await openApp();
+    expect(changesFrom({ notes: 'ישן', image: PHOTO }, { notes: '', image: undefined })).toEqual({ notes: '', image: undefined });
+  });
+  it('שינוי קטן נשמר גם בלי שם ומצרכים, ועריכה שחזרה למצב המקורי נעלמת', async () => {
+    let app = await openApp();
+    await app.saveDraft('edit:r1', { servings: 6 }, 'r1');
+    app = await openApp();
+    expect((await app.getDraft('edit:r1'))?.draft).toEqual({ servings: 6 });
+    await app.saveDraft('edit:r1', {}, 'r1');
+    expect(await app.getDraft('edit:r1')).toBeNull();
+  });
+});
+
 describe('כשהטלפון לא נותן לכתוב', () => {
   it('השמירה מדווחת, והתוכן נשאר בזיכרון ונכתב בפעם הבאה', async () => {
     let app = await openApp();

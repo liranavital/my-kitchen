@@ -12,15 +12,18 @@ export function useDraftSaver(id: string, draft: RecipeDraft, recipeId?: string)
   const state = useRef({ draft, saved: draft, stopped: false });
   state.current.draft = draft;
 
-  const flush = useRef(async () => {
+  /** מחזיר אם מה שבטופס באמת שמור. sure = לכתוב גם אם לא היה שינוי, לפני שמבטיחים לה שזה מחכה */
+  const flush = useRef(async (sure = false): Promise<boolean> => {
     const s = state.current;
-    if (s.stopped || s.draft === s.saved) return;
+    if (s.stopped || (s.draft === s.saved && !sure)) return true;
     s.saved = s.draft;
     try {
       await saveDraft(id, s.draft, recipeId);
+      return true;
     } catch {
       // הטקסט עדיין בטופס. ננסה שוב בשינוי הבא
       s.saved = {};
+      return false;
     }
   });
 

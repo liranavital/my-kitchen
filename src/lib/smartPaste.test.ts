@@ -173,3 +173,20 @@ describe('real life WhatsApp messages', () => {
     }
   });
 });
+
+describe('ברכה שיש בה מתכון', () => {
+  it('שום מצרך לא הולך לאיבוד', () => {
+    expect(parseRecipeText('הנה המתכון: 2 כוסות קמח, 3 ביצים, כוס סוכר, חצי כוס שמן').ingredients).toEqual(['2 כוסות קמח', '3 ביצים', 'כוס סוכר', 'חצי כוס שמן']);
+    const long = parseRecipeText('היי אמא, 2 כוסות קמח 3 ביצים וכוס סוכר\nלערבב הכול ולאפות');
+    expect(long.ingredients.join(' ')).toContain('2 כוסות קמח 3 ביצים וכוס סוכר');
+    expect(long.steps).toEqual(['לערבב הכול ולאפות']);
+  });
+  it('ברכה רגילה עדיין לא מצרך, גם אם יש בה מספר מנות', () => {
+    const r = parseRecipeText('היי אמא, הנה המתכון לעוגת תפוחים ל-12 מנות\n3 ביצים\n2 כוסות קמח');
+    expect(r.ingredients).toEqual(['3 ביצים', '2 כוסות קמח']);
+    expect(r.title).toContain('עוגת תפוחים');
+  });
+  it('פסיק בתוך מספר לא חותך את המצרך', () => {
+    expect(parseRecipeText('מצרכים: 1,5 כוסות קמח, 3 ביצים,כוס סוכר').ingredients).toEqual(['1,5 כוסות קמח', '3 ביצים', 'כוס סוכר']);
+  });
+});

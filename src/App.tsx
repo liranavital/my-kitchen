@@ -4,6 +4,7 @@ import { navigate, useHashRoute, type Route } from './hooks/useHashRoute';
 import { useRecipes } from './hooks/useRecipes';
 import { useShoppingList } from './hooks/useShoppingList';
 import { TimersProvider } from './hooks/useTimers';
+import { cookingNow } from './lib/cookProgress';
 import TabBar, { TAB_ROUTES } from './components/TabBar';
 import TimerDock from './components/TimerDock';
 import { ToastProvider, useToast } from './components/Toast';
@@ -67,7 +68,7 @@ interface ScreenProps {
 function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps) {
   const toast = useToast();
   /** מספר המנות שנבחר לכל מתכון: משותף לדף המתכון ולמצב הבישול */
-  const [servingsById, setServingsById] = useState<Record<string, number>>({});
+  const [servingsById, setServingsById] = useState<Record<string, number>>(() => Object.fromEntries(cookingNow().flatMap((p) => (p.servings ? [[p.recipeId, p.servings]] : []))));
 
   const { save, update } = book;
   const quickSave = useCallback(
@@ -118,10 +119,12 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
   const saveNotes = (notes: string) => update(recipe.id, (now) => ({ ...now, notes, updatedAt: Date.now() }));
   const setServings = (n: number) => setServingsById((m) => ({ ...m, [recipe.id]: n }));
 
+  // key: מעבר ממתכון למתכון (דרך טיימר) הוא מסך חדש. אחרת השלב וההערה של האחד היו עוברים לשני
   switch (route.name) {
     case 'recipe':
       return (
         <RecipeView
+          key={recipe.id}
           recipe={recipe}
           servings={servings}
           onServingsChange={setServings}
@@ -136,6 +139,7 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
     case 'cook':
       return (
         <CookingMode
+          key={recipe.id}
           recipe={recipe}
           servings={servings}
           cookedTotal={recipes.reduce((n, r) => n + (r.cookedCount ?? 0), 0)}

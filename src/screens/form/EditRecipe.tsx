@@ -9,7 +9,7 @@ export default function EditRecipe({ recipe, draftId, recipes, onSave }: { recip
   const id = recipe ? editDraftId(recipe.id) : draftId!;
   const [start, setStart] = useState<{ draft: RecipeDraft; resumed: boolean } | null>(null);
   useEffect(() => {
-    const begin = (draft?: RecipeDraft) => setStart({ draft: draft ?? recipe ?? {}, resumed: !!draft });
+    const begin = (draft?: RecipeDraft) => setStart({ draft: { ...recipe, ...draft }, resumed: !!draft });
     getDraft(id).then(
       (d) => begin(d?.draft),
       () => begin(),
@@ -27,6 +27,7 @@ export default function EditRecipe({ recipe, draftId, recipes, onSave }: { recip
       isFirstOwn={!recipe && !recipes.some((r) => !r.id.startsWith('seed-'))}
       onDiscard={async () => {
         await deleteDraft(id);
+        await getDraft(id); // פותח מחדש לכתיבה: מה שתכתוב מעכשיו נשמר כרגיל
         setStart({ draft: recipe ?? {}, resumed: false });
       }}
       onSave={async (r) => {

@@ -13,7 +13,7 @@ import { scaleIngredients } from '../../lib/scale';
 import { ingredientsForStep } from '../../lib/stepIngredients';
 import { cookSteps } from '../../lib/steps';
 import { keepNumbers } from '../../lib/text';
-import { detectDurations, formatMinutes } from '../../lib/timers';
+import { detectDurations, formatMinutes, type DetectedDuration } from '../../lib/timers';
 import type { VoiceCommand } from '../../lib/voice';
 import CookFinish from './CookFinish';
 import HandsFree, { handsFreeSupported } from './HandsFree';
@@ -40,8 +40,8 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
   const ingredients = useMemo(() => scaleIngredients(recipe.ingredients, factor), [recipe.ingredients, factor]);
 
   const [index, setIndex] = useState(() => {
-    const saved = getCookProgress();
-    return saved?.recipeId === recipe.id && saved.step < steps.length ? saved.step : 0;
+    const saved = getCookProgress(recipe.id);
+    return saved && saved.step < steps.length ? saved.step : 0;
   });
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
   const [sheet, setSheet] = useState<'ingredients' | 'timer' | 'hands' | null>(null);
@@ -53,7 +53,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
   const durations = useMemo(() => (step ? detectDurations(step.text) : []), [step]);
   const needed = useMemo(() => (step ? ingredientsForStep(step.text, ingredients) : []), [step, ingredients]);
 
-  useEffect(() => (finished ? clearCookProgress() : setCookProgress(recipe.id, index)), [recipe.id, index, finished]);
+  useEffect(() => (finished ? clearCookProgress(recipe.id) : setCookProgress({ recipeId: recipe.id, step: index, servings })), [recipe.id, index, servings, finished]);
   useEffect(() => stopSpeaking, []);
 
   const read = useCallback((i: number) => speak(i < steps.length ? steps[i].text : 'סיימנו! בתאבון!'), [steps]);
@@ -65,13 +65,16 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
     if (readAloud) read(next);
   };
 
-  const startTimer = (seconds: number, label = `שלב ${index + 1}`) => timers.start({ label, seconds, detail: recipe.title, recipeId: recipe.id });
+  const timeText = (d: DetectedDuration) => formatMinutes(Math.round(d.seconds / 60)) || d.text;
+  /** שני זמנים באותו שלב ("20 דקות, להפוך, ועוד 40") הם שני טיימרים, והשם מבדיל ביניהם */
+  const timerName = (d: DetectedDuration) => (durations.length > 1 ? `שלב ${index + 1}, ${timeText(d)}` : `שלב ${index + 1}`);
+  const startTimer = (seconds: number, label: string) => timers.start({ label, seconds, detail: recipe.title, recipeId: recipe.id });
 
   const voice = useVoiceCommands(voiceOn, (command: VoiceCommand) => {
     if (command === 'next') goTo(index + 1);
     if (command === 'prev') goTo(index - 1);
     if (command === 'repeat') read(index);
-    if (command === 'timer' && durations[0]) startTimer(durations[0].seconds);
+    if (command === 'timer' && durations[0]) startTimer(durations[0].seconds, timerName(durations[0]));
     if (command === 'ingredients') setSheet('ingredients');
     if (command === 'steps') setSheet(null);
     if (command === 'stop') {
@@ -137,14 +140,14 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
           {step.section && <h2>{step.section}</h2>}
           <p className={`cook-text ${step.text.length > 170 ? 'long' : ''}`}>{keepNumbers(step.text)}</p>
           {durations.map((d) => {
-            const running = timers.timers.some((t) => t.recipeId === recipe.id && t.label === `שלב ${index + 1}` && !t.ringing);
+            const running = timers.timers.some((t) => t.recipeId === recipe.id && t.label === timerName(d) && !t.ringing);
             return running ? (
               <p key={d.index} className="cook-running">
                 <Icon name="check" /> הטיימר פועל
               </p>
             ) : (
-              <button key={d.index} className="btn btn-gold btn-xl" onClick={() => startTimer(d.seconds)}>
-                <Icon name="timer" size={28} /> טיימר ל-{formatMinutes(Math.round(d.seconds / 60)) || d.text}
+              <button key={d.index} className="btn btn-gold btn-xl" onClick={() => startTimer(d.seconds, timerName(d))}>
+                <Icon name="timer" size={28} /> טיימר ל-{timeText(d)}
               </button>
             );
           })}

@@ -11,7 +11,7 @@ import { navigate } from '../../hooks/useHashRoute';
 import { useNow } from '../../hooks/useNow';
 import { useSessionState } from '../../hooks/useSessionState';
 import { categoryArt } from '../../lib/art';
-import { getCookProgress } from '../../lib/cookProgress';
+import { cookingNow } from '../../lib/cookProgress';
 import { hebrewDateLabel, isQuietDay } from '../../lib/hebcal';
 import { suggestForToday } from '../../lib/recommend';
 import { searchRecipes } from '../../lib/search';
@@ -30,9 +30,10 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
   const today = useMemo(() => now, [dayKey]);
   const suggestion = useMemo(() => suggestForToday(recipes, { now: today, limit: 1 })[0], [recipes, today]);
   // בישול שנקטע: האפליקציה נסגרה או שיצאנו באמצע
-  const progress = getCookProgress(now.getTime());
-  const cookingRecipe = recipes.find((r) => r.id === progress?.recipeId);
-  const cooking = progress && cookingRecipe && { step: progress.step, recipe: cookingRecipe };
+  const cooking = cookingNow(now.getTime()).flatMap(({ recipeId, step }) => {
+    const recipe = recipes.find((r) => r.id === recipeId);
+    return recipe ? [{ recipe, step }] : [];
+  });
   const weekday = new Intl.DateTimeFormat('he', { weekday: 'long' }).format(today);
 
   return (
@@ -74,16 +75,16 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
             ))}
           </nav>
 
-          {cooking && (
-            <button className="resume" onClick={() => navigate(`/recipe/${encodeURIComponent(cooking.recipe.id)}/cook`)}>
+          {cooking.map(({ recipe, step }) => (
+            <button key={recipe.id} className="resume" onClick={() => navigate(`/recipe/${encodeURIComponent(recipe.id)}/cook`)}>
               <Icon name="pot" size={30} />
               <span>
-                ממשיכים לבשל, שלב {cooking.step + 1}
-                <strong>{cooking.recipe.title}</strong>
+                ממשיכים לבשל, שלב {step + 1}
+                <strong>{recipe.title}</strong>
               </span>
               <Icon name="chevron" />
             </button>
-          )}
+          ))}
 
           {suggestion && (
             <button className="today" onClick={(e) => openRecipe(suggestion.recipe, e.currentTarget)}>

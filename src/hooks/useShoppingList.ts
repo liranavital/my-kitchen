@@ -20,6 +20,12 @@ export function useShoppingList() {
       /* הרשימה עדיין על המסך, ותישמר בשינוי הבא */
     }
   }, [items]);
+  // הרשימה פתוחה גם בחלון אחר: מה שנוסף שם מופיע גם כאן, ולא נדרס
+  useEffect(() => {
+    const onChange = (e: StorageEvent) => e.key === KEY && setItems((mine) => (JSON.stringify(mine) === e.newValue ? mine : load()));
+    window.addEventListener('storage', onChange);
+    return () => window.removeEventListener('storage', onChange);
+  }, []);
 
   return {
     items,

@@ -22,6 +22,7 @@ function setAudioSession(type: 'playback' | 'auto') {
 
 /** חייב להיקרא מתוך לחיצה של המשתמשת כדי שהצליל יעבוד גם באייפון */
 function unlockAudio() {
+  if (audioCtx?.state === 'running') return;
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!audioCtx && Ctx) audioCtx = new Ctx();
@@ -86,6 +87,14 @@ function useTimersState() {
     }, 250);
     return () => window.clearInterval(id);
   }, [timers.length]);
+
+  // האפליקציה נסגרה ונפתחה באמצע טיימר: הטלפון ירשה צליל רק אחרי נגיעה, אז כל נגיעה במסך מכינה אותו
+  const waiting = timers.length > 0;
+  useEffect(() => {
+    if (!waiting) return;
+    window.addEventListener('pointerup', unlockAudio);
+    return () => window.removeEventListener('pointerup', unlockAudio);
+  }, [waiting]);
 
   // צלצול חוזר כל עוד יש טיימר שמצלצל
   const anyRinging = timers.some((t) => t.ringing);

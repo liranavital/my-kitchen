@@ -8,6 +8,7 @@ import { PROFILE } from '../../data/profile';
 import { goBack } from '../../hooks/useHashRoute';
 import { petalRain } from '../../lib/celebrate';
 import { OCCASIONS } from '../../lib/hebcal';
+import { changesFrom } from '../../lib/drafts';
 import { draftHasContent, draftToRecipe } from '../../lib/recipe';
 import ChipPicker from './ChipPicker';
 import { fromLines, toLines } from './lines';
@@ -46,12 +47,16 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
   const set = (change: Partial<RecipeDraft>) => setFields((f) => ({ ...f, ...change }));
 
   const draft = useMemo<RecipeDraft>(() => ({ ...fields, ingredients: fromLines(ingredients), steps: fromLines(steps) }), [fields, ingredients, steps]);
-  const first = useRef(draft);
-  const changed = resumed || draft !== first.current;
-  const saver = useDraftSaver(draftId, draft, recipe?.id);
+  /** המתכון כמו שהיה כשהטופס נפתח */
+  const before = useRef(recipe);
+  const edits = useMemo(() => (before.current ? changesFrom(before.current, draft) : draft), [draft]);
+  const changed = Object.keys(edits).length > 0;
+  const saver = useDraftSaver(draftId, edits, recipe?.id);
+  /** כבר אמרנו לה פעם אחת שזה לא נשמר. בפעם השנייה נותנים לצאת */
+  const warned = useRef(false);
 
   const save = async () => {
-    const ready = draftToRecipe(draft, recipe);
+    const ready = draftToRecipe(edits, recipe);
     if (!ready) {
       setAsking(false);
       setMissingName(true);
@@ -77,8 +82,11 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
   const leave = async () => {
     if (recipe && changed) return setAsking(true);
     if (!recipe && draftHasContent(draft)) {
-      await saver.flush();
-      toast('מה שכתבת מחכה לך ב"הוספה"');
+      if (await saver.flush(true)) toast('מה שכתבת מחכה לך ב"הוספה"');
+      else if (!warned.current) {
+        warned.current = true;
+        return toast('לא הצלחתי לשמור את מה שכתבת. כדאי ללחוץ למטה על "לשמור בספר".');
+      }
     }
     goBack(recipe ? `/recipe/${encodeURIComponent(recipe.id)}` : '/add');
   };
@@ -90,7 +98,13 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
       {resumed && recipe && (
         <div className="form-note">
           <p>אלה שינויים שהתחלת ועוד לא נשמרו בספר.</p>
-          <button className="link-btn" onClick={onDiscard}>
+          <button
+            className="link-btn"
+            onClick={() => {
+              saver.stop();
+              void onDiscard();
+            }}
+          >
             לחזור למתכון כמו שהיה
           </button>
         </div>

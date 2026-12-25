@@ -1,7 +1,12 @@
-/** באיזה שלב עצרנו. נשמר בטלפון, כדי שגם אם האפליקציה נסגרה באמצע בישול, ממשיכים מאותו שלב */
+/**
+ * באיזה שלב עצרנו, ולכמה מנות. נשמר בטלפון, כדי שגם אם האפליקציה נסגרה באמצע בישול ממשיכים מאותו מקום.
+ * אפשר לבשל כמה דברים במקביל: מרק על האש ועוגה בתנור. לכל מתכון המקום שלו.
+ */
 export interface CookProgress {
   recipeId: string;
   step: number;
+  /** כמה מנות היא בחרה. בלי זה הכמויות היו חוזרות באמצע הבישול למה שכתוב במתכון */
+  servings?: number;
   at: number;
 }
 
@@ -9,28 +14,34 @@ const KEY = 'mk:cooking';
 /** אחרי כמה שעות זה כבר בישול חדש */
 const FRESH_MS = 6 * 60 * 60 * 1000;
 
-export function getCookProgress(now = Date.now(), storage: Pick<Storage, 'getItem'> = localStorage): CookProgress | null {
+function valid(p: Partial<CookProgress> | null): p is CookProgress {
+  return !!p && typeof p.recipeId === 'string' && Number.isInteger(p.step) && p.step! >= 1 && typeof p.at === 'number';
+}
+
+/** כל מה שמתבשל עכשיו, מהאחרון שנגעו בו */
+export function cookingNow(now = Date.now(), storage: Pick<Storage, 'getItem'> = localStorage): CookProgress[] {
   try {
-    const p = JSON.parse(storage.getItem(KEY) ?? 'null') as CookProgress | null;
-    if (!p || typeof p.recipeId !== 'string' || !Number.isInteger(p.step) || p.step < 1) return null;
-    return now - p.at < FRESH_MS ? p : null;
+    const saved: unknown = JSON.parse(storage.getItem(KEY) ?? '[]');
+    // עד גרסה 2.0 נשמר מתכון אחד בלבד
+    const list = (Array.isArray(saved) ? saved : [saved]) as (Partial<CookProgress> | null)[];
+    return list.filter(valid).filter((p) => now - p.at < FRESH_MS);
   } catch {
-    return null;
+    return [];
   }
 }
 
-export function setCookProgress(recipeId: string, step: number, now = Date.now(), storage: Pick<Storage, 'setItem'> = localStorage) {
+export const getCookProgress = (recipeId: string, now = Date.now(), storage: Pick<Storage, 'getItem'> = localStorage): CookProgress | null =>
+  cookingNow(now, storage).find((p) => p.recipeId === recipeId) ?? null;
+
+export function setCookProgress(progress: Omit<CookProgress, 'at'>, now = Date.now(), storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
   try {
-    storage.setItem(KEY, JSON.stringify({ recipeId, step, at: now }));
+    const others = cookingNow(now, storage).filter((p) => p.recipeId !== progress.recipeId);
+    storage.setItem(KEY, JSON.stringify([{ ...progress, at: now }, ...others].filter(valid)));
   } catch {
     /* לא נורא: רק לא ייזכר באיזה שלב היינו */
   }
 }
 
-export function clearCookProgress(storage: Pick<Storage, 'removeItem'> = localStorage) {
-  try {
-    storage.removeItem(KEY);
-  } catch {
-    /* כנ"ל */
-  }
+export function clearCookProgress(recipeId: string, now = Date.now(), storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage) {
+  setCookProgress({ recipeId, step: 0 }, now, storage);
 }

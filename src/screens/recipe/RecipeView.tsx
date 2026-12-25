@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { categoryOf, type Recipe } from '../../types';
 import BackHeader from '../../components/BackHeader';
 import Icon from '../../components/Icon';
@@ -28,7 +28,7 @@ interface Props {
   onServingsChange: (n: number) => void;
   onToggleFavorite: () => void;
   onSaveNotes: (notes: string) => Promise<void>;
-  onDelete: () => void;
+  onDelete: () => Promise<void>;
   onAddToShopping: (lines: string[]) => void;
 }
 
@@ -36,12 +36,17 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
   const toast = useToast();
   const [sheet, setSheet] = useState<'shopping' | 'share' | 'delete' | null>(null);
   const close = () => setSheet(null);
+  /** קודם הפתק נסגר ושומר את מה שכתוב בו, ורק אז המתכון יורד. כך גם ההערה חוזרת אם מחזירים אותו */
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (leaving) void onDelete().finally(() => setLeaving(false));
+  }, [leaving]);
   const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
   const total = totalMinutes(recipe);
   const cooked = cookedSummary(recipe.cookedCount, recipe.lastCooked);
   const steps = cookSteps(recipe.steps);
-  const progress = getCookProgress();
-  const resumeAt = progress?.recipeId === recipe.id && progress.step < steps.length ? progress.step : 0;
+  const progress = getCookProgress(recipe.id);
+  const resumeAt = progress && progress.step < steps.length ? progress.step : 0;
   const path = `/recipe/${encodeURIComponent(recipe.id)}`;
 
   return (
@@ -134,7 +139,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
         </section>
       )}
 
-      <NotesCard notes={recipe.notes} onSave={onSaveNotes} />
+      {!leaving && <NotesCard notes={recipe.notes} onSave={onSaveNotes} />}
 
       {recipe.story?.trim() && (
         <section>
@@ -182,7 +187,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
           <p>
             "{recipe.title}" ירד מהספר. אפשר להחזיר אותו בכל רגע, דרך "הגדרות".
           </p>
-          <button className="btn btn-danger btn-block" onClick={onDelete}>
+          <button className="btn btn-danger btn-block" onClick={() => setLeaving(true)}>
             כן, להוריד
           </button>
           <button className="btn btn-ghost btn-block" onClick={close}>

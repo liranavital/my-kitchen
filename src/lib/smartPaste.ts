@@ -198,6 +198,19 @@ function bareDuration(lines: Line[]): number | undefined {
 
 const GREETING = /^(?:היי|הי|הייי*|שלום|אהלן|אמא|אימא|בוקר טוב|ערב טוב|הנה|מצורף|תודה|בבקשה|בתיאבון|בתאבון)(?![א-ת])/;
 
+const AMOUNT_HINT = /[\d¼½¾⅓⅔]/;
+
+/**
+ * "היי אמא, הנה המתכון: 2 כוסות קמח, 3 ביצים" היא ברכה שיש בה מתכון.
+ * מחזיר את הברכה לבד ואת המתכון לבד, כדי ששום מצרך לא ילך לאיבוד.
+ */
+function splitGreeting(text: string): { hello: string; rest: string } {
+  const parts = text.split(/([,:!]\s+)/);
+  // "הנה המתכון לעוגה ל-12 מנות" היא עדיין ברכה
+  const from = parts.findIndex((p) => MEASURE.test(p) || VERB_START.test(p) || (AMOUNT_HINT.test(p) && !p.includes('מתכון')));
+  return from < 0 ? { hello: text, rest: '' } : { hello: parts.slice(0, from).join(''), rest: parts.slice(from).join('') };
+}
+
 interface Line {
   text: string;
   /** השורה הייתה ממוספרת במקור: רמז חזק לשלב */
@@ -232,7 +245,7 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
   const addIngredients = (line: string) => result.ingredients.push(...splitInlineList(line).map(amountFirst));
 
   for (const line of lines) {
-    const { text } = line;
+    let { text } = line;
     if (isInfoLine(text)) continue;
 
     // "מצרכים לבצק:" פותח מצרכים וגם נותן כותרת לחלק
@@ -245,7 +258,8 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
     const ing = headingRest(text, INGREDIENT_HEADINGS);
     if (ing !== null) {
       section = 'ingredients';
-      if (ing) result.ingredients.push(...ing.split(/\s*[,،]\s*/).filter(Boolean));
+      // "1,5 כוסות" הוא מספר אחד
+      if (ing) result.ingredients.push(...ing.split(/\s*[,،](?!\d)\s*|\s+[,،]\s*/).filter(Boolean));
       continue;
     }
     const step = headingRest(text, STEP_HEADINGS);
@@ -263,13 +277,14 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
 
     if (!result.title && section === 'none' && unsorted.length === 0 && !looksLikeIngredient(text) && !line.numbered) {
       const words = text.split(' ').length;
-      if (GREETING.test(text) && words <= 14) {
+      const { hello, rest } = splitGreeting(text);
+      if (GREETING.test(text) && (rest || words <= 14)) {
         // "היי אמא, הנה המתכון לעוגת תפוחים": השם נמצא בתוך הברכה
-        const named = text.match(/מתכון\s+(?:של\s+)?ל[א-ת].*$/);
+        const named = hello.match(/מתכון\s+(?:של\s+)?ל[א-ת].*$/);
         if (named) result.title = tidyTitle(named[0]);
-        continue;
-      }
-      if (words <= 7 && !VERB_START.test(text) && !PART.test(text.replace(/:$/, ''))) {
+        if (!rest) continue;
+        text = rest;
+      } else if (words <= 7 && !VERB_START.test(text) && !PART.test(text.replace(/:$/, ''))) {
         result.title = tidyTitle(text) || text;
         continue;
       }

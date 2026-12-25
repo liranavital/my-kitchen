@@ -9,7 +9,7 @@ import { makingRoom } from './snapshots';
 
 export interface StoredDraft {
   id: string;
-  /** קיים כשזו עריכה של מתכון שכבר בספר */
+  /** קיים כשזו עריכה של מתכון שכבר בספר. אז draft הוא רק מה שהשתנה (changesFrom) */
   recipeId?: string;
   draft: RecipeDraft;
   updatedAt: number;
@@ -21,6 +21,21 @@ const OLD_KEY = 'mk:drafts';
 
 /** המזהה הקבוע של טיוטת עריכה למתכון קיים */
 export const editDraftId = (recipeId: string) => `edit:${recipeId}`;
+
+const isEmpty = (v: unknown) => v === undefined || v === '' || v === 0 || (Array.isArray(v) && v.length === 0);
+
+/**
+ * רק מה שהיא שינתה בטופס. עריכה יכולה לחכות שבוע, ובינתיים היא הוסיפה הערה או החזירה עותק:
+ * מה שלא נגעה בו נלקח תמיד מהמתכון העדכני, ולא חוזר אחורה.
+ */
+export function changesFrom(recipe: RecipeDraft, draft: RecipeDraft): RecipeDraft {
+  const before = recipe as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.entries(draft).filter(([key, now]) => !(isEmpty(now) && isEmpty(before[key])) && JSON.stringify(now) !== JSON.stringify(before[key])),
+  );
+}
+
+const worthKeeping = ({ recipeId, draft }: StoredDraft) => (recipeId ? Object.keys(draft).length > 0 : draftHasContent(draft));
 
 /** מה שנכתב ועוד לא הגיע לזיכרון הקבוע. רק הגרסה האחרונה של כל טיוטה */
 const waiting = new Map<string, StoredDraft>();
@@ -55,7 +70,7 @@ function write(entry: StoredDraft): Promise<void> {
     await makingRoom(() =>
       extraDb.run(STORE, 'readwrite', async (t) => {
         const store = t.objectStore(STORE);
-        if (draftHasContent(latest.draft)) await ask(store.put(latest));
+        if (worthKeeping(latest)) await ask(store.put(latest));
         else await ask(store.delete(latest.id));
       }),
     );

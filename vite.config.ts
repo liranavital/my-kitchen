@@ -10,7 +10,8 @@ export default defineConfig({
     react(),
     devApi(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // appUpdate.ts מחליט מתי להחליף גרסה, כדי שהמסך לא יקפוץ באמצע כתיבה או בישול
+      registerType: 'prompt',
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {

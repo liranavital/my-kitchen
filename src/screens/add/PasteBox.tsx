@@ -5,7 +5,7 @@ import Sheet from '../../components/Sheet';
 import { navigate } from '../../hooks/useHashRoute';
 import { useSessionState } from '../../hooks/useSessionState';
 import { understandPaste, withPageDetails } from '../../lib/pasted';
-import { normalizeSource } from '../../lib/recipe';
+import { draftHasContent, normalizeSource } from '../../lib/recipe';
 import { IMPORT_HELP, importFromLink, ImportFailure, type ImportErrorCode } from '../../lib/webImport';
 import Waiting from './Waiting';
 
@@ -42,6 +42,8 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
   };
 
   const finish = async (draft: RecipeDraft) => {
+    // לא פותחים טופס ריק ולא מוחקים את מה שהדביקה
+    if (!draftHasContent(draft)) return setTip('לא מצאתי כאן מתכון. אפשר להוסיף מצרכים והכנה, ולנסות שוב.');
     await onDraft(draft);
     forgetPasted();
   };
@@ -69,7 +71,11 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
     const current = new AbortController();
     request.current = current;
     setFailure(null);
-    setLoading(new URL(url).hostname.replace(/^www\./, ''));
+    try {
+      setLoading(new URL(url).hostname.replace(/^www\./, ''));
+    } catch {
+      return setFailure({ code: 'bad_url', url, page: {} });
+    }
     try {
       await finish(await importFromLink(url, { signal: current.signal }));
     } catch (err) {

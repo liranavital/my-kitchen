@@ -1,32 +1,47 @@
 import { describe, expect, it } from 'vitest';
-import { clearCookProgress, getCookProgress, setCookProgress } from './cookProgress';
+import { clearCookProgress, cookingNow, getCookProgress, setCookProgress } from './cookProgress';
 
 function memory(initial?: string) {
   const m = new Map<string, string>(initial === undefined ? [] : [['mk:cooking', initial]]);
   return {
     getItem: (k: string) => m.get(k) ?? null,
     setItem: (k: string, v: string) => void m.set(k, v),
-    removeItem: (k: string) => void m.delete(k),
   };
 }
 const HOUR = 3_600_000;
 
 describe('cook progress', () => {
-  it('remembers the step until the cooking is over', () => {
+  it('remembers the step and the servings until the cooking is over', () => {
     const s = memory();
-    setCookProgress('r1', 3, 1000, s);
-    expect(getCookProgress(1000 + HOUR, s)).toEqual({ recipeId: 'r1', step: 3, at: 1000 });
-    clearCookProgress(s);
-    expect(getCookProgress(1000 + HOUR, s)).toBeNull();
+    setCookProgress({ recipeId: 'r1', step: 3, servings: 8 }, 1000, s);
+    expect(getCookProgress('r1', 1000 + HOUR, s)).toEqual({ recipeId: 'r1', step: 3, servings: 8, at: 1000 });
+    clearCookProgress('r1', 1000 + HOUR, s);
+    expect(getCookProgress('r1', 1000 + HOUR, s)).toBeNull();
   });
   it('forgets yesterday, and the first step is not "in the middle"', () => {
     const s = memory();
-    setCookProgress('r1', 3, 0, s);
-    expect(getCookProgress(7 * HOUR, s)).toBeNull();
-    setCookProgress('r1', 0, 0, s);
-    expect(getCookProgress(10, s)).toBeNull();
+    setCookProgress({ recipeId: 'r1', step: 3 }, 0, s);
+    expect(getCookProgress('r1', 7 * HOUR, s)).toBeNull();
+    setCookProgress({ recipeId: 'r1', step: 0 }, 0, s);
+    expect(getCookProgress('r1', 10, s)).toBeNull();
+  });
+  it('two dishes at once: each keeps its own place, the last one touched comes first', () => {
+    const s = memory();
+    setCookProgress({ recipeId: 'soup', step: 2 }, 1, s);
+    setCookProgress({ recipeId: 'cake', step: 1 }, 2, s);
+    setCookProgress({ recipeId: 'cake', step: 4 }, 3, s);
+    expect(cookingNow(4, s).map((p) => [p.recipeId, p.step])).toEqual([['cake', 4], ['soup', 2]]);
+    clearCookProgress('cake', 5, s);
+    expect(getCookProgress('soup', 6, s)?.step).toBe(2);
+    expect(cookingNow(6, s)).toHaveLength(1);
+  });
+  it('reads what the previous version saved', () => {
+    expect(getCookProgress('r1', 10, memory('{"recipeId":"r1","step":2,"at":1}'))?.step).toBe(2);
   });
   it('survives broken data', () => {
-    for (const bad of ['', '{', '5', '{"recipeId":1}', '{"recipeId":"a","step":"2","at":1}']) expect(getCookProgress(1, memory(bad))).toBeNull();
+    for (const bad of ['', '{', '5', 'null', '[null]', '{"recipeId":1}', '{"recipeId":"a","step":"2","at":1}', '[{"recipeId":"a","step":2}]']) {
+      expect(cookingNow(1, memory(bad)), bad).toEqual([]);
+      expect(getCookProgress('a', 1, memory(bad)), bad).toBeNull();
+    }
   });
 });
