@@ -75,6 +75,8 @@ export interface Recipe {
   image?: string;
   emoji?: string;
   favorite: boolean;
+  /** מתי הלב נוסף או הוסר לאחרונה. בלי זה עותק ישן היה מחזיר לב שהיא הורידה */
+  favoriteAt?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -83,7 +85,7 @@ export interface Recipe {
  * טיוטה: מתכון שעוד לא נשמר. כל דרכי ההוספה (כתיבה, הדבקה, אתר, צילום, חיפוש)
  * מייצרות טיוטה, והיא נפתחת בטופס לבדיקה לפני השמירה.
  */
-export type RecipeDraft = Partial<Omit<Recipe, 'id' | 'cookedCount' | 'lastCooked' | 'createdAt' | 'updatedAt'>> & {
+export type RecipeDraft = Partial<Omit<Recipe, 'id' | 'cookedCount' | 'lastCooked' | 'favoriteAt' | 'createdAt' | 'updatedAt'>> & {
   /** מילים שהיה קשה לקרוא בצילום */
   uncertain?: string[];
 };

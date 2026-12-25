@@ -9,10 +9,11 @@ import { STARTER_RECIPES } from '../data/recipes';
 import { ask, bookDb, extraDb, getMeta, setMeta } from './db';
 import { editDraftId } from './drafts';
 import { keepDiary, normalizeRecipe } from './recipe';
-import { makingRoom } from './snapshots';
+import { isFull, makingRoom } from './snapshots';
+import { readPast, withPast, type PastVersion, type RecipeRecord } from './versions';
 
 const STORE = 'recipes';
-export const TRASH_DAYS = 60;
+const TRASH_DAYS = 60;
 
 export interface Book {
   recipes: Recipe[];
@@ -98,8 +99,9 @@ async function addStarters(now: number) {
       const store = t.objectStore(STORE);
       if (version) {
         for (const { id } of STARTER_RECIPES) {
-          const current = fromRecord(await ask(store.get(id)).catch(() => undefined));
-          for (const r of current ? upgradeSeeds([current]) : []) await ask(store.put(r));
+          const record: RecipeRecord | undefined = await ask(store.get(id)).catch(() => undefined);
+          const current = fromRecord(record);
+          for (const r of current ? upgradeSeeds([current]) : []) await ask(store.put({ ...r, past: record?.past }));
         }
       } else if ((await ask(store.count())) === 0) {
         // בלי הסימון אי אפשר לדעת אם ספר ריק הוא חדש, או שהיא רוקנה אותו בעצמה
@@ -135,13 +137,30 @@ export function upgradeSeeds(existing: Recipe[]): Recipe[] {
 
 // ---- כתיבה ----
 
+/** כותב מתכון במקום הקודם, ומשאיר לידו את מה שהיה כתוב בו */
+const replace = (store: IDBObjectStore, next: Recipe, record: unknown, keepPast: boolean) => {
+  const current = fromRecord(record);
+  return ask(store.put(current && keepPast ? withPast(next, current, readPast(record, current)) : next));
+};
+
+/** הטלפון מלא גם אחרי שפינינו לו מקום? המתכון עצמו חשוב יותר מהגרסאות הקודמות שלו */
+async function fitting<T>(write: (keepPast: boolean) => Promise<T>): Promise<T> {
+  try {
+    return await makingRoom(() => write(true));
+  } catch (e) {
+    if (!isFull(e)) throw e;
+    return write(false);
+  }
+}
+
 /** קורא את הגרסה ששמורה עכשיו ומחליף אותה באותה פעולה, כך ששום דבר לא נכנס באמצע */
 const change = (id: string, next: (current: Recipe | null) => Recipe): Promise<Recipe> =>
-  makingRoom(() =>
+  fitting((keepPast) =>
     bookDb.run(STORE, 'readwrite', async (t) => {
       const store = t.objectStore(STORE);
-      const recipe = next(fromRecord(await ask(store.get(id))));
-      await ask(store.put(recipe));
+      const record: unknown = await ask(store.get(id));
+      const recipe = next(fromRecord(record));
+      await replace(store, recipe, record, keepPast);
       return recipe;
     }),
   );
@@ -153,26 +172,72 @@ export const saveRecipe = (recipe: Recipe): Promise<Recipe> => change(recipe.id,
 export const updateRecipe = (id: string, edit: (current: Recipe) => Recipe): Promise<Recipe> =>
   change(id, (current) => {
     if (!current) throw new Error('the recipe is gone');
-    return edit(current);
+    const next = edit(current);
+    return next.favorite === current.favorite ? next : { ...next, favoriteAt: Date.now() };
   });
 
-/** מוסיף את מה שחסר ומעדכן רק את מה שחדש יותר. שום דבר לא נמחק */
-export async function mergeRecipes(incoming: Recipe[]): Promise<MergeResult> {
-  return makingRoom(() =>
+/** מה שהיה כתוב במתכון לפני השינויים האחרונים, מהאחרון לראשון */
+export async function pastVersions(id: string): Promise<PastVersion[]> {
+  const record: unknown = await bookDb.run(STORE, 'readonly', (t) => ask(t.objectStore(STORE).get(id)));
+  const current = fromRecord(record);
+  return current ? readPast(record, current) : [];
+}
+
+/**
+ * מחזיר גרסה קודמת, והיא נחשבת מעכשיו לחדשה ביותר. הלב ויומן הבישולים נשארים.
+ * גם מה שהוחלף נשמר כגרסה קודמת, ומוחזר מכאן: אפשר להתחרט גם על ההחזרה.
+ */
+export async function bringBack(version: Recipe): Promise<{ recipe: Recipe; replaced: Recipe }> {
+  let replaced!: Recipe;
+  const recipe = await updateRecipe(version.id, (current) => {
+    replaced = current;
+    return { ...keepDiary(version, current), createdAt: current.createdAt, updatedAt: Math.max(Date.now(), current.updatedAt + 1) };
+  });
+  return { recipe, replaced };
+}
+
+/**
+ * מוסיף את מה שחסר ומעדכן רק את מה שחדש יותר. מתכון שנשאר מקבל מהעותק רק את הלב ואת יומן הבישולים.
+ * newPhone: הספר צריך להיות מה שבעותק, ולכן מתכון פתיחה שלא נגעה בו מפנה את מקומו. שום דבר שלה לא נמחק.
+ */
+export async function mergeRecipes(incoming: RecipeRecord[], { newPhone = false } = {}): Promise<MergeResult> {
+  return fitting((keepPast) =>
     bookDb.run(STORE, 'readwrite', async (t) => {
       const store = t.objectStore(STORE);
       const result: MergeResult = { added: 0, updated: 0, kept: 0 };
       for (const r of incoming) {
         // רשומה שאי אפשר לקרוא נחשבת חסרה: העותק הוא הסיכוי היחיד להציל אותה
-        const current = fromRecord(await ask(store.get(r.id)).catch(() => undefined));
+        const record: unknown = await ask(store.get(r.id)).catch(() => undefined);
+        const current = fromRecord(record);
         const outcome = compareToBook(r, current);
         result[outcome]++;
-        if (outcome !== 'kept') await ask(store.put(current ? keepDiary(r, current) : r));
+        if (!current || (newPhone && isUntouched(current))) await ask(store.put(r));
+        else if (outcome === 'updated') await replace(store, keepDiary(r, current), record, keepPast);
+        else if (addsMarks(r, current)) await replace(store, keepDiary(current, r), record, keepPast);
+      }
+      if (newPhone) {
+        const inCopy = new Set(incoming.map((r) => r.id));
+        for (const { id } of STARTER_RECIPES) {
+          const current = inCopy.has(id) ? null : fromRecord(await ask(store.get(id)).catch(() => undefined));
+          if (current && isUntouched(current)) await ask(store.delete(id));
+        }
       }
       return result;
     }),
   );
 }
+
+const starterIds = new Set(STARTER_RECIPES.map((r) => r.id));
+/** מתכון שהיא כתבה, או מתכון פתיחה שהיא שינתה */
+export const isHers = (r: Recipe) => !starterIds.has(r.id) || r.updatedAt > r.createdAt;
+/** מתכון פתיחה בדיוק כמו שהגיע עם האפליקציה: אין בו שום דבר שלה, גם לא לב */
+export const isUntouched = (r: Recipe) => !isHers(r) && !r.favorite && !r.favoriteAt && !r.cookedCount;
+
+/** יש בעותק לב או בישולים שחסרים במתכון שבספר */
+export const addsMarks = (r: Recipe, current: Recipe): boolean => {
+  const { favorite, cookedCount, lastCooked } = keepDiary(current, r);
+  return favorite !== current.favorite || cookedCount !== current.cookedCount || lastCooked !== current.lastCooked;
+};
 
 /** מה יקרה למתכון מעותק כשיחזור לספר */
 export const compareToBook = (r: Recipe, current: Recipe | null | undefined): keyof MergeResult =>
@@ -205,7 +270,8 @@ export async function listDeleted(): Promise<DeletedRecipe[]> {
 export async function restoreDeleted(id: string): Promise<void> {
   const deleted = (await listDeleted()).find((d) => d.id === id);
   if (!deleted) throw new Error('not in the trash');
-  await mergeRecipes([deleted.recipe]);
+  const record = await extraDb.run('trash', 'readonly', (t) => ask<{ recipe: RecipeRecord }>(t.objectStore('trash').get(id)));
+  await mergeRecipes([{ ...deleted.recipe, past: record.recipe.past }]);
   // המתכון כבר בספר. אם הניקוי נכשל, הוא ייעשה בפתיחה הבאה
   await extraDb.run('trash', 'readwrite', (t) => ask(t.objectStore('trash').delete(id))).catch(() => undefined);
 }

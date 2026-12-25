@@ -249,6 +249,116 @@ describe('סכנה 6: החזרה מעותק', () => {
   });
 });
 
+describe('טעות שכבר נשמרה', () => {
+  const whole = recipe({ ingredients: ['קמח', '3 ביצים', 'סוכר'], image: PHOTO, notes: 'הסוד' });
+
+  it('מה שהיה כתוב קודם נשאר בטלפון, וחוזר עם הלב והבישולים של היום', async () => {
+    let app = await openApp();
+    await app.openBook();
+    await app.saveRecipe(whole);
+    await app.saveRecipe({ ...whole, ingredients: ['קמח'], updatedAt: 200 });
+    await app.updateRecipe('mine', (r) => ({ ...r, favorite: false, cookedCount: 2, lastCooked: 50 }));
+    app = await openApp();
+    const [before, ...rest] = await app.pastVersions('mine');
+    expect(rest).toEqual([]);
+    expect(before.recipe).toEqual(whole);
+
+    const { recipe: back, replaced } = await app.bringBack(before.recipe);
+    expect(back).toMatchObject({ ingredients: whole.ingredients, image: PHOTO, favorite: false, cookedCount: 2, createdAt: 100 });
+    // חדשה מכל מה שהיה, כדי שעותק לא יחליף אותה בטעות
+    expect(back.updatedAt).toBeGreaterThan(200);
+    expect(find(await app.readBook(), 'mine')).toEqual(back);
+
+    // גם על ההחזרה אפשר להתחרט
+    expect((await app.pastVersions('mine')).map((v) => v.recipe.ingredients)).toEqual([['קמח']]);
+    await app.bringBack(replaced);
+    expect(find(await app.readBook(), 'mine')!.ingredients).toEqual(['קמח']);
+  });
+
+  it('גם הערה שנמחקה ומתכון שהתעדכן מעותק משאירים את מה שהיה', async () => {
+    const app = await openApp();
+    await app.openBook();
+    await app.saveRecipe(whole);
+    await app.updateRecipe('mine', (r) => ({ ...r, notes: '', updatedAt: 200 }));
+    await app.mergeRecipes([recipe({ title: 'מהעותק', updatedAt: 300 })]);
+    expect((await app.pastVersions('mine')).map((v) => [v.recipe.title, v.recipe.notes])).toEqual([['קציצות', ''], ['קציצות', 'הסוד']]);
+  });
+
+  it('הגרסאות הקודמות יוצאות עם המתכון מהספר וחוזרות איתו', async () => {
+    const app = await openApp();
+    await app.openBook();
+    await app.saveRecipe(whole);
+    await app.saveRecipe({ ...whole, title: 'שונה', updatedAt: 200 });
+    await app.deleteRecipe('mine');
+    await expect(app.bringBack(whole)).rejects.toThrow(); // לא מחזירים לחיים מתכון שהוצא
+    await app.restoreDeleted('mine');
+    expect((await app.pastVersions('mine')).map((v) => v.recipe)).toEqual([whole]);
+  });
+
+  it('בטלפון מלא המתכון נשמר, גם אם אין מקום לגרסה הקודמת', async () => {
+    const app = await openApp();
+    await app.openBook();
+    await app.saveRecipe(whole);
+    breakStore('recipes', 'put', { when: (r) => 'past' in (r as object) });
+    await app.saveRecipe({ ...whole, title: 'חדש', image: `${PHOTO}AAAA`, updatedAt: 200 });
+    expect(find(await app.readBook(), 'mine')!.title).toBe('חדש');
+    expect(await app.pastVersions('mine')).toEqual([]);
+  });
+});
+
+describe('טלפון חדש', () => {
+  it('הספר הוא בדיוק מה שבעותק: מתכון פתיחה שהיא הוציאה פעם לא חוזר', async () => {
+    const app = await openApp();
+    const [a, b, removed] = (await app.openBook()).recipes;
+    const copy = [{ ...a, createdAt: 7, favorite: true }, { ...b, createdAt: 7, cookedCount: 3, lastCooked: 50 }, recipe()];
+    await app.mergeRecipes(copy, { newPhone: true });
+    const book = await app.readBook();
+    expect(ids(book)).toEqual(ids({ recipes: copy }));
+    for (const r of copy) expect(find(book, r.id)).toEqual(r);
+    expect(ids(book)).not.toContain(removed.id);
+  });
+
+  it('אבל מתכון פתיחה שכבר נגעה בו, ומתכון שכבר הוסיפה, נשארים', async () => {
+    const app = await openApp();
+    const [hearted, edited, cooked] = (await app.openBook()).recipes;
+    await app.updateRecipe(hearted.id, (r) => ({ ...r, favorite: true }));
+    await app.saveRecipe({ ...edited, notes: 'שלי', updatedAt: Date.now() });
+    await app.updateRecipe(cooked.id, (r) => ({ ...r, cookedCount: 1 }));
+    await app.saveRecipe(recipe({ id: 'from-link' }));
+    await app.mergeRecipes([recipe()], { newPhone: true });
+    expect(ids(await app.readBook())).toEqual([hearted.id, edited.id, cooked.id, 'from-link', 'mine'].sort());
+  });
+
+  it('בהחזרה רגילה שום מתכון פתיחה לא יוצא', async () => {
+    const app = await openApp();
+    const before = ids(await app.openBook());
+    await app.mergeRecipes([recipe()]);
+    expect(ids(await app.readBook())).toEqual([...before, 'mine'].sort());
+  });
+});
+
+describe('הלב ויומן הבישולים בהחזרה מעותק', () => {
+  it('חוזרים גם למתכון שנשאר כמו שהוא, והתוכן שלו לא משתנה', async () => {
+    const app = await openApp();
+    await app.openBook();
+    await app.saveRecipe(recipe({ title: 'חדש', favorite: false, updatedAt: 200 }));
+    expect(await app.mergeRecipes([recipe({ title: 'ישן', favorite: true, cookedCount: 3, lastCooked: 60 })])).toEqual({ added: 0, updated: 0, kept: 1 });
+    expect(find(await app.readBook(), 'mine')).toMatchObject({ title: 'חדש', updatedAt: 200, favorite: true, cookedCount: 3, lastCooked: 60 });
+    expect(await app.pastVersions('mine')).toEqual([]);
+  });
+
+  it('לב שהיא הורידה אחרי העותק לא חוזר', async () => {
+    const app = await openApp();
+    await app.openBook();
+    await app.saveRecipe(recipe({ favorite: false }));
+    const inCopy = await app.updateRecipe('mine', (r) => ({ ...r, favorite: true }));
+    vi.spyOn(Date, 'now').mockReturnValue(inCopy.favoriteAt! + 1000);
+    await app.updateRecipe('mine', (r) => ({ ...r, favorite: false }));
+    await app.mergeRecipes([inCopy]);
+    expect(find(await app.readBook(), 'mine')!.favorite).toBe(false);
+  });
+});
+
 describe('סכנה 7: קריאה שנכשלת', () => {
   it('נזרקת, ולא מוצגת כספר ריק', async () => {
     await oldInstall([recipe()]);

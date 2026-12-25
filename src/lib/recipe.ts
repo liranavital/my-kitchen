@@ -73,9 +73,26 @@ export function normalizeRecipe(raw: unknown, now = Date.now()): Recipe | null {
     image: /^data:image\//.test(text(r.image)) ? text(r.image) : undefined,
     emoji: optionalText(r.emoji),
     favorite: r.favorite === true,
+    favoriteAt: positive(r.favoriteAt) || undefined,
     createdAt,
     updatedAt: positive(r.updatedAt) || createdAt,
   };
+}
+
+const DRAFT_FIELDS = ['title', 'categories', 'tags', 'prepMinutes', 'cookMinutes', 'servings', 'ingredients', 'steps', 'notes', 'from', 'story', 'occasions', 'source', 'image', 'emoji'] as const;
+
+/** מתכון באמצע כתיבה עובר באותו שער, אבל בלי להשלים: שדה ריק אומר "עוד לא מילאה", ומה שלא היה בו לא נוסף */
+export function normalizeDraft(raw: unknown): RecipeDraft | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = raw as Record<string, unknown>;
+  const clean = normalizeRecipe({ ...r, title: text(r.title).trim() || 'בלי שם' })!;
+  const asWritten = {
+    ...clean,
+    title: text(r.title),
+    servings: positive(r.servings) || undefined,
+    categories: Array.isArray(r.categories) ? r.categories.filter(isCategory) : [],
+  };
+  return Object.fromEntries(DRAFT_FIELDS.filter((key) => key in r).map((key) => [key, asWritten[key]]));
 }
 
 /** הסוג שהיא בחרה, ועד שבחרה: ניחוש מהשם. בלי זה "עוגת תפוחים" הייתה נכנסת לעיקריות */
@@ -91,10 +108,15 @@ export function draftToRecipe(draft: RecipeDraft, existing?: Recipe, now = Date.
   return normalizeRecipe({ ...whole, categories: kindsOf(whole), cookedCount, lastCooked, favorite, id: existing?.id, createdAt: existing?.createdAt, updatedAt: now }, now);
 }
 
-/** יומן הבישולים אף פעם לא מתקצר, גם כשגרסה אחרת של המתכון מחליפה אותו */
+/**
+ * הלב ויומן הבישולים שלה עוברים גם לגרסה אחרת של אותו מתכון. היומן אף פעם לא מתקצר.
+ * בלב קובעת הלחיצה האחרונה שלה. בלי תאריך (לבבות מלפני שהוא נרשם) אי אפשר לדעת, ולכן מעדיפים להשאיר לב מאשר לאבד אותו.
+ */
 export function keepDiary(recipe: Recipe, other: Recipe): Recipe {
   const max = (a = 0, b = 0) => Math.max(a, b) || undefined;
-  return { ...recipe, cookedCount: max(recipe.cookedCount, other.cookedCount), lastCooked: max(recipe.lastCooked, other.lastCooked) };
+  const [mine = 0, theirs = 0] = [recipe.favoriteAt, other.favoriteAt];
+  const favorite = mine === theirs ? recipe.favorite || other.favorite : (mine > theirs ? recipe : other).favorite;
+  return { ...recipe, favorite, favoriteAt: max(mine, theirs), cookedCount: max(recipe.cookedCount, other.cookedCount), lastCooked: max(recipe.lastCooked, other.lastCooked) };
 }
 
 /** יש בטיוטה משהו ששווה לשמור? */

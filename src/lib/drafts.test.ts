@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { breakStore, newPhone, openApp, PHOTO } from '../test/phone';
+import { breakStore, newPhone, openApp, PHOTO, recipe } from '../test/phone';
+import { missingDrafts, parseDrafts, type StoredDraft } from './drafts';
 
 beforeEach(newPhone);
 
@@ -98,6 +99,38 @@ describe('עריכה של מתכון שכבר בספר', () => {
     expect((await app.getDraft('edit:r1'))?.draft).toEqual({ servings: 6 });
     await app.saveDraft('edit:r1', {}, 'r1');
     expect(await app.getDraft('edit:r1')).toBeNull();
+  });
+});
+
+describe('מתכון באמצע כתיבה בתוך עותק של הספר', () => {
+  const cake: StoredDraft = { id: 'cake', draft: { title: 'עוגה', ingredients: ['3 ביצים'] }, updatedAt: 5 };
+  const fix: StoredDraft = { id: 'edit:mine', recipeId: 'mine', draft: { servings: 6 }, updatedAt: 5 };
+
+  it('חוזר כמו שהיה, ומה שלא תקין או ריק נשאר בחוץ', () => {
+    expect(parseDrafts([cake, fix])).toEqual([cake, fix]);
+    expect(parseDrafts([null, 5, {}, { id: 'a', draft: 'x' }, { id: 'b', draft: { title: ' ' } }, { ...fix, draft: {} }])).toEqual([]);
+    for (const none of [undefined, null, 'x', {}]) expect(parseDrafts(none)).toEqual([]);
+    // מזהה מוזר מוחלף, ותיקון לא יכול להתחזות לתיקון של מתכון אחר
+    const [odd, other] = parseDrafts([{ ...cake, id: 'edit:mine' }, { ...fix, id: 'cake' }]);
+    expect(odd.id).toMatch(/^[\w-]+$/);
+    expect(other.id).toBe('edit:mine');
+  });
+
+  it('לא מחליף מה שחדש יותר בטלפון, ולא מחזיר מה שכבר הפך למתכון', () => {
+    expect(missingDrafts([cake], [], [], [])).toEqual([cake]);
+    expect(missingDrafts([cake], [{ ...cake, updatedAt: 4 }], [], [])).toEqual([cake]);
+    expect(missingDrafts([cake], [{ ...cake, updatedAt: 6 }], [], [])).toEqual([]);
+    expect(missingDrafts([cake], [], [], [recipe({ title: 'עוגה', ingredients: ['3 ביצים', 'סוכר'] })])).toEqual([]);
+    // אותו שם, אבל יש כאן שורה שאין במתכון
+    expect(missingDrafts([cake], [], [], [recipe({ title: 'עוגה', ingredients: ['סוכר'] })])).toEqual([cake]);
+  });
+
+  it('תיקון של מתכון חוזר רק כשהמתכון לא השתנה מאז', () => {
+    const inCopy = [recipe({ updatedAt: 100 })];
+    expect(missingDrafts([fix], [], inCopy, [])).toEqual([fix]);
+    expect(missingDrafts([fix], [], inCopy, inCopy)).toEqual([fix]);
+    expect(missingDrafts([fix], [], inCopy, [recipe({ updatedAt: 101 })])).toEqual([]);
+    expect(missingDrafts([fix], [], [], [recipe()])).toEqual([]);
   });
 });
 

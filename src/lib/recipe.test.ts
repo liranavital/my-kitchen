@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftHasContent, draftToRecipe, normalizeRecipe, normalizeSource, normalizeTags } from './recipe';
+import { draftHasContent, draftToRecipe, keepDiary, normalizeDraft, normalizeRecipe, normalizeSource, normalizeTags } from './recipe';
 import { FIXTURES } from '../test/fixtures';
 import type { Recipe } from '../types';
 
@@ -47,6 +47,34 @@ describe('normalizeRecipe', () => {
 
   it('gives up only when there is not even a name', () => {
     for (const bad of [null, undefined, 7, 'x', [], {}, { title: '  ' }]) expect(normalizeRecipe(bad)).toBeNull();
+  });
+});
+
+describe('normalizeDraft', () => {
+  it('משאיר מתכון באמצע כתיבה כמו שהוא, גם בלי שם ובלי סוג', () => {
+    const draft = { title: '', categories: [], ingredients: ['3 ביצים'], notes: 'שורה\n שנייה', tags: ['קל'], prepMinutes: 0 };
+    expect(normalizeDraft(draft)).toEqual(draft);
+    // בתיקון של מתכון קיים יש רק מה שהשתנה, ושדה שהתרוקן הוא שינוי
+    expect(normalizeDraft({ notes: '', servings: 6 })).toEqual({ notes: '', servings: 6 });
+  });
+
+  it('עובר באותו שער כמו מתכון', () => {
+    const bad = { title: 7, image: 'javascript:alert(1)', source: { url: 'javascript:alert(1)' }, steps: [null, ' לערבב '], categories: ['nope'], favorite: true, id: 'x', evil: 1 };
+    expect(normalizeDraft(bad)).toEqual({ title: '', image: undefined, source: undefined, steps: ['לערבב'], categories: [] });
+    for (const nothing of [null, 'x', 5, []]) expect(normalizeDraft(nothing)).toBeNull();
+  });
+});
+
+describe('keepDiary', () => {
+  const heart = (favorite: boolean, favoriteAt?: number): Recipe => ({ ...soup, favorite, favoriteAt });
+  it('בלב קובעת הלחיצה האחרונה שלה', () => {
+    expect(keepDiary(heart(false, 9), heart(true, 5))).toMatchObject({ favorite: false, favoriteAt: 9 });
+    expect(keepDiary(heart(false, 5), heart(true, 9))).toMatchObject({ favorite: true, favoriteAt: 9 });
+    expect(keepDiary(heart(true), heart(false, 1))).toMatchObject({ favorite: false, favoriteAt: 1 });
+  });
+  it('כשאי אפשר לדעת, הלב נשאר', () => {
+    expect(keepDiary(heart(false), heart(true)).favorite).toBe(true);
+    expect(keepDiary(heart(true), heart(false)).favorite).toBe(true);
   });
 });
 

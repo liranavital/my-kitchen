@@ -2,9 +2,9 @@
  * טיוטות: מתכון שמתחילים לכתוב נשמר מעצמו אחרי כל שינוי, כדי ששיחת טלפון או סגירה
  * של האפליקציה באמצע לא ימחקו כלום. כל דרכי ההוספה יוצרות טיוטה ופותחות אותה בטופס.
  */
-import type { RecipeDraft } from '../types';
+import type { Recipe, RecipeDraft } from '../types';
 import { ask, extraDb } from './db';
-import { draftHasContent, newId } from './recipe';
+import { draftHasContent, newId, normalizeDraft } from './recipe';
 import { makingRoom } from './snapshots';
 
 export interface StoredDraft {
@@ -94,8 +94,13 @@ export async function saveDraft(id: string, draft: RecipeDraft, recipeId?: strin
 }
 
 /** פותח טיוטה לכתיבה */
-export async function getDraft(id: string): Promise<StoredDraft | null> {
+export function getDraft(id: string): Promise<StoredDraft | null> {
   closed.delete(id);
+  return peekDraft(id);
+}
+
+/** מה מחכה בטיוטה, בלי לפתוח אותה */
+export async function peekDraft(id: string): Promise<StoredDraft | null> {
   const stored = await inOrder(() => extraDb.run(STORE, 'readonly', (t) => ask<StoredDraft | undefined>(t.objectStore(STORE).get(id)))).catch(() => undefined);
   return waiting.get(id) ?? stored ?? null;
 }
@@ -115,6 +120,44 @@ export const draftName = ({ draft }: StoredDraft): string => draft.title?.trim()
 export async function restoreDraft(entry: StoredDraft): Promise<void> {
   closed.delete(entry.id);
   await write(entry);
+}
+
+// ---- בתוך עותק של הספר ----
+
+/** מתכונים באמצע כתיבה מתוך עותק. כל אחד עובר בשער של המתכונים, ומה שאין בו כלום לא נכנס */
+export function parseDrafts(list: unknown): StoredDraft[] {
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((raw: Partial<StoredDraft> | null) => {
+    const draft = normalizeDraft(raw?.draft);
+    if (!draft) return [];
+    const recipeId = typeof raw?.recipeId === 'string' && raw.recipeId ? raw.recipeId : undefined;
+    const id = recipeId ? editDraftId(recipeId) : /^[\w-]{1,80}$/.test(String(raw?.id)) ? String(raw?.id) : newId();
+    const entry: StoredDraft = { id, recipeId, draft, updatedAt: Number(raw?.updatedAt) || 0 };
+    return worthKeeping(entry) ? [entry] : [];
+  });
+}
+
+/** כל מה שכתוב כאן כבר נמצא במתכון שבספר, כלומר היא סיימה אותו בינתיים */
+const isFinished = (d: RecipeDraft, r: Recipe) =>
+  d.title?.trim() === r.title &&
+  (d.ingredients ?? []).every((l) => r.ingredients.includes(l)) &&
+  (d.steps ?? []).every((l) => r.steps.includes(l)) &&
+  [d.notes, d.story].every((words) => !words?.trim() || [r.notes, r.story].includes(words.trim())) &&
+  (!d.image || d.image === r.image);
+
+/**
+ * מה מתוך העותק עוד חסר בטלפון הזה: לא מה שמחכה בו בגרסה חדשה יותר, ולא מה שכבר הפך למתכון.
+ * תיקון של מתכון חוזר רק אם המתכון עצמו לא השתנה מאז העותק, אחרת הוא היה מציע לה להחליף עבודה חדשה בישנה.
+ */
+export function missingDrafts(inCopy: StoredDraft[], onPhone: StoredDraft[], copy: Recipe[], book: Recipe[]): StoredDraft[] {
+  const here = new Map(onPhone.map((d) => [d.id, d.updatedAt]));
+  const byId = (list: Recipe[], id?: string) => list.find((r) => r.id === id);
+  return inCopy.filter((d) => {
+    if ((here.get(d.id) ?? -1) >= d.updatedAt) return false;
+    if (!d.recipeId) return !book.some((r) => isFinished(d.draft, r));
+    const [then, now] = [byId(copy, d.recipeId), byId(book, d.recipeId)];
+    return !!then && (!now || now.updatedAt <= then.updatedAt);
+  });
 }
 
 /** מחיקה שנכשלה לא מדווחת: המתכון כבר בספר, ולכל היותר הטיוטה תופיע שוב */
