@@ -15,6 +15,8 @@ const isCategory = (v: unknown): v is CategoryId => CATEGORIES.some((c) => c.id 
 const isOccasion = (v: unknown): v is OccasionId => typeof v === 'string' && Object.prototype.hasOwnProperty.call(OCCASIONS, v);
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+/** מזהה כמו "__proto__" מעותק זדוני היה מתבלבל עם מה שיש לכל אובייקט */
+const safeId = (v: unknown): string => (text(v) in {} ? '' : text(v));
 const optionalText = (v: unknown): string | undefined => text(v).trim() || undefined;
 const lines = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x) => typeof x === 'string' || typeof x === 'number').map((x) => String(x).trim()).filter(Boolean) : [];
@@ -51,7 +53,7 @@ export function normalizeRecipe(raw: unknown, now = Date.now()): Recipe | null {
   const occasions = Array.isArray(r.occasions) ? [...new Set(r.occasions.filter(isOccasion))] : [];
   const createdAt = positive(r.createdAt) || now;
   return {
-    id: text(r.id) || newId(),
+    id: safeId(r.id) || newId(),
     title,
     categories: categories.length ? categories : [DEFAULT_CATEGORY],
     tags: normalizeTags(r.tags),
@@ -75,9 +77,19 @@ export function normalizeRecipe(raw: unknown, now = Date.now()): Recipe | null {
   };
 }
 
-/** טיוטה מוכנה לשמירה. existing = עריכה של מתכון קיים: שומרים את מה שהטופס לא נוגע בו */
+/**
+ * טיוטה מוכנה לשמירה. existing = עריכה של מתכון קיים.
+ * הלב ויומן הבישולים נלקחים תמיד מהמתכון עצמו: טיוטה יכולה לחכות שבוע, ובינתיים היא בישלה וסימנה.
+ */
 export function draftToRecipe(draft: RecipeDraft, existing?: Recipe, now = Date.now()): Recipe | null {
-  return normalizeRecipe({ ...existing, ...draft, id: existing?.id ?? newId(), createdAt: existing?.createdAt ?? now, updatedAt: now }, now);
+  const { cookedCount, lastCooked, favorite = draft.favorite } = existing ?? {};
+  return normalizeRecipe({ ...existing, ...draft, cookedCount, lastCooked, favorite, id: existing?.id, createdAt: existing?.createdAt, updatedAt: now }, now);
+}
+
+/** יומן הבישולים אף פעם לא מתקצר, גם כשגרסה אחרת של המתכון מחליפה אותו */
+export function keepDiary(recipe: Recipe, other: Recipe): Recipe {
+  const max = (a = 0, b = 0) => Math.max(a, b) || undefined;
+  return { ...recipe, cookedCount: max(recipe.cookedCount, other.cookedCount), lastCooked: max(recipe.lastCooked, other.lastCooked) };
 }
 
 /** יש בטיוטה משהו ששווה לשמור? */

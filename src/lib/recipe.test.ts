@@ -41,6 +41,10 @@ describe('normalizeRecipe', () => {
     expect(r.createdAt).toBe(NOW);
   });
 
+  it('replaces an id that collides with what every object has', () => {
+    for (const id of ['__proto__', 'constructor', 'toString']) expect(normalizeRecipe({ title: 'א', id })!.id in {}).toBe(false);
+  });
+
   it('gives up only when there is not even a name', () => {
     for (const bad of [null, undefined, 7, 'x', [], {}, { title: '  ' }]) expect(normalizeRecipe(bad)).toBeNull();
   });
@@ -70,6 +74,12 @@ describe('drafts', () => {
     const r = draftToRecipe({ title: 'מרק חדש', image: undefined }, existing, NOW)!;
     expect(r).toMatchObject({ id: soup.id, title: 'מרק חדש', cookedCount: 3, lastCooked: 50, createdAt: 5, updatedAt: NOW, notes: soup.notes });
     expect(r.image).toBeUndefined();
+  });
+  it('a draft that waited a while does not undo a heart or a cooking that happened meanwhile', () => {
+    const existing: Recipe = { ...soup, favorite: true, cookedCount: 5, lastCooked: 90 };
+    const stale = { ...soup, title: 'מרק ערוך', favorite: false, cookedCount: 2, lastCooked: 10, createdAt: 1 };
+    expect(draftToRecipe(stale, existing, NOW)).toMatchObject({ title: 'מרק ערוך', favorite: true, cookedCount: 5, lastCooked: 90, createdAt: 5, updatedAt: NOW });
+    expect(draftToRecipe({ title: 'חדש', favorite: true }, undefined, NOW)!.favorite).toBe(true);
   });
   it('knows an empty draft', () => {
     expect(draftHasContent({})).toBe(false);
