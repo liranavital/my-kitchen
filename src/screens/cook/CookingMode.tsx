@@ -26,12 +26,13 @@ interface Props {
   /** נקרא כשהגיעו לסוף המתכון */
   onCooked: () => Promise<void>;
   onSaveNotes: (notes: string) => Promise<void>;
+  onSavePhoto: (image: string) => Promise<void>;
   /** כמה ארוחות בושלו עד היום מכל הספר, כדי לחגוג מספרים עגולים */
   cookedTotal: number;
 }
 
 /** שלב אחד בכל פעם, בטקסט ענק. מתקדמים בכפתור, בהחלקה, או בקול */
-export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, cookedTotal }: Props) {
+export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, onSavePhoto, cookedTotal }: Props) {
   const toast = useToast();
   const wake = useWakeLock(true);
   const timers = useTimers();
@@ -123,7 +124,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
 
   const leave = () => goBack(`/recipe/${encodeURIComponent(recipe.id)}`);
 
-  if (finished) return <CookFinish recipe={recipe} cookedTotal={cookedTotal} onCooked={onCooked} onSaveNotes={onSaveNotes} onBack={() => goTo(steps.length - 1)} />;
+  if (finished) return <CookFinish recipe={recipe} cookedTotal={cookedTotal} onCooked={onCooked} onSaveNotes={onSaveNotes} onSavePhoto={onSavePhoto} onBack={() => goTo(steps.length - 1)} />;
 
   return (
     <div className="cook">

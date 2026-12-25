@@ -3,6 +3,7 @@ import type { Recipe } from '../../types';
 import Bloom from '../../components/Bloom';
 import Icon from '../../components/Icon';
 import NotesCard from '../../components/NotesCard';
+import PhotoButton from '../../components/PhotoButton';
 import RecipeImage from '../../components/RecipeImage';
 import { PROFILE } from '../../data/profile';
 import { goBack, navigate } from '../../hooks/useHashRoute';
@@ -14,13 +15,14 @@ interface Props {
   cookedTotal: number;
   onCooked: () => Promise<void>;
   onSaveNotes: (notes: string) => Promise<void>;
+  onSavePhoto: (image: string) => Promise<void>;
   onBack: () => void;
 }
 
 const isToday = (ts?: number) => !!ts && new Date(ts).toDateString() === new Date().toDateString();
 
 /** סוף הבישול: המנה על צלחת, ומקום לרשום משהו לפעם הבאה. הבישול נרשם לבד, פעם אחת ביום */
-export default function CookFinish({ recipe, cookedTotal, onCooked, onSaveNotes, onBack }: Props) {
+export default function CookFinish({ recipe, cookedTotal, onCooked, onSaveNotes, onSavePhoto, onBack }: Props) {
   const [milestone, setMilestone] = useState<string | null>(null);
   const counted = useRef(false);
   useEffect(() => {
@@ -44,6 +46,12 @@ export default function CookFinish({ recipe, cookedTotal, onCooked, onSaveNotes,
       </div>
       <h1>{milestone ? 'בתאבון!' : `בתאבון, ${PROFILE.name}!`}</h1>
       <p>{milestone ?? recipe.title}</p>
+      {/* הצילום שלה מחליף את הציור בכל הספר. למתכון שכבר יש תמונה מחליפים אותה בעריכה */}
+      {!recipe.image && (
+        <PhotoButton className="note-add" onPick={onSavePhoto}>
+          לצלם את מה שיצא
+        </PhotoButton>
+      )}
       <NotesCard notes={recipe.notes} onSave={onSaveNotes} />
       <button className="btn btn-primary btn-xl" onClick={() => goBack(`/recipe/${encodeURIComponent(recipe.id)}`)}>
         <Icon name="check" /> חזרה למתכון

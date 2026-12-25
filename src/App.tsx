@@ -147,6 +147,11 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
           servings={servings}
           cookedTotal={recipes.reduce((n, r) => n + (r.cookedCount ?? 0), 0)}
           onSaveNotes={saveNotes}
+          onSavePhoto={(image) =>
+            update(recipe.id, (now) => ({ ...now, image, updatedAt: Date.now() })).catch(() => {
+              throw new Error('לא הצלחתי לשמור את התמונה. אפשר לנסות שוב.');
+            })
+          }
           onCooked={() => update(recipe.id, (now) => ({ ...now, cookedCount: (now.cookedCount ?? 0) + 1, lastCooked: Date.now() }))}
         />
       );

@@ -847,3 +847,6 @@ html:has(.sheet-foot) .toast {
   color: var(--gold-text);
   font-weight: 700;
 }
+.note-add + .note-add {
+  margin-top: 12px;
+}

@@ -116,3 +116,17 @@ test('"להקריא" מקריא בלחיצה אחת, וממשיך בשלב הב�
   await page.getByRole('button', { name: 'הבא' }).click();
   expect(await said()).toHaveLength(2);
 });
+
+test('בסוף הבישול מצלמים את מה שיצא, והתמונה נשארת במתכון', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka/cook');
+  for (let i = 0; i < 5; i++) await app.getByRole('button', { name: 'הבא' }).click();
+  await app.getByRole('button', { name: 'סיימתי' }).click();
+  const chooser = app.waitForEvent('filechooser');
+  await app.getByRole('button', { name: 'לצלם את מה שיצא' }).click();
+  await (await chooser).setFiles('public/icon-192.png');
+  await expect(app.locator('.finish-plate img')).toHaveAttribute('src', /^data:image/);
+  await expect(app.getByRole('button', { name: 'לצלם את מה שיצא' })).toHaveCount(0);
+  await app.reload();
+  await go(app, '/recipe/seed-shakshuka');
+  await expect(app.locator('img.recipe-hero')).toHaveAttribute('src', /^data:image/);
+});
