@@ -54,7 +54,7 @@ export default function AddRecipe({ recipes, onAdd }: { recipes: Recipe[]; onAdd
       <Unfinished />
 
       <div className="choices">
-        <Choice icon="link" tone="accent" title="שלחו לי מתכון" text="הודעה מהוואטסאפ או קישור לאתר" onClick={() => paste()} />
+        <Choice icon="link" tone="accent" title="שלחו לי מתכון" text="מהוואטסאפ או מאתר" onClick={() => paste()} />
         <Choice icon="edit" tone="gold" title="לכתוב מתכון" text="מהראש או מהמחברת" onClick={() => openForm({})} />
         <Choice icon="search" tone="olive" title="לחפש רעיון" text="למצוא משהו חדש לבשל" onClick={() => setOpen('search')} />
         {scanEnabled && <Choice icon="camera" tone="plain" title="לצלם מתכון" text="דף כתוב הופך למתכון בספר" onClick={() => setOpen('scan')} />}
