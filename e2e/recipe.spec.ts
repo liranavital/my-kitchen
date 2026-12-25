@@ -45,3 +45,33 @@ test('לב מוסיף לאהובים ומוריד', async ({ app }) => {
   await go(app, '/category/favorites');
   await expect(app.getByText('חלה מתוקה לשבת')).toBeVisible();
 });
+
+test('כתוב למעלה כמה זמן מחכים, ומתי צריך להתחיל ערב קודם', async ({ app }) => {
+  await go(app, '/recipe/seed-challah');
+  await expect(app.getByText('ועוד שעתיים המתנה')).toBeVisible();
+  await expect(app.getByText('מתחילים ערב קודם')).toHaveCount(0);
+
+  await go(app, '/new/soak');
+  await app.getByLabel('איך קוראים למתכון?').fill('שעועית של סבתא');
+  await app.getByRole('textbox', { name: 'שלב 1', exact: true }).fill('משרים את השעועית במים קרים כל הלילה');
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await expect(app.getByText('מתחילים ערב קודם')).toBeVisible();
+});
+
+test('מתכון מודפס על דף אחד, שחור על לבן גם כשהטלפון במצב כהה', async ({ app }) => {
+  await app.emulateMedia({ colorScheme: 'dark' });
+  await go(app, SHAKSHUKA);
+  await expect(app.getByRole('button', { name: 'מתחילים לבשל' })).toBeVisible();
+  const pdf = await app.pdf({ preferCSSPageSize: true });
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+
+  await app.emulateMedia({ media: 'print', colorScheme: 'dark' });
+  await expect(app.getByRole('button')).toHaveCount(0);
+  await expect(app.getByText('מהמטבח של')).toBeVisible();
+  const look = await app.evaluate(() => {
+    const color = (selector: string) => getComputedStyle(document.querySelector(selector)!).color;
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+    return { text: color('.ing-text'), sideBySide: box('.recipe-steps').right <= box('.recipe-needs').left && Math.abs(box('.recipe-steps').top - box('.recipe-needs').top) < 5 };
+  });
+  expect(look).toEqual({ text: 'rgb(51, 35, 26)', sideBySide: true });
+});

@@ -9,6 +9,7 @@ import RecipeImage from '../../components/RecipeImage';
 import ServingsControl from '../../components/ServingsControl';
 import Sheet from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
+import { PROFILE } from '../../data/profile';
 import { navigate } from '../../hooks/useHashRoute';
 import { petalPopFrom } from '../../lib/celebrate';
 import { cookedSummary } from '../../lib/cooked';
@@ -18,6 +19,7 @@ import { getCookProgress } from '../../lib/cookProgress';
 import { cookSteps } from '../../lib/steps';
 import { keepNumbers } from '../../lib/text';
 import { formatMinutes } from '../../lib/timers';
+import { timeParts, waitingOf } from '../../lib/waiting';
 import AddToShopping from './AddToShopping';
 import ShareSheet from './ShareSheet';
 import './recipe.css';
@@ -45,6 +47,8 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
   const total = totalMinutes(recipe);
   const cooked = cookedSummary(recipe.cookedCount, recipe.lastCooked);
   const steps = cookSteps(recipe.steps);
+  const waiting = waitingOf(recipe.steps);
+  const parts = timeParts(recipe, waiting.minutes);
   const progress = getCookProgress(recipe.id);
   const resumeAt = progress && progress.step < steps.length ? progress.step : 0;
   const path = `/recipe/${encodeURIComponent(recipe.id)}`;
@@ -71,11 +75,8 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
             <Icon name="plate" size={22} /> {servings} מנות
           </span>
         </p>
-        {total > 0 && recipe.prepMinutes > 0 && recipe.cookMinutes > 0 && (
-          <p className="hint">
-            {formatMinutes(recipe.prepMinutes)} עבודה, ועוד {formatMinutes(recipe.cookMinutes)} על האש או בתנור
-          </p>
-        )}
+        {parts && <p className="hint">{parts}</p>}
+        {waiting.overnight && <p className="recipe-ahead">מתחילים ערב קודם</p>}
 
         {steps.length > 0 ? (
           <button className="btn btn-primary btn-xl no-print" onClick={() => navigate(`${path}/cook`)}>
@@ -110,18 +111,17 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
       </div>
 
       {recipe.ingredients.length > 0 && (
-        <section>
+        <section className="recipe-needs">
           <h2 className="section-title">מצרכים</h2>
           <div className="panel">
             <ServingsControl base={recipe.servings} value={servings} onChange={onServingsChange} />
-            <p className="print-only">ל-{servings} מנות</p>
             <IngredientList ingredients={recipe.ingredients} factor={factor} />
           </div>
         </section>
       )}
 
       {steps.length > 0 && (
-        <section>
+        <section className="recipe-steps">
           <h2 className="section-title">איך מכינים</h2>
           <ol className="steps panel">
             {steps.map((step, i) => (
@@ -149,14 +149,15 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
       )}
 
       <footer className="recipe-foot">
-        {cooked && <p>{cooked}</p>}
-        <p className="recipe-tags">
+        {cooked && <p className="no-print">{cooked}</p>}
+        <p className="recipe-tags no-print">
           {[...recipe.categories.map((c) => categoryOf(c).label), ...(recipe.occasions ?? []).map((o) => OCCASIONS[o].label), ...recipe.tags]
             .filter((label, i, all) => all.indexOf(label) === i)
             .map((label) => (
               <span key={label}>{label}</span>
             ))}
         </p>
+        <p className="print-only">מהמטבח של {PROFILE.name}</p>
         {recipe.source && (
           <p>
             המתכון המקורי:{' '}

@@ -1,51 +1,108 @@
-/* ---------- הדפסה: כרטיס מתכון נקי, שחור על לבן ---------- */
+/* ---------- הדפסה: דף אחד למקרר. מצרכים בצד, הכנה לידם, בכתב גדול ---------- */
 @media print {
   @page {
-    margin: 14mm;
+    size: A4;
+    margin: 13mm;
   }
+  /* צבעי רקע בדרך כלל לא מודפסים, ולכן שום דבר לא נשען עליהם. מצב כהה חל רק על מסך */
   :root {
     --bg: #fff;
     --bg-elev: #fff;
-    --label: #000;
-    --label-2: #333;
-    --accent-text: #000;
+    --fill: #fff;
+    --accent-soft: #fff;
     --gold-soft: #fff;
-    --separator: #ccc;
-    color-scheme: light;
   }
   html {
-    font-size: 13px !important;
+    font-size: 14px !important;
+  }
+  body,
+  .page {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    background: none !important;
   }
   .no-print,
   .tab-bar,
   .timer-dock,
   .timer-alert,
   .toast,
-  .ing-check,
-  .recipe-hero.placeholder {
+  .sheet-backdrop,
+  .ing-check {
     display: none !important;
   }
   .print-only {
     display: block;
   }
-  .recipe-hero {
-    height: 6cm;
+
+  .recipe-page .recipe-hero {
+    float: left;
+    width: 4.6cm;
+    height: 3.6cm;
+    margin: 0 0 0 0.6cm;
+    padding: 0;
+    border-radius: 10px;
+    background: none;
   }
-  .recipe-paper {
-    margin-top: 0;
+  .recipe-page .recipe-hero .art {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .recipe-page .recipe-paper {
+    position: static;
+    min-height: 3.6cm;
+    margin: 0 0 0.5cm;
+    padding: 0;
+    background: none; /* אחרת הדף מכסה את התמונה */
+  }
+  .recipe-ahead {
+    padding: 0;
+  }
+  .section-title {
+    margin: 0 0 6px;
   }
   .panel,
   .note {
+    padding: 0;
     border: 0;
     box-shadow: none;
-    padding: 0;
+  }
+
+  .recipe-needs {
+    float: right;
+    clear: both;
+    width: 36%;
+  }
+  .recipe-needs + .recipe-steps {
+    margin-right: 40%;
   }
   .ing {
     min-height: 0;
-    padding: 3px 0;
+    padding: 4px 0;
   }
-  .steps li,
-  .note {
+  .steps li {
     break-inside: avoid;
+  }
+  .steps li + li {
+    margin-top: 9px;
+    padding-top: 9px;
+  }
+  .step-num {
+    border: 1.5px solid currentcolor;
+  }
+
+  .note,
+  .recipe-foot,
+  .recipe-page > section:not([class]) {
+    clear: both;
+    margin-top: 0.5cm;
+    break-inside: avoid;
+  }
+  .note::before {
+    display: none;
+  }
+  .recipe-foot {
+    padding-top: 8px;
   }
 }

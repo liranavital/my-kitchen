@@ -112,7 +112,7 @@ html.has-tabbar {
   --tabbar-h: 5.25rem;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --bg: #1a130f;
     --bg-elev: #281e18;
