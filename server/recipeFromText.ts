@@ -4,7 +4,7 @@
  */
 import { STARTS_WITH_LAMED } from '../src/lib/ingredientName';
 import { hasVerb, quantityIn, splitSteps, VERB_START } from '../src/lib/paragraph';
-import { cleanLine, mergeStepHeaders, parseRecipeText } from '../src/lib/smartPaste';
+import { cleanLine, mergeStepHeaders, PART_WORDS, parseRecipeText } from '../src/lib/smartPaste';
 import { detailsIn, isBareTime, isDetail, type Details } from './details';
 import { servingsOf } from './fields';
 import { openPage, pageLines, type Line } from './pageLines';
@@ -33,7 +33,8 @@ const INLINE = new RegExp(`^(${LIST_WORD}|${STEPS_WORD})\\s*:\\s+(?!כ?-?\\d+\\s
 const NOTES = /^(?:הערות|הערה|טיפים|טיפ|סודות|ה?סוד|חשוב לדעת|שימו לב|כדאי לדעת)(?: ו(?:טיפים|הערות|המלצות))?(?: ל[א-ת ]{2,20}| של [א-ת ]{2,15}| שלי| חשוב(?:ים)?)?(?:\s*[:–-]\s*(.*)|\s*!?)$/;
 /** ציוד, תזונה ותוכן עניינים: יש בהם מספרים, והם לא מצרכים */
 const ASIDE = /^(?:ציוד|כלים|ערכ(?:ים|ם)? תזונתי|ערך תזונתי|סימון תזונתי|אלרגנים|תוכן ה?עניינים|מה בכתבה)/;
-const PART_NAME = /^ה?(?:בצק|מילוי|מלית|קרם|רוטב|ציפוי|קישוט|תיבול|מרינדה|בסיס|תחתית|זיגוג|סירופ|קצפת|פירורים|מעטפת|בלילה|שכבה|שכבת|תוספת|תוספות|קראמבל|גנאש|קרמל)(?![א-ת])/;
+/** באתרים יש עוד שמות מאשר בהודעות */
+const PART_NAME = new RegExp(`^ה?(?:${PART_WORDS}|מלית|שכבה|שכבת|תוספת|תוספות|קראמבל|גנאש|קרמל)(?![א-ת])`);
 
 /* ---------- מה לא שייך ---------- */
 
@@ -58,7 +59,8 @@ const amounts = (lines: Line[]) => lines.flatMap(({ text }) => text.split(/,\s+/
 
 /** "למילוי", "הבצק", "לקראמבל": חלק של אותו מתכון, ולא מתכון נוסף */
 const FOR_PART = /^ל[א-ת]{3,}(?: [א-ת"']+){0,3}\s*:?$/;
-const NOT_FOR = /^(?:לפי |לרכיש|לקניי|להזמנ|לפרטים|לצפיי|להצטרפ|למנוי|לכל ה|לימון|ליים|לבב|לבנ|לבן|לאבנ|לפת|לשון|לוז|לואיז|ליקר|ליצ|לוף|לולב|לחי)/;
+/** עוד מילים שמתחילות ב-ל' ואינן חלק, מעבר ל-STARTS_WITH_LAMED. בדף של אתר זה בדרך כלל כפתור: "לרכישה", "לפרטים" */
+const NOT_FOR = /^(?:לפי |לרכיש|לקניי|להזמנ|לפרטים|לצפיי|להצטרפ|למנוי|לכל ה|לבנ|לפת|לחי)/;
 export const isPart = (text: string) => PART_NAME.test(text) || (FOR_PART.test(text) && !STARTS_WITH_LAMED.test(text) && !NOT_FOR.test(text));
 /** בלי הדגשה ובלי נקודתיים, "רוטב סויה" ו"בצק עלים" הם מצרכים ולא כותרות. שם שנשאר בין המצרכים הוא טעות קטנה, ומצרך שנעלם מרשימת הקניות גדולה */
 const isPlainPart = (text: string) => isPart(text) && (/^[לה]/.test(text) || words(text) === 1);
