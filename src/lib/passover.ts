@@ -5,7 +5,7 @@
 import type { Recipe } from '../types';
 import { nextHoliday } from './hebcal';
 import { isHeaderLine } from './scale';
-import { normalize } from './search';
+import { normalize } from './normalize';
 import { cookingDay } from './sky';
 
 /** יומיים לפני החג הבית כבר נקי ואף אחד לא קונה קמח */

@@ -3,7 +3,7 @@
  * כל איור הוא קובץ נפרד שנשמר בטלפון, ולא טקסט בתוך הקוד, כדי שהפתיחה לא תכביד.
  */
 import { mainCategory, type CategoryId, type Recipe } from '../types';
-import { normalize } from './search';
+import { normalize } from './normalize';
 
 const FOOD_FILES = import.meta.glob<string>('../assets/art/*.svg', { eager: true, query: '?url&no-inline', import: 'default' });
 const SCENE_FILES = import.meta.glob<string>('../assets/scene/*.svg', { eager: true, query: '?url&no-inline', import: 'default' });
