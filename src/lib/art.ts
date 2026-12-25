@@ -79,7 +79,7 @@ const PATTERNS = (Object.entries(WORDS) as [ArtKey, string][]).map(([key, words]
  * בעברית המאכל בא ראשון ("מרק עוף", "עוף עם אורז"), ולכן המילה המוכרת הראשונה בשם קובעת.
  * שתיים שמתחילות באותו מקום ("עוגת גבינה" מול "עוגה")? הארוכה מדויקת יותר.
  */
-function artFromTitle(title: string): ArtKey | undefined {
+function findArt(title: string): ArtKey | undefined {
   const text = ` ${normalize(title).replace(/[^א-תa-z0-9]+/g, ' ')} `;
   let best: { key: ArtKey; at: number; length: number } | undefined;
   for (const [key, pattern] of PATTERNS) {
@@ -87,6 +87,13 @@ function artFromTitle(title: string): ArtKey | undefined {
     if (m && (!best || m.index < best.at || (m.index === best.at && m[0].length > best.length))) best = { key, at: m.index, length: m[0].length };
   }
   return best?.key;
+}
+
+/** ספר של מאות מתכונים מצויר מחדש בכל חזרה הביתה, והשמות כמעט לא משתנים */
+const known = new Map<string, ArtKey | undefined>();
+function artFromTitle(title: string): ArtKey | undefined {
+  if (!known.has(title)) known.set(title, findArt(title));
+  return known.get(title);
 }
 
 const CATEGORY_ART: Record<CategoryId, ArtKey> = {
