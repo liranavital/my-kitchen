@@ -46,8 +46,19 @@ export const isCozy = (recipe: Recipe): boolean => !isFresh(recipe) && (recipe.c
 /** תבשיל חם ביום של קיץ */
 export const offSeason = (recipe: Recipe, date: Date): boolean => seasonOf(date) === 'summer' && isCozy(recipe);
 
+/** התשובה תלויה רק במתכון ובחודש, ובמסך הבית שואלים אותה על כל הספר, לכל יום בשבוע */
+const known = new WeakMap<Recipe, Map<number, string | null>>();
+
 /** סיבה עונתית אמיתית למתכון, או null */
 export function seasonalReason(recipe: Recipe, date: Date): string | null {
+  let months = known.get(recipe);
+  if (!months) known.set(recipe, (months = new Map()));
+  let reason = months.get(date.getMonth());
+  if (reason === undefined) months.set(date.getMonth(), (reason = findReason(recipe, date)));
+  return reason;
+}
+
+function findReason(recipe: Recipe, date: Date): string | null {
   if (offSeason(recipe, date)) return null;
   const month = date.getMonth() + 1;
   // רק מה שהמתכון באמת עליו: המצרכים הראשונים. קישוא אחד במרק עוף הוא לא סיבה

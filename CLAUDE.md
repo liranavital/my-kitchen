@@ -19,14 +19,17 @@ src/lib/              לוגיקה טהורה, בלי React. לכל קובץ י�
   recipe.ts           normalizeRecipe: השער היחיד לכל מתכון שמגיע מבחוץ
   db.ts, storage.ts   שמירה בטלפון. snapshots.ts עותק יומי, backup.ts עותק לשליחה, drafts.ts מתכון באמצע כתיבה
   scale.ts            כמויות בעברית: פענוח, חישוב מחדש וניסוח. shopping.ts, pantry.ts ו-stepIngredients.ts נשענים עליו
-  webImport.ts, pasted.ts, smartPaste.ts, shareLink.ts    כל דרכי ההבאה של מתכון
-  recipeSearch/       הממשק RecipeSearch והמימושים שלו
-  recommend.ts        "מה לבשל?". season.ts עונות, hebcal.ts חגים, sky.ts זריחה ושקיעה
+  webImport.ts, pasted.ts, smartPaste.ts, paragraph.ts, shareLink.ts    כל דרכי ההבאה של מתכון
+  search.ts           חיפוש בספר. words.ts צורות של מילה וטעויות הקלדה, meanings.ts מילים כמו "משהו מתוק"
+  recipeSearch/       הממשק RecipeSearch והמימושים שלו. demo.ts גם מציע רעיונות שעוד לא בספר
+  recommend.ts        "מה לבשל?". basics.ts לפי מה שיש בבית, season.ts עונות, hebcal.ts חגים, passover.ts חמץ, sky.ts זריחה ושקיעה
+  timers.ts, waiting.ts    זמנים מתוך טקסט: טיימר לשלב, וכמה זמן המתכון מחכה. timerAbout.ts על מה הטיימר
+  canRefresh.ts       מתי מותר לעבור לגרסה חדשה (appUpdate.ts)
   art.ts              איזה איור מתאים למתכון
 src/hooks/            useRecipes (הספר), useTimers, useShoppingList, useHashRoute
 src/screens/<מסך>/    כל מסך בתיקייה משלו, עם קובץ CSS משלו
-src/components/       רכיבים משותפים לכמה מסכים
-src/styles/           tokens (צבעים וגדלים), base, components
+src/components/       רכיבים משותפים לכמה מסכים. Rescue הוא המסך שמוצג כשמשהו נשבר
+src/styles/           tokens (צבעים וגדלים), base, components, print (מתכון על דף)
 src/data/             פרופיל, מתכוני האפליקציה, משפטי היום
 src/test/fixtures.ts  מתכונים קבועים לבדיקות. לא להשתמש במתכוני האפליקציה בבדיקות
 server/               לוגיקת שרת טהורה, נבדקת ב-Vitest
