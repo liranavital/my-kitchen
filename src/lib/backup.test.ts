@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY, newPhone, openApp, PHOTO, recipe } from '../test/phone';
 import { FIXTURES } from '../test/fixtures';
-import { buildCopy, CopyError, copyName, copyReminder, lastCopyText, mergeText, parseCopy, previewMerge, readCopy } from './backup';
+import { buildCopy, CopyError, copyLetter, copyName, copyReminder, lastCopyText, mergeText, parseCopy, previewMerge, readCopy, RESTORE_BOOK } from './backup';
 import type { Recipe } from '../types';
 
-beforeEach(newPhone);
+const APP = 'https://kitchen.example.com';
+beforeEach(() => {
+  newPhone();
+  vi.stubGlobal('location', { origin: APP });
+});
 
 const NOW = new Date(2026, 11, 25, 12).getTime();
 const full: Recipe = recipe({
@@ -56,34 +60,64 @@ describe('עותק של הספר', () => {
     expect(list[1]).toMatchObject({ image: undefined, source: undefined });
   });
 
-  it('השם שלו בעברית, עם תאריך', () => {
-    expect(copyName(NOW)).toBe('המטבח של אמא 25.12.2026');
+  it('השם שלו מסביר לבד מה זה וממתי', () => {
+    expect(copyName(NOW)).toBe('המטבח של אמא - עותק של הספר 25.12.2026');
+  });
+
+  it('המכתב שנשלח איתו אומר מה זה, איפה הספר, ועל מה לוחצים', () => {
+    const letter = copyLetter(NOW);
+    for (const part of ['ספר המתכונים של פרח', '25.12.2026', APP, RESTORE_BOOK, 'להחזיר מתוך עותק']) expect(letter).toContain(part);
+    expect(letter).not.toMatch(/קובץ|גיבוי|ייבוא/);
+  });
+
+  it('גם מי שפותח את העותק עצמו רואה קודם את ההסבר', () => {
+    expect(buildCopy([full], NOW).slice(0, 80)).toContain('זה עותק של ספר המתכונים של פרח');
   });
 });
 
 describe('שליחה', () => {
-  const phone = (share: () => Promise<void>, accepts = (_: string) => true) => {
-    const spy = vi.fn(share);
-    vi.stubGlobal('navigator', { canShare: ({ files }: { files: File[] }) => accepts(files[0].name), share: spy });
+  interface Parcel {
+    files: File[];
+    text?: string;
+  }
+  const phone = (share: () => Promise<void>, accepts = (_: Parcel) => true, userAgent = 'Android') => {
+    const spy = vi.fn((_: Parcel) => share());
+    vi.stubGlobal('navigator', { userAgent, canShare: accepts, share: spy });
     return spy;
   };
+  const ok = () => Promise.resolve();
 
   it('נרשמת רק כשהעותק באמת נשלח', async () => {
     const app = await openApp();
     phone(() => Promise.reject(new DOMException('', 'AbortError')));
     expect(await app.sendCopy([full], NOW)).toBe('cancelled');
     expect(await app.lastCopyAt()).toBeUndefined();
-    phone(() => Promise.resolve());
+    phone(ok);
     expect(await app.sendCopy([full], NOW)).toBe('sent');
     expect(await app.lastCopyAt()).toBe(NOW);
   });
 
-  it('באנדרואיד, שלא משתף json, נשלח אותו תוכן כטקסט', async () => {
-    const share = phone(() => Promise.resolve(), (name) => name.endsWith('.txt'));
+  it('באנדרואיד, שלא משתף json, נשלח אותו תוכן כטקסט, יחד עם המכתב', async () => {
+    const share = phone(ok, ({ files }) => files[0].name.endsWith('.txt'));
     await (await openApp()).sendCopy([full], NOW);
-    const [{ files }] = share.mock.calls[0] as unknown as [{ files: File[] }];
-    expect(files[0].name).toBe('המטבח של אמא 25.12.2026.txt');
+    const [{ files, text }] = share.mock.calls[0];
+    expect(files[0].name).toBe('המטבח של אמא - עותק של הספר 25.12.2026.txt');
     expect(parseCopy(await files[0].text())).toEqual([full]);
+    expect(text).toBe(copyLetter(NOW));
+  });
+
+  it('טלפון שלא מוכן למילים ולעותק יחד מקבל את העותק לבד', async () => {
+    const share = phone(ok, ({ text }) => !text);
+    expect(await (await openApp()).sendCopy([full], NOW)).toBe('sent');
+    const [{ files, text }] = share.mock.calls[0];
+    expect([text, files[0].name]).toEqual([undefined, 'המטבח של אמא - עותק של הספר 25.12.2026.json']);
+  });
+
+  it('באייפון נשלח רק העותק, כדי שהמילים לא יידחקו במקומו', async () => {
+    const share = phone(ok, () => true, 'iPhone');
+    await (await openApp()).sendCopy([full], NOW);
+    expect(share.mock.calls[0][0].text).toBeUndefined();
+    expect(share.mock.calls[0][0].files).toHaveLength(1);
   });
 });
 
