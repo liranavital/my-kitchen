@@ -103,7 +103,7 @@ export function readUnit(s: string): UnitRead | null {
   return FORMS.find(({ form }) => text.startsWith(form) && !/^[א-ת"'\w]/.test(text.slice(form.length))) ?? null;
 }
 
-/** יחידה שכתובה בלי מספר ומשמעותה אחת: "כוס סוכר", "חבילת שמרים". "ביצה" לבד יכולה להיות גם "ביצה להברשה" */
+/** יחידה שכתובה בלי מספר ומשמעותה אחת: "כוס סוכר", "חבילת שמרים" */
 export const meansOne = ({ unit: u, form }: UnitRead): boolean => (form === u.one || form === u.oneOf) && !['gram', 'ml', 'count'].includes(u.kind);
 
 /* ---------- יחיד ורבים ---------- */
@@ -128,6 +128,17 @@ function adjustAdjectives(after: string, table: Map<string, string>): string {
   return next ? `${m[1]}${m[2]}${next}${adjustAdjectives(after.slice(m[0].length), table)}` : after;
 }
 const isAdjective = (w: string) => TO_MANY.has(w) || TO_ONE.has(w);
+
+/** "פלפל שחור", "בצל ירוק" ו"עוף טחון" לא סופרים, גם אם "פלפל", "בצל" ו"עוף" כן */
+const UNCOUNTED = /^(?:בצל ירוק|עוף (?:מבושל|צלוי)|פלפל(?! (?:אדום|ירוק|צהוב|כתום)(?! חריף| מתוק| יבש))|\S+ (?:טחון|טחונה|יבש|יבשה))(?![א-ת])/;
+
+/** מצרך ביחיד ובלי מספר הוא אחד: "ביצה", "בצל גדול קצוץ", "שורש סלרי", "ביצה להברשה". מילה לא מוכרת אחריו היא ספק */
+export function isSingle({ unit: u, form }: UnitRead, after: string): boolean {
+  if (u.kind !== 'count' || (form !== u.one && form !== u.oneOf) || UNCOUNTED.test(form + after)) return false;
+  const next = after.match(/^\s+(ו?)([א-ת]+)/)?.[2];
+  const partOf = u.manyOf !== u.many || u.one === 'מקל'; // "כרע עוף", "מקל קינמון"
+  return !next || partOf || isAdjective(next) || (/^(?:ל[א-ת]{2}|או$)/.test(next) && next !== 'לפי');
+}
 
 /** היחידה בצורה שמתאימה לכמות, ואחריה שאר השורה. צורה שכבר מתאימה נשארת כמו שכתבו אותה */
 export function inflect({ unit: u, form, typed = form }: UnitRead, after: string, qty: number): string {

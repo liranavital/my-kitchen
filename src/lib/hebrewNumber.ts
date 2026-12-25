@@ -73,9 +73,12 @@ export interface NumberRead {
 }
 
 const AND_FRACTION = new RegExp(`^\\s*ו-?\\s*(${FRACTION})${END}`);
+const AND_DIGITS = new RegExp(`^\\s*ו-?\\s*(?:(${GLYPH})|([1-9])\\/([2-9])(?!\\d))`);
 
-/** "וחצי", "ושלושת רבעי" שבאים אחרי מספר או אחרי יחידה */
+/** "וחצי", "ושלושת רבעי", "ו-1/2" שבאים אחרי מספר או אחרי יחידה */
 export function readAndFraction(s: string): NumberRead | null {
+  const digits = s.match(AND_DIGITS);
+  if (digits) return { value: digits[1] ? FRACTION_GLYPHS[digits[1]] : Number(digits[2]) / Number(digits[3]), length: digits[0].length };
   const m = s.match(AND_FRACTION);
   return m && { value: FRACTION_WORDS.find(([w]) => new RegExp(`^${w}$`).test(m[1]))![1], length: m[0].length };
 }
