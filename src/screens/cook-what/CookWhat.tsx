@@ -63,7 +63,7 @@ export default function CookWhat({ recipes, shopping, onAdd }: { recipes: Recipe
   const items = useMemo(() => withIdeaItems(homeItems(offered), ideasNow([...recipes, ...removed], today)), [offered, recipes, removed, today]);
   const marked = useMemo(() => items.filter((i) => i.keys.some((k) => have.includes(k))), [items, have]);
   const keys = useMemo(() => marked.flatMap((i) => i.keys), [marked]);
-  const ideas = useMemo(() => ideasFromHome(keys, [...recipes, ...removed], today), [keys, recipes, removed, today]);
+  const ideas = useMemo(() => ideasFromHome(keys, [...recipes, ...removed], today, { far: cookFromHome(offered, keys).matches.length === 0 }), [keys, offered, recipes, removed, today]);
 
   return (
     <div className="page">

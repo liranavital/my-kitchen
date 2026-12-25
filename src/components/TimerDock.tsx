@@ -25,6 +25,11 @@ export default function TimerDock({ route }: { route: Route }) {
   const ringing = timers.filter((t) => t.ringing);
   const running = timers.filter((t) => !t.ringing);
   const open = running.find((t) => t.id === openId);
+  // הרשימה הייתה פתוחה כשהכול צלצל: בלי זה היא הייתה קופצת עם הטיימר הבא
+  const none = running.length === 0;
+  useEffect(() => {
+    if (none) setListOpen(false);
+  }, [none]);
   // בזמן הבישול הטקסט של השלב חשוב יותר: רואים את הטיימר שיצלצל ראשון, והשאר בלחיצה
   const next = running.reduce<KitchenTimer | undefined>((first, t) => (!first || (t.pausedRemaining === null && (first.pausedRemaining !== null || t.endAt < first.endAt)) ? t : first), undefined);
   const others = route.name === 'cook' ? running.length - 1 : 0;

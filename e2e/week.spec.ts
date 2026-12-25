@@ -52,6 +52,29 @@ test('נכנסה לבישול מהמסך הראשי: גם אז "חזרה למת�
   await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
 });
 
+test('רשימת הטיימרים הייתה פתוחה כשהכול צלצל: היא לא קופצת עם הטיימר הבא', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
+  await page.clock.install({ time: new Date('2026-12-22T10:00:00+02:00') });
+  await page.goto(`/#${SOUP}/cook`);
+  const start = async (minutes: string) => {
+    await page.getByRole('button', { name: 'טיימר', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: minutes, exact: true }).click();
+    await page.clock.runFor(500);
+    await sheetGone(page);
+  };
+  await start('20 דקות');
+  await start('30 דקות');
+  await page.getByRole('region', { name: 'טיימרים' }).getByRole('button').click();
+  await expect(page.getByRole('dialog', { name: 'הטיימרים שלי' })).toBeVisible();
+  await page.clock.fastForward(31 * 60_000);
+  await page.clock.runFor(1000);
+  await page.getByRole('button', { name: 'לעצור את הצלצול' }).click();
+  await page.clock.runFor(500);
+  await start('10 דקות');
+  await expect(page.getByRole('region', { name: 'טיימרים' })).toContainText(/(10:00|9:\d\d)/);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test.describe('טלפון קטן, אותיות הכי גדולות', () => {
   test.use({ viewport: { width: 360, height: 640 } });
 
@@ -156,4 +179,12 @@ test('מצרך שעוד אין לו מתכון בספר: מוצאים אותו, 
   await sheet.getByRole('button', { name: 'סיימתי לסמן' }).click();
   await expect(app.getByRole('heading', { name: 'רעיונות שעוד לא בספר' })).toBeVisible();
   await expect(app.locator('.rows li').first()).toContainText('חציל');
+
+  // דג: לכל הרעיונות חסר הרבה, ועדיין לא אומרים לה "לא מצאתי"
+  await app.getByRole('button', { name: 'להתחיל מחדש' }).click();
+  await app.getByRole('button', { name: 'עוד מצרכים' }).click();
+  await sheet.getByRole('searchbox').fill('דג');
+  await sheet.getByRole('button', { name: 'דג', exact: true }).click();
+  await sheet.getByRole('button', { name: 'סיימתי לסמן' }).click();
+  await expect(app.locator('.rows li').first()).toContainText('דג');
 });

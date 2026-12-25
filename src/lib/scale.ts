@@ -167,7 +167,7 @@ function splitAmount(s: string): Amount | null {
   return { ...amount, start, unit, unitAt: start, between: m[1] };
 }
 
-const SPOON_LOOK = /^\s*(?:$|[,(]|גדוש|שטוח|מחוק|מלא|רגיל|גדול|קטנ|מידה|מדידה|בגודל|פחות)/;
+const SPOON_LOOK = /^\s*(?:$|[,(]|גדוש|ישר|שטוח|מחוק|מלא|רגיל|גדול|קטנ|מידה|מדידה|בגודל|פחות)/;
 
 /** כמויות נוספות בשורה: "או 30 גרם חמאה", "+ חלמון אחד", "(200 גרם)". מחזיר רק את מה שבאמת גדל עם המנות */
 function moreAmounts(s: string, from: number, main: Amount | null): Amount[] {

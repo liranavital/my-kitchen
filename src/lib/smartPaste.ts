@@ -341,19 +341,35 @@ function listThenSteps(text: string): boolean {
   return verb > 2 && words.slice(0, verb).filter(isAmount).length > 1;
 }
 
-/** שיחה שהועתקה: "אמא של עדי: כן", "אמא של עדי: 2 סלים פטריות". מה שחוזר לפני הנקודתיים הוא מי שמדברת */
+const ONLY_YES = /^(?:(?:כן|לא|בטח|ברור|סבבה|אוקיי?|אוקי|רגע|שנייה|בכיף)[\s!.,?]*)+$/;
+const THANKS = /^[א-ת'׳ ]{2,21}:\s+(?:תודה|יופי|מעולה|מושלם)(?: רבה)?[\s!.,]*$/;
+/**
+ * שיחה שהועתקה: "אמא של עדי: כן", "אמא של עדי: 2 סלים פטריות". מה שחוזר לפני הנקודתיים הוא מי שמדברת.
+ * "סוכר: חצי כוס" חוזר גם הוא, פעם בבצק ופעם במילוי, וזה מצרך: אותו אסור להוריד.
+ */
 function withoutSpeakers(rows: string[]): string[] {
   const before = (row: string) => row.match(/^([א-ת][א-ת'׳ ]{1,20}):\s+(?=\S)/)?.[1] ?? '';
   const names = rows.map(before);
-  const speaks = (name: string) => name !== '' && names.indexOf(name) !== names.lastIndexOf(name) && !isHeading(`${name}:`) && !PART_NAME.test(name.replace(/^ל/, ''));
-  return names.some(speaks) ? rows.map((row, i) => (speaks(names[i]) ? row.slice(names[i].length + 1).trim() : row)) : rows;
+  const said = (i: number) => rows[i].slice(names[i].length + 1).trim();
+  const isAmountOf = (name: string) => names.some((n, i) => n === name && said(i).split(' ').every((_, j, all) => inAmount(all, j)));
+  const isFood = (name: string) => aisleOf(name) !== 'other' || isPantryBasic(name) || isAmountOf(name);
+  const speaks = (name: string) =>
+    name !== '' && names.indexOf(name) !== names.lastIndexOf(name) && !isHeading(`${name}:`) && !PART_NAME.test(name.replace(/^ל/, '')) && !isFood(name);
+  if (!names.some(speaks)) return rows;
+  const words = (i: number) => {
+    // "את צריכה 3 חצילים" הוא מצרך, ולא השם של המתכון
+    const needed = withoutTake(said(i));
+    return isAmount(needed.split(' ')[0]) ? needed : said(i);
+  };
+  return rows.map((row, i) => (speaks(names[i]) ? words(i) : row)).filter((row) => !ONLY_YES.test(row) && !THANKS.test(row));
 }
 
 /** "פשטידת קישואים (4 קישואים, 3 ביצים, גביע שמנת)": כל הרשימה בסוגריים אחרי השם */
 function splitBrackets(line: string): string[] {
   const m = line.trim().match(/^([^()\d]{3,40}?)\s*\(([^()]+)\)$/);
   const items = m?.[2].split(/,\s+/) ?? [];
-  return m && items.length > 2 && items.filter(looksLikeIngredient).length > 1 ? [m[1], m[2]] : [line];
+  // "מוסיפים את התבלינים (כפית כמון, כפית כורכום)" הוא שלב אחד
+  return m && !hasVerb(m[1]) && items.length > 2 && items.filter(looksLikeIngredient).length > 1 ? [m[1], m[2]] : [line];
 }
 
 function toLines(raw: string): Line[] {
@@ -589,7 +605,7 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
 
     // "רונית נתנה לי את המתכון לעוגיות טחינה שאהבת": סיפור קטן לפני המצרכים. הוא לא שלב, והשם לפעמים בתוכו.
     // אחרי שהרשימה התחילה זה כבר לא סיפור, אלא שלב שנפתח במילה שלא הכרנו
-    if (!cooking && !taking && unsorted.length < 2 && (unnamed || wordCount(text) > 7) && !isList(text) && lastUseful > i) {
+    if (!cooking && !taking && unsorted.length < 2 && (unnamed || wordCount(withoutNote(text)) > 7) && !isList(text) && lastUseful > i) {
       result.title ||= nameInside(text);
       result.said.push(text + line.tail);
       notes.push(text + line.tail);
@@ -626,7 +642,7 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
     }
     // "קצת יין מתוק או רום" בתוך הרשימה: אין כמות ואין פועל, וההכנה עוד לפנינו
     const listing = i > 0 && wordCount(text) <= 8 && !hasVerb(text) && !takesTime(text) && lastVerb > i;
-    const short = (wordCount(text) <= 4 || listing) && !numbered && !VERB_START.test(text) && !isTime(text);
+    const short = (wordCount(withoutNote(text)) <= 4 || listing) && !numbered && !VERB_START.test(text) && !isTime(text);
     if (!inSteps && (isList(text) || short) && !isTime(text)) addItems(text);
     else {
       inSteps = true;

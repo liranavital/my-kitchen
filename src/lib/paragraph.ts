@@ -64,7 +64,7 @@ const INTO = 'ה?כו?ל\\s+(?:ביחד|יחד|בקערה|בסיר|בתבנית)
 /** "במחבת גדולה מטגנים 2 בצלים", "על אש קטנה מבשלים": המקום קודם, והפועל מיד אחריו */
 const WHERE = '(?:ב(?:תוך )?(?:קערה|קערית|סיר|תבנית|מחבת|ווק|קומקום|תנור|מיקסר|בלנדר|צד|נפרד|כלי|צלחת|צנצנת)|על (?:אש|להבה))(?:\\s+(?!ו?(?:את|אני)\\s)[א-ת]+){0,2}?';
 /** הבת שגרה בחו"ל שולחת לפעמים באנגלית */
-const ENGLISH = '(?:[Aa]dd|[Mm]ix|[Ss]tir|[Bb]ake|[Cc]ook|[Bb]oil|[Ff]ry|[Ss]aut[eé]|[Ss]immer|[Hh]eat|[Pp]reheat|[Pp]our|[Cc]hop|[Cc]ut|[Ss]lice|[Ww]hisk|[Bb]eat|[Cc]ombine|[Ss]erve|[Pp]lace|[Pp]ut|[Rr]oast|[Dd]rain|[Kk]nead|[Cc]over|[Ss]prinkle)(?= )';
+const ENGLISH = '(?:[Aa]dd|[Mm]ix|[Ss]tir|[Bb]ake|[Cc]ook|[Bb]oil|[Ff]ry|[Ss]aut[eé]|[Ss]immer|[Hh]eat|[Pp]reheat|[Pp]our|[Cc]hop|[Cc]ut|[Ss]lice|[Ww]hisk|[Bb]eat|[Cc]ombine|[Ss]erve|[Pp]lace|[Pp]ut|[Rr]oast|[Dd]rain|[Kk]nead|[Cc]over|[Ss]prinkle|[Mm]ash|[Mm]elt|[Gg]rate|[Pp]eel|[Bb]lend|[Ff]old|[Rr]oll|[Ss]eason|[Ll]et|[Bb]ring|[Tt]ransfer|[Rr]emove|[Ss]pread|[Tt]oss|[Cc]ool|[Gg]rease|[Mm]arinate|[Ss]oak|[Rr]inse|[Tt]urn|[Uu]se|[Ll]eave|[Rr]efrigerate|[Ss]hape|[Bb]rush|[Gg]rill|[Ss]tart)(?= )';
 export const VERB_START = new RegExp(`^(?:${ENGLISH}|(?:ו|(?:${THEN}|ו?את ה[א-ת'׳]+|${WHERE})\\s+)?(?:${VERBS}|${COLD}|${INTO})(?![א-ת]))`);
 
 const JOIN = '\uE000';
@@ -230,7 +230,7 @@ const TAKE = new RegExp(`(?:^|\\s)(?:(?:את|אני|אנחנו)\\s+)?(?:${TAKES}
 /** "לעוגת תפוזים צריך" ומיד הרשימה: השם הוא "לעוגת תפוזים" */
 export const withoutTakeAtEnd = (text: string): string => text.replace(TAKE, '').trim();
 /** "לוקחים 2 בצלים" ברשימה הוא "2 בצלים" */
-export const withoutTake = (line: string): string => line.replace(new RegExp(`^(?:${TAKES})\\s+`), '');
+export const withoutTake = (line: string): string => line.replace(new RegExp(`^(?:(?:את|אני|אנחנו)\\s+)?(?:${TAKES})\\s+`), '');
 /** "קודם את מטגנת", "אחר כך אני שמה": המילים שלפני הפועל הן תחילת השלב, ולא סוף המצרך */
 const LEAD = new RegExp(`(?:^|[\\s,])((?:${THEN}|ו?ככה|ו?עכשיו|ו?פשוט|ו?את ה[א-ת'׳]+)\\s+)+$`);
 const PLACE = /^(?:ב(?:קערה|סיר|תבנית|מחבת|תנור|מיקסר|בלנדר)|ל(?:בלילה|בצק|מילוי|קרם|רוטב|ציפוי)(?![א-ת])|על|עם|אחרי|לפני|כש)/;

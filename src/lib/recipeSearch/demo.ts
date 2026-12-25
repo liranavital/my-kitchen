@@ -75,10 +75,14 @@ export function ideasNow(book: Pick<Recipe, 'id' | 'title'>[], now: Date): Recip
   return offerable(notIn(book, ideas), now).filter((r) => !far(r));
 }
 
-/** רעיונות לפי מה שיש בבית: רק מה שכמעט אפשר לבשל, ורק עם הדבר העיקרי שסימנה, אם סימנה כזה */
-export function ideasFromHome(have: string[], book: Pick<Recipe, 'id' | 'title'>[], now: Date, limit = 3): HomeMatch[] {
+/**
+ * רעיונות לפי מה שיש בבית: רק מה שכמעט אפשר לבשל, ורק עם הדבר העיקרי שסימנה, אם סימנה כזה.
+ * far: בספר אין כלום עם מה שסימנה. אז גם מתכון עם דג שחסר בו הרבה עדיף על "לא מצאתי".
+ */
+export function ideasFromHome(have: string[], book: Pick<Recipe, 'id' | 'title'>[], now: Date, { limit = 3, far = false } = {}): HomeMatch[] {
   const { matches, close } = cookFromHome(ideasNow(book, now), have);
-  return close ? matches.filter((m) => m.main || !matches.some((other) => other.main)).slice(0, limit) : [];
+  if (!close) return far ? matches.filter((m) => m.main).slice(0, limit) : [];
+  return matches.filter((m) => m.main || !matches.some((other) => other.main)).slice(0, limit);
 }
 
 function notIn(book: Pick<Recipe, 'id' | 'title'>[], recipes: Recipe[]): Recipe[] {

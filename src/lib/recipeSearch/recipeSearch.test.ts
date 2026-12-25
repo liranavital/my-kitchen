@@ -110,6 +110,13 @@ describe('ideasFromHome', () => {
     expect(titlesOf([])).toEqual([]);
     expect(titlesOf(['אבוקדו'])).toEqual([]);
   });
+  it('when her book has nothing for it, an idea that misses a lot is still better than "not found"', () => {
+    expect(titlesOf(['דג'])).toEqual([]);
+    const far = ideasFromHome(have('דג'), [], summer, { far: true });
+    expect(far.length).toBeGreaterThan(0);
+    for (const m of far) expect(m.recipe.ingredients.join(), m.recipe.title).toContain('דג');
+    expect(ideasFromHome(have('אבוקדו'), [], summer, { far: true })).toEqual([]);
+  });
   it('no chametz on Passover, no holiday dishes far from the holiday, nothing on Yom Kippur', () => {
     const milk = ['ביצים', 'חלב', 'חמאה', 'שמרים'];
     for (const m of ideasFromHome(have(...milk), [], new Date(2027, 3, 24, 10))) expect(m.recipe.ingredients.join(), m.recipe.title).not.toMatch(/קמח(?! מצה)|שמרים/);

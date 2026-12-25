@@ -383,7 +383,7 @@ describe('טלפון חדש', () => {
   it('מתכון פתיחה שיש גם בעותק נשאר, ומה שכבר כתבה בטלפון החדש לא נדרס בגרסה ישנה', async () => {
     const app = await openApp();
     const [untouched, edited] = (await app.openBook()).recipes;
-    await app.saveRecipe({ ...edited, notes: 'כתבתי עכשיו', updatedAt: Date.now() });
+    await app.saveRecipe({ ...edited, notes: 'כתבתי עכשיו', updatedAt: Date.now() + 1 });
     await app.mergeRecipes([untouched, { ...edited, notes: 'ישן', createdAt: 1, updatedAt: 2 }], { newPhone: true });
     const book = await app.readBook();
     expect(ids(book)).toEqual([untouched.id, edited.id].sort());

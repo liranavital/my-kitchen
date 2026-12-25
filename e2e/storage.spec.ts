@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, go, test } from './app';
+import { expect, go, sheetGone, test } from './app';
 import { stored } from './phone';
 
 const card = (page: Page, title: string) => page.locator('.recipe-card', { hasText: title });
@@ -178,6 +178,7 @@ test('עותק שנשלח מחזיר הכול לטלפון חדש: תמונה, �
   await app.getByRole('button', { name: 'להחזיר לספר' }).click();
   await expect(app.getByRole('status').filter({ hasText: 'המתכונים שלך חזרו לספר' })).toBeVisible();
 
+  await sheetGone(app); // רענון באמצע הסגירה של החלון נקטע על ידי הדפדפן
   await app.reload();
   await go(app, '/');
   const back = card(app, 'הקציצות של סבתא');
