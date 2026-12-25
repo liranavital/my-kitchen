@@ -46,7 +46,7 @@ export default function CookFinish({ recipe, cookedTotal, onCooked, onSaveNotes,
       <p>{milestone ?? recipe.title}</p>
       <NotesCard notes={recipe.notes} onSave={onSaveNotes} />
       <button className="btn btn-primary btn-xl" onClick={() => goBack(`/recipe/${encodeURIComponent(recipe.id)}`)}>
-        <Icon name="check" /> סיימתי לבשל
+        <Icon name="check" /> חזרה למתכון
       </button>
       <button className="btn btn-block" onClick={() => navigate('/', true)}>
         לכל המתכונים

@@ -166,7 +166,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
           </p>
         )}
         <button className="link-btn danger no-print" onClick={() => setSheet('delete')}>
-          להוריד מהספר
+          להוציא מהספר
         </button>
       </footer>
 
@@ -183,12 +183,12 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
         />
       )}
       {sheet === 'delete' && (
-        <Sheet title="להוריד מהספר?" onClose={close}>
+        <Sheet title="להוציא מהספר?" onClose={close}>
           <p>
-            "{recipe.title}" ירד מהספר. אפשר להחזיר אותו בכל רגע, דרך "הגדרות".
+            "{recipe.title}" ייצא מהספר. אפשר להחזיר אותו בכל רגע, דרך "הגדרות".
           </p>
           <button className="btn btn-danger btn-block" onClick={() => setLeaving(true)}>
-            כן, להוריד
+            כן, להוציא
           </button>
           <button className="btn btn-ghost btn-block" onClick={close}>
             להשאיר בספר

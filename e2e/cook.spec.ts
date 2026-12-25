@@ -13,7 +13,7 @@ test('שלב אחרי שלב עד הסוף, והבישול נרשם פעם אח�
   // חוזרים אחורה ושוב מסיימים: עדיין פעם אחת
   await app.getByRole('button', { name: 'חזרה לשלב האחרון' }).click();
   await app.getByRole('button', { name: 'סיימתי!' }).click();
-  await app.getByRole('button', { name: 'סיימתי לבשל' }).click();
+  await app.getByRole('button', { name: 'חזרה למתכון' }).click();
   await expect(app.getByText('בושל פעם אחת')).toBeVisible();
 });
 

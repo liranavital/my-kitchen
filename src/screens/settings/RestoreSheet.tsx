@@ -99,7 +99,7 @@ export default function RestoreSheet({ recipes, onClose, onRestore }: Props) {
           <button className="btn btn-ghost btn-xl" disabled={busy} onClick={() => picker.current?.click()}>
             לבחור עותק ששלחת
           </button>
-          <p className="hint">העותק נמצא ב-WhatsApp או במייל? קודם שומרים אותו בטלפון, ואז בוחרים אותו כאן.</p>
+          <p className="hint">העותק נמצא בוואטסאפ או במייל? קודם שומרים אותו בטלפון, ואז בוחרים אותו כאן.</p>
           {/* בלי accept: יש טלפונים שמסתירים בגללו גם עותק תקין. התוכן נבדק אחרי הבחירה */}
           <input
             ref={picker}

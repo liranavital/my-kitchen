@@ -116,9 +116,9 @@ test('שני זמנים באותו שלב הם שני טיימרים', async ({ 
 test('הורדה מהספר כשההערה פתוחה: ההערה נשמרת, ו"להחזיר" נשאר על המסך', async ({ app }) => {
   await go(app, '/recipe/seed-tahini');
   await addNote(app, 'עוד לא לחצתי סיימתי');
-  await app.getByRole('button', { name: 'להוריד מהספר' }).click();
-  await app.getByRole('button', { name: 'כן, להוריד' }).click();
-  await expect(app.getByRole('status').filter({ hasText: 'המתכון ירד מהספר' })).toBeVisible();
+  await app.getByRole('button', { name: 'להוציא מהספר' }).click();
+  await app.getByRole('button', { name: 'כן, להוציא' }).click();
+  await expect(app.getByRole('status').filter({ hasText: 'המתכון יצא מהספר' })).toBeVisible();
   await app.waitForTimeout(1200);
   await app.getByRole('button', { name: 'להחזיר' }).click();
   await expect(app.getByRole('status').filter({ hasText: 'המתכון חזר לספר' })).toBeVisible();

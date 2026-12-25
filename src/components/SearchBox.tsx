@@ -16,7 +16,7 @@ export default function SearchBox({ value, onChange, placeholder }: { value: str
       <input type="search" enterKeyHint="search" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
       {value && (
         <button type="button" onClick={() => onChange('')}>
-          ניקוי
+          למחוק
         </button>
       )}
     </form>
