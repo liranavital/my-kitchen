@@ -9,8 +9,9 @@ export async function auditScreen(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const problems = new Set<string>();
     const describe = (el: Element) => `<${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? ` class="${el.className}"` : ''}> "${(el.textContent ?? '').trim().slice(0, 30)}"`;
+    const modal = document.querySelector('[role=alertdialog]');
     const visible = (el: Element) => {
-      if (el.closest('[inert]')) return false;
+      if (!el.checkVisibility() || el.closest('[inert]') || (modal && !modal.contains(el))) return false;
       const style = getComputedStyle(el);
       const box = el.getBoundingClientRect();
       return style.visibility !== 'hidden' && Number(style.opacity) > 0 && box.width > 1 && box.height > 1;
@@ -47,6 +48,11 @@ export async function auditScreen(page: Page): Promise<string[]> {
       return layers.reverse().reduce<Rgba>((below, layer) => over(layer, below), [255, 255, 255, 1]);
     };
 
+    const contrast = (color: string, bg: Rgba) => {
+      const [hi, lo] = [light(over(parse(color), bg)), light(bg)].sort((a, b) => b - a);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const text = walker.currentNode.textContent?.trim();
@@ -60,20 +66,26 @@ export async function auditScreen(page: Page): Promise<string[]> {
 
       // 3. אין טקסט שנחתך
       if (style.overflow !== 'visible' && style.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2) problems.add(`טקסט חתוך: ${describe(el)}`);
+      // שורות שנחתכות בכוונה (line-clamp) מסתיימות בשלוש נקודות
+      if (style.overflowY === 'hidden' && style.webkitLineClamp === 'none' && el.scrollHeight > el.clientHeight + size / 2) problems.add(`טקסט חתוך למטה: ${describe(el)}`);
       const range = document.createRange();
       range.selectNodeContents(walker.currentNode);
       const box = range.getBoundingClientRect();
-      if (box.left < -1 || box.right > root.clientWidth + 1) problems.add(`טקסט יוצא מהמסך: ${describe(el)}`);
+      if (style.textOverflow !== 'ellipsis' && (box.left < -1 || box.right > root.clientWidth + 1)) problems.add(`טקסט יוצא מהמסך: ${describe(el)}`);
 
       // 4. ניגודיות לפי WCAG AA. כפתור כבוי פטור
       if (el.closest(':disabled')) continue;
       const bg = background(el);
       if (!bg) continue;
-      const fg = over(parse(style.color), bg);
-      const [hi, lo] = [light(fg), light(bg)].sort((a, b) => b - a);
-      const ratio = (hi + 0.05) / (lo + 0.05);
+      const ratio = contrast(style.color, bg);
       const needed = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
       if (ratio < needed) problems.add(`ניגודיות ${ratio.toFixed(2)} (צריך ${needed}): ${describe(el)}`);
+    }
+
+    for (const el of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(':is(input, textarea):placeholder-shown')) {
+      const bg = visible(el) && el.placeholder && background(el);
+      const ratio = bg ? contrast(getComputedStyle(el, '::placeholder').color, bg) : 21;
+      if (ratio < 4.5) problems.add(`ניגודיות ${ratio.toFixed(2)} של הדוגמה בשדה: ${el.placeholder}`);
     }
 
     // 5. קל ללחוץ על כל דבר
@@ -84,6 +96,18 @@ export async function auditScreen(page: Page): Promise<string[]> {
       const name = el.getAttribute('aria-label') ?? (el.textContent?.trim() || (el as HTMLInputElement).labels?.[0]?.textContent);
       if (!name) problems.add(`אין שם לקורא מסך: ${describe(el)}`);
     }
+
+    // 6. שום דבר לא מכסה כפתור. גוללים אליו קודם, כמו שהיא תעשה
+    const scrolled = scrollY;
+    for (const el of [...document.querySelectorAll<HTMLElement>('button:enabled, a[href], label:has(input), summary')].slice(0, 80)) {
+      if (!visible(el)) continue;
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const box = el.getBoundingClientRect();
+      const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      // הודעה קצרה נעלמת לבד אחרי כמה שניות
+      if (!top?.closest('.toast') && !(top && (el.contains(top) || top.contains(el)))) problems.add(`מכוסה: ${describe(el)} מתחת ל-${top ? describe(top) : 'קצה המסך'}`);
+    }
+    scrollTo({ top: scrolled, behavior: 'instant' });
     return [...problems];
   });
 }
