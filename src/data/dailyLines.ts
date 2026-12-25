@@ -77,14 +77,14 @@ function hanukkahLine({ now, friday, shabbat, night }: Moment): string | null {
   if (m?.occasion.id !== 'hanukkah') return null;
   const candle = m.dayOf ? m.dayOf + 1 : 1;
   if (candle > m.length) return night ? null : 'היום האחרון של חנוכה. חג אורים שמח 🕎';
-  if (friday) return shabbat ? 'שבת שלום וחנוכה שמח 🕎' : `היום מדליקים נר ${ORDINAL[candle]} של חנוכה, לפני נרות השבת 🕎`;
+  if (friday) return shabbat ? 'שבת שלום וחנוכה שמח 🕎' : `היום נר ${ORDINAL[candle]} של חנוכה, לפני נרות השבת 🕎`;
   return `${shabbat ? 'במוצאי שבת' : 'הערב'} מדליקים נר ${ORDINAL[candle]} של חנוכה 🕎`;
 }
 
 function holidayLine({ now, friday, shabbat, night }: Moment): string | null {
   const tomorrow = holidayOn(daysFrom(now, 1));
   if (tomorrow?.enters && !night) {
-    const when = friday ? 'הערב נכנסים שבת ו' : shabbat ? `במוצאי שבת ${tomorrow.enters} ` : `הערב ${tomorrow.enters} `;
+    const when = friday ? 'הערב שבת ו' : shabbat ? `במוצאי שבת ${tomorrow.enters} ` : `הערב ${tomorrow.enters} `;
     return `${when}${tomorrow.name}. ${tomorrow.wish} ${tomorrow.sign}`;
   }
   const holiday = night ? tomorrow : holidayOn(now);

@@ -52,7 +52,7 @@ export default function CookWhat({ recipes, onAddMissing }: { recipes: Recipe[];
 
   return (
     <div className="page">
-      <KitchenHeader title="מה לבשל?" sub={quiet ? 'רעיונות לארוחה פשוטה' : 'בואי נמצא משהו טעים'} scene={<img src={sceneUrl('pot')} alt="" />} />
+      <KitchenHeader title="מה לבשל?" sub={kippur ? undefined : quiet ? 'רעיונות לארוחה פשוטה' : 'בואי נמצא משהו טעים'} scene={<img src={sceneUrl('pot')} alt="" />} />
       <div className="what-switch" role="group" aria-label="איך לבחור?">
         <button aria-pressed={view === 'today'} onClick={() => setView('today')}>
           הצעות להיום

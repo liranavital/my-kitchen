@@ -14,6 +14,7 @@
   font-weight: 700;
   line-height: 1.4;
   text-align: center;
+  text-wrap: balance; /* שהסימן שבסוף לא יישאר לבד בשורה */
 }
 .home-searching {
   padding-top: calc(var(--safe-top) + 6px);
