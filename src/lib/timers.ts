@@ -161,7 +161,7 @@ export function reviveTimers(saved: string | null, now: number): KitchenTimer[] 
         // השעון של הטלפון זז אחורה: שלא תחכה יותר ממה שביקשה
         const endAt = Math.min(t.endAt, now + t.total * 1000);
         const text = (v: unknown) => (typeof v === 'string' ? v : undefined);
-        return { id: t.id, label: text(t.label) ?? 'טיימר', detail: text(t.detail), recipeId: text(t.recipeId), total: t.total, endAt, pausedRemaining, ringing: pausedRemaining === null && endAt <= now };
+        return { id: t.id, label: text(t.label) ?? 'טיימר', detail: text(t.detail), about: text(t.about), recipeId: text(t.recipeId), total: t.total, endAt, pausedRemaining, ringing: pausedRemaining === null && endAt <= now };
       })
       .filter((t) => t.pausedRemaining !== null || now - t.endAt < FORGET_MS);
   } catch {

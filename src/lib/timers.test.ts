@@ -94,6 +94,11 @@ describe('טיימרים אחרי שהאפליקציה נסגרה', () => {
   const timer = (over: Partial<KitchenTimer>): KitchenTimer => ({ id: 'a', label: 'שלב 1', total: 600, endAt: 10 * MIN, pausedRemaining: null, ringing: false, ...over });
   const revive = (t: KitchenTimer, now: number) => reviveTimers(JSON.stringify([t]), now)[0];
 
+  it('שום פרט לא נעלם כשהאפליקציה נסגרת ונפתחת', () => {
+    const full: Required<KitchenTimer> = { id: 'a', label: 'שלב 1', detail: 'שקשוקה', about: 'ומטגנים את הבצל 5 דקות', recipeId: 'r1', total: 600, endAt: 10 * MIN, pausedRemaining: null, ringing: false };
+    expect(revive(full, 4 * MIN)).toEqual(full);
+    expect(revive({ ...full, pausedRemaining: 90 }, 4 * MIN)).toEqual({ ...full, pausedRemaining: 90 });
+  });
   it('keeps counting from the real clock', () => {
     const t = revive(timer({}), 4 * MIN);
     expect(t.ringing).toBe(false);
