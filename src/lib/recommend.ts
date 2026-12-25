@@ -59,7 +59,7 @@ function rank(recipes: Recipe[], now: Date, have: string[], limit: number, offer
   const featured = featuredOccasion(now);
   const moment = featured?.occasion.id === 'shabbat' && shabbatOver(now) ? null : featured;
   const festive = new Set(moment ? recipesForOccasion(recipes, moment.occasion.id).map((r) => r.id) : []);
-  const pantry = new Map(matchPantry(recipes, have).map((m) => [m.recipe.id, m]));
+  const pantry = new Map((have.length ? matchPantry(recipes, have) : []).map((m) => [m.recipe.id, m]));
 
   const scored = recipes.map((recipe): Suggestion => {
     const reasons: [number, string][] = [];

@@ -67,15 +67,22 @@ export function splitIngredient(line: string): IngredientParts {
 
 const PREFIX = '(?:^|\\s)(?:[והבלמשכ]{0,3})';
 
-/** האם שם המצרך מוזכר בטקסט (עם אותיות שימוש: "והבצל", "בשמן") */
-export function mentions(text: string, name: string): boolean {
-  const t = ` ${normalize(text)} `;
-  const words = normalize(name).split(' ').filter((w) => w.length >= 2);
-  if (!words.length) return false;
-  const key = words[0];
+/** אותם שמות נבדקים מול כל שורה בספר, ולכן כל תבנית נבנית פעם אחת */
+const patterns = new Map<string, RegExp | null>();
+
+function patternFor(name: string): RegExp | null {
+  const known = patterns.get(name);
+  if (known !== undefined) return known;
+  const key = normalize(name)
+    .split(' ')
+    .find((w) => w.length >= 2);
   // צורת רבים/יחיד בסיסית: עגבניה/עגבניות, ביצה/ביצים
   // (normalize כבר המיר אותיות סופיות: ים → ימ)
-  const stem = key.length > 3 ? key.replace(/(ות|ימ|ה|ת)$/, '') : key;
-  const re = new RegExp(`${PREFIX}${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
-  return re.test(t);
+  const stem = key && key.length > 3 ? key.replace(/(ות|ימ|ה|ת)$/, '') : key;
+  const pattern = stem ? new RegExp(`${PREFIX}${stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`) : null;
+  patterns.set(name, pattern);
+  return pattern;
 }
+
+/** האם שם המצרך מוזכר בטקסט (עם אותיות שימוש: "והבצל", "בשמן") */
+export const mentions = (text: string, name: string): boolean => patternFor(name)?.test(` ${normalize(text)} `) ?? false;
