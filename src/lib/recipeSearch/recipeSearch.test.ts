@@ -61,6 +61,11 @@ describe('ideasFor', () => {
     expect(names(new Date(2026, 11, 22, 21))).toEqual(names(winter));
     expect(new Set([...names(winter), ...names(new Date(2026, 11, 23)), ...names(new Date(2026, 11, 24))]).size).toBeGreaterThan(3);
   });
+  it('Pesach recipes are offered near Pesach, not in December', () => {
+    const forPesach = (d: Date) => (['baking', 'desserts', 'holidays'] as const).flatMap((c) => ideasFor(c, [], d, 50)).filter((r) => r.occasions?.includes('pesach'));
+    expect(forPesach(winter).filter((r) => r.occasions!.every((o) => o === 'pesach'))).toEqual([]);
+    expect(forPesach(new Date(2027, 3, 12, 10)).length).toBeGreaterThan(0);
+  });
   it('no bread on Pesach, and nothing at all on Yom Kippur', () => {
     const pesach = ideasFor('baking', [], new Date(2027, 3, 23, 10), 50);
     expect(pesach.every((r) => r.occasions?.includes('pesach') || !/קמח(?! מצה)|שמרים/.test(r.ingredients.join(' ')))).toBe(true);

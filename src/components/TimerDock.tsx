@@ -47,7 +47,10 @@ export default function TimerDock({ route }: { route: Route }) {
             <button key={t.id} className="timer" onClick={() => setOpenId(t.id)}>
               <Icon name="timer" size={26} />
               <TimerName timer={t} />
-              <span className="timer-clock">{t.pausedRemaining !== null ? 'בהפסקה' : formatClock(remainingSeconds(t, now))}</span>
+              <span className="timer-clock">
+                {formatClock(remainingSeconds(t, now))}
+                {t.pausedRemaining !== null && <small>בהפסקה</small>}
+              </span>
             </button>
           ))}
         </div>
@@ -111,11 +114,12 @@ export default function TimerDock({ route }: { route: Route }) {
   );
 }
 
+/** קודם שם המאכל: כשיש שני סירים על האש, "שלב 3" לא אומר לה איזה מהם */
 function TimerName({ timer }: { timer: KitchenTimer }) {
   return (
     <span className="timer-name">
-      {timer.label}
-      {timer.detail && <small>{timer.detail}</small>}
+      <strong>{timer.detail ?? timer.label}</strong>
+      {timer.detail && <small>{timer.label}</small>}
     </span>
   );
 }
@@ -135,7 +139,10 @@ function TimeIsUp({ timers, onStop, onMore, onBack }: { timers: KitchenTimer[]; 
     };
   }, []);
   // הזמן ממשיך להיספר, כדי שתדעי כמה דקות עברו אם לא היית ליד הטלפון
-  const late = Math.floor((Date.now() - Math.min(...timers.map((t) => t.endAt))) / 60_000);
+  const late = (t: KitchenTimer) => {
+    const minutes = Math.floor((Date.now() - t.endAt) / 60_000);
+    return minutes < 1 ? '' : minutes === 1 ? 'לפני דקה' : `לפני ${minutes} דקות`;
+  };
   return (
     <Portal>
       <div className="timer-alert" role="alertdialog" aria-modal="true" aria-label="הזמן נגמר">
@@ -146,9 +153,9 @@ function TimeIsUp({ timers, onStop, onMore, onBack }: { timers: KitchenTimer[]; 
             <p key={t.id}>
               <Words>{t.about ?? t.label}</Words>
               {t.detail && <strong>{t.detail}</strong>}
+              {late(t) && <small>{late(t)}</small>}
             </p>
           ))}
-          {late >= 1 && <p>{late === 1 ? 'לפני דקה' : `לפני ${late} דקות`}</p>}
           <button ref={stop} className="btn btn-light btn-xl" onClick={onStop}>
             לעצור את הצלצול
           </button>

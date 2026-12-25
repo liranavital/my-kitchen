@@ -1,6 +1,8 @@
 import { PROFILE } from '../data/profile';
 import type { Recipe } from '../types';
+import { forServings, servingsText } from './portions';
 import { isHeaderLine, scaleIngredients } from './scale';
+import { hasAmount } from './stepAmounts';
 import { sharedTime } from './waiting';
 
 /** טקסט מעוצב לשיתוף ב-WhatsApp (כוכביות = הדגשה ב-WhatsApp) */
@@ -9,7 +11,7 @@ export function recipeToShareText(recipe: Recipe, servings = recipe.servings, wi
   const lines: string[] = [];
   lines.push(`*${recipe.title}* ${recipe.emoji ?? ''}`.trim());
   const meta: string[] = [];
-  if (servings) meta.push(`🍽️ ${servings} מנות`);
+  if (servings) meta.push(`🍽️ ${servingsText(servings)}`);
   const time = sharedTime(recipe);
   if (time) meta.push(`⏱️ ${time}`);
   if (meta.length) lines.push(meta.join(' · '));
@@ -23,6 +25,8 @@ export function recipeToShareText(recipe: Recipe, servings = recipe.servings, wi
   }
   if (recipe.steps.length) {
     lines.push('*אופן ההכנה:*');
+    // בתוך ההכנה הכמויות נשארות כמו שנכתבו. מי שמקבלת את המתכון לא רואה את האפליקציה שמסבירה את זה
+    if (factor !== 1 && recipe.steps.some((s) => hasAmount(s, recipe.ingredients))) lines.push(`_כמויות שכתובות כאן, בתוך ההכנה, הן ${forServings(recipe.servings)}._`);
     recipe.steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`));
     lines.push('');
   }

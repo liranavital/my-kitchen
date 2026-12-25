@@ -130,7 +130,7 @@ test.describe('קישור או הודעה', () => {
     await app.route('**/api/import*', () => undefined); // האתר לא עונה
     await pasteByHand(app, LINK);
     await expect(app.getByRole('status')).toContainText('המתכון בדרך אלייך');
-    await button(app, 'ביטול').click();
+    await button(app, 'לעצור').click();
     await expect(box(app)).toHaveValue(LINK);
     await expect(app.getByRole('alert')).toHaveCount(0);
   });
@@ -187,7 +187,7 @@ test.describe('קישור או הודעה', () => {
     await form(app).save.click();
     await expect(app.getByRole('heading', { level: 1, name: 'סלט כרוב' })).toBeVisible();
     await go(app, '/add');
-    await button(app, /להמשיך: סלט גזר/).click();
+    await button(app, /להמשיך לכתוב\s*סלט גזר/).click();
     await expectLines(app, ingredient, ['5 גזרים', '2 שיני שום']);
   });
 
@@ -383,16 +383,16 @@ test('לכתוב מתכון: טופס ריק, ומה שהתחילה מחכה ל�
   await form(app).title.fill('עוגיות של יום שישי');
   await expect(async () => {
     await go(app, '/add');
-    await expect(button(app, /להמשיך: עוגיות של יום שישי/)).toBeVisible({ timeout: 1000 });
+    await expect(button(app, /להמשיך לכתוב\s*עוגיות של יום שישי/)).toBeVisible({ timeout: 1000 });
   }).toPass();
 
   await app.reload();
-  await button(app, /להמשיך: עוגיות של יום שישי/).click();
+  await button(app, /להמשיך לכתוב\s*עוגיות של יום שישי/).click();
   await expect(form(app).title).toHaveValue('עוגיות של יום שישי');
 
   await go(app, '/add');
   await button(app, 'להסיר את עוגיות של יום שישי').click();
   await expect(button(app, /להמשיך:/)).toHaveCount(0);
   await button(app, 'להחזיר').click();
-  await expect(button(app, /להמשיך: עוגיות של יום שישי/)).toBeVisible();
+  await expect(button(app, /להמשיך לכתוב\s*עוגיות של יום שישי/)).toBeVisible();
 });

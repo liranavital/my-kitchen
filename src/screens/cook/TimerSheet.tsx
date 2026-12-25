@@ -2,7 +2,9 @@ import { useState } from 'react';
 import Sheet from '../../components/Sheet';
 import { formatMinutes } from '../../lib/timers';
 
-const QUICK = [5, 10, 15, 20, 30, 45, 60, 90];
+const QUICK = [5, 10, 15, 20, 30, 45, 60];
+/** שתי שורות מלאות של שלושה */
+const SHOWN = 6;
 
 /** stepMinutes: הזמנים שכתובים בשלב שעל המסך. זמן הבישול של כל המתכון רק היה מבלבל כאן */
 export default function TimerSheet({ stepMinutes, onStart, onClose }: { stepMinutes: number[]; onStart: (minutes: number) => void; onClose: () => void }) {
@@ -16,7 +18,7 @@ export default function TimerSheet({ stepMinutes, onStart, onClose }: { stepMinu
         </button>
       ))}
       <div className="timer-quick">
-        {QUICK.filter((m) => !stepMinutes.includes(m)).map((m) => (
+        {QUICK.filter((m) => !stepMinutes.includes(m)).slice(-SHOWN).map((m) => (
           <button key={m} className="btn btn-ghost" onClick={() => onStart(m)}>
             {formatMinutes(m)}
           </button>

@@ -58,7 +58,7 @@ export default function NotesCard({ notes, onSave }: { notes: string; onSave: (n
             autoFocus
             rows={4}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onText={setText}
             placeholder="למשל: בפעם הבאה פחות סוכר"
           />
           <button className="btn btn-olive" onClick={async () => (await save()) && setEditing(false)}>

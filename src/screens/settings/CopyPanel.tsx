@@ -70,10 +70,10 @@ export default function CopyPanel({ recipes, damaged, onMerge }: { recipes: Reci
       )}
       <div className="copy-foot">
         <p className={`copy-status ${last ? 'done' : ''}`}>
-          {last !== null && (
+          {last !== null && !(waiting && !last) && (
             <>
               {last && <Icon name="check" size={22} />}
-              {waiting && !last ? 'העותק ירד לטלפון, ועוד לא נשלח' : lastCopyText(last)}
+              {lastCopyText(last)}
             </>
           )}
         </p>

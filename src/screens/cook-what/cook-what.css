@@ -23,6 +23,12 @@
   color: var(--accent-text);
   box-shadow: var(--shadow-1);
 }
+/* במצב כהה מה שנבחר בהיר מהסביבה, כמו בכל מקום. אחרת הוא נראה לחוץ פנימה */
+@media screen and (prefers-color-scheme: dark) {
+  .what-switch [aria-pressed='true'] {
+    background: var(--fill-strong);
+  }
+}
 
 .what-more {
   margin-top: 20px;

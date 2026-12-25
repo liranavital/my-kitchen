@@ -2,6 +2,13 @@
  * מה שהיא קבעה למתכון לקראת הבישול: כמה מנות, ואילו מצרכים כבר הוציאה.
  * נשמר בטלפון. אחרת מי שבחרה 8 מנות וקנתה לפיהן הייתה חוזרת מהסופר לכמויות של 4.
  */
+import { formatQuantity } from './scale';
+
+/** "4 מנות", אבל "מנה אחת" */
+export const servingsText = (n: number): string => (n === 1 ? 'מנה אחת' : n === 0.5 ? 'חצי מנה' : `${formatQuantity(n)} מנות`);
+/** "ל-4 מנות", "למנה אחת" */
+export const forServings = (n: number): string => (n === 1 || n === 0.5 ? `ל${servingsText(n)}` : `ל-${servingsText(n)}`);
+
 interface Portion {
   servings?: number;
   /** "3:2 ביצים": מקום ברשימה ומה שכתוב בו, כי אותה שורה יכולה לחזור פעמיים */
@@ -43,7 +50,8 @@ export function savedServings(now = Date.now(), storage: Store = localStorage): 
   return Object.fromEntries(Object.entries(read(storage, now)).flatMap(([id, p]) => (typeof p.servings === 'number' && p.servings > 0 ? [[id, p.servings]] : [])));
 }
 
-export const saveServings = (id: string, servings: number, now = Date.now(), storage: Store = localStorage) => write(id, { servings }, now, storage);
+/** undefined: כמו במתכון. אז זו לא בחירה, ואם היא תשנה את המנות במתכון עצמו הכמויות יתאימו אליו */
+export const saveServings = (id: string, servings: number | undefined, now = Date.now(), storage: Store = localStorage) => write(id, { servings }, now, storage);
 
 const tickOf = (line: string, i: number) => `${i}:${line}`;
 

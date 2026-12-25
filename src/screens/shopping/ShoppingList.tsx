@@ -48,11 +48,8 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
 
       {items.length === 0 ? (
         <div className="empty">
-          <p>
-            הרשימה ריקה.
-            <br />
-            בכל מתכון יש כפתור "לקניות", והמצרכים מגיעים לכאן לבד.
-          </p>
+          <p>הרשימה ריקה.</p>
+          <p>בכל מתכון יש כפתור "לקניות", והמצרכים מגיעים לכאן לבד.</p>
           <button className="btn" onClick={() => navigate('/', true)}>
             לכל המתכונים
           </button>

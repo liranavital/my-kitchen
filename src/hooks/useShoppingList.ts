@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { addManual, addToList, reviveList, type ShoppingItem } from '../lib/shopping';
+import { addFromRecipe, addManual, reviveList, type ShoppingItem } from '../lib/shopping';
 
 const KEY = 'mk:shopping';
 
@@ -29,7 +29,8 @@ export function useShoppingList() {
 
   return {
     items,
-    addLines: useCallback((lines: string[], title?: string) => setItems((l) => addToList(l, lines, title)), []),
+    /** all: כל המצרכים של המתכון, גם אלה שלא בחרה */
+    addLines: useCallback((picked: string[], title: string, all = picked) => setItems((l) => addFromRecipe(l, picked, all, title)), []),
     addText: useCallback((text: string) => setItems((l) => addManual(l, text)), []),
     toggle: useCallback((id: string) => setItems((l) => l.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i))), []),
     clearChecked: useCallback(() => setItems((l) => l.filter((i) => !i.checked)), []),

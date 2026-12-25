@@ -92,6 +92,7 @@
   color: var(--accent-text);
   font-size: var(--text-m);
   font-weight: 600;
+  text-align: start;
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 1.5px;
@@ -199,6 +200,40 @@ textarea.input {
   margin: 28px 2px 14px;
 }
 
+/* ---------- להמשיך משהו שנקטע: בישול, או מתכון באמצע כתיבה ---------- */
+.resume {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  margin-top: 20px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--gold-btn);
+  color: var(--gold-ink);
+  text-align: start;
+}
+.resume-writing {
+  border: 1.5px solid var(--separator);
+  background: var(--bg-elev);
+  color: var(--label);
+  box-shadow: var(--shadow-1);
+}
+.resume-writing > .icon {
+  color: var(--accent-text);
+}
+.resume span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.resume strong {
+  display: block;
+  font-size: var(--text-l);
+}
+
 /* ---------- כשאין מה להציג ---------- */
 .empty {
   padding: 36px 16px;
@@ -207,9 +242,14 @@ textarea.input {
 .empty > * + * {
   margin-top: 14px;
 }
-.empty img {
+.empty img,
+.empty-page img {
   width: 150px;
   margin-inline: auto;
+}
+.empty p,
+.empty-page p {
+  text-wrap: balance;
 }
 .empty-page {
   padding: calc(72px + var(--safe-top)) 24px 40px;
@@ -426,8 +466,13 @@ textarea.input {
   display: block;
   padding: 10px 14px 14px;
 }
+/* שם של מתכון לא משאיר מילה אחת לבד, ושם ארוך מאוד לא פותח חור ליד הכרטיס השכן */
 .card-title {
-  display: block;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  text-wrap: balance;
   font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 700;
@@ -604,6 +649,10 @@ textarea.input {
   visibility: hidden;
   transition: all 0.25s;
 }
+/* מה שבתחתית הדף מתחת להודעה: אפשר לגלול אליו גם בזמן שהיא מוצגת */
+html:has(.toast.show) .recipe-page {
+  padding-bottom: calc(var(--bottom-space) + 7rem);
+}
 .toast.show {
   opacity: 1;
   visibility: visible;
@@ -633,6 +682,11 @@ html:has(.cook-foot, .form-save, .sheet-backdrop:not(.closing) .sheet-content:la
 }
 html:has(.cook-foot, .form-save, .sheet-backdrop:not(.closing) .sheet-content:last-child) .toast.show {
   transform: translate(-50%, 0);
+}
+
+/* בעריכה, מתחת ל"חזרה" ולא מעליה */
+html:has(.form-save) .toast {
+  top: calc(5rem + env(safe-area-inset-top));
 }
 
 html:has(.sheet-foot) .toast {
@@ -791,7 +845,28 @@ html:has(.sheet-foot) .toast {
   text-decoration: line-through;
 }
 
-/* מספר של שלב (דף המתכון, הטופס) */
+/* ---------- שלבי ההכנה (דף המתכון, ומתכון שעוד לא בספר) ---------- */
+.steps li {
+  display: flex;
+  gap: 14px;
+}
+.steps li + li {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--separator);
+}
+.steps li > div {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.2rem;
+  line-height: 1.6;
+}
+.steps :is(h3, h4) {
+  color: var(--accent-text);
+  font-size: 1.3rem;
+}
+
+/* מספר של שלב, גם בטופס */
 .step-num {
   flex-shrink: 0;
   display: grid;

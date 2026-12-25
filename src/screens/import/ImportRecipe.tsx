@@ -7,6 +7,7 @@ import RecipePreview from '../../components/RecipePreview';
 import { useToast } from '../../components/Toast';
 import { PROFILE } from '../../data/profile';
 import { navigate } from '../../hooks/useHashRoute';
+import { sceneUrl } from '../../lib/art';
 import { isIOS, isStandalone } from '../../lib/install';
 import { normalize } from '../../lib/search';
 import { decodeRecipe, sameRecipe, type SharedRecipe } from '../../lib/shareLink';
@@ -50,9 +51,10 @@ export default function ImportRecipe({ data, recipes, onAdd }: { data: string; r
       <div className="page">
         <BackHeader title="מתכון בשבילך" />
         <div className="empty">
+          <img src={sceneUrl('notebook')} alt="" />
           <h2>הקישור לא שלם</h2>
           <p>כנראה חלק ממנו נחתך בדרך. אפשר לבקש שישלחו אותו שוב.</p>
-          <button className="btn btn-primary" onClick={() => navigate('/', true)}>
+          <button className="btn btn-primary btn-xl" onClick={() => navigate('/', true)}>
             לספר המתכונים
           </button>
         </div>

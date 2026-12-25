@@ -1,7 +1,7 @@
 import { categoryOf, type CategoryId, type Recipe } from '../types';
 import { OCCASIONS, type OccasionId } from './hebcal';
 import { splitIngredient } from './ingredientName';
-import { meaningFrom, meaningOf } from './meanings';
+import { hasFood, meaningFrom, meaningOf, otherName } from './meanings';
 import { normalize } from './normalize';
 import { isHeaderLine } from './scale';
 import { fold, matchWord, slipTo, slipToStart, wordOf, type Match, type Word } from './words';
@@ -27,6 +27,8 @@ const PAIRS: [RegExp, string][] = [
   [/(^| )([והבל]?)(?:תפוחי? ה?אדמה|תפוא)(?= |$)/g, '$1$2תפוחי~אדמה'],
   [/(^| )([והבל]?)שמנ זית(?= |$)/g, '$1$2שמנ~זית'],
   [/(^| )([והבל]?)ימימ קרימ(?= |$)/g, '$1$2ימימ~קרימ'],
+  // "שניצלים מחזה עוף". רק מילים ש-מ לפניהן היא תמיד אות שימוש
+  [/(^| )מ(חזה|פילה|בשר|קמח|בקר|הודו|פרגיות)(?= |$)/g, '$1$2'],
   [/(^| )פלפל (שחור|לבנ|אנגלי|גרוס)(?= |$)/g, '$1פלפל~$2'],
 ];
 const textOf = (text: string) => PAIRS.reduce((t, [pair, joined]) => t.replace(pair, joined), fold(normalize(text)));
@@ -60,7 +62,7 @@ const foodsOf = once((r) => r.ingredients.filter((line) => !isHeaderLine(line)).
 // ---- מה היא מחפשת ----
 
 /** מילים שלא אומרות מה לחפש */
-const FILLERS = split(fold(normalize('משהו משו של עם את לי בא אני רוצה מתכון מתכונים מתכוני המתכון איך מה מכינים עושים להכין לעשות לבשל לאכול טעים טעימה טוב יום ליום')));
+const FILLERS = split(fold(normalize('משהו משו של עם את לי בא אני רוצה מתכון מתכונים מתכוני המתכון איך מה מכינים עושים להכין לעשות לבשל לאכול טעים טעימה טוב יום ליום ארוחה ארוחת ארוחות לארוחת לארוחה מנה מנות')));
 
 /** "מש" בדרך ל"משהו", "מתכ" בדרך ל"מתכון" */
 const startsFiller = (word: string) => (word.length > 1 && 'משהו'.startsWith(word)) || (word.length > 2 && FILLERS.some((f) => f.startsWith(word)));
@@ -142,7 +144,31 @@ function rank(recipes: Recipe[], terms: Term[], phrase: string | null, scoreOf: 
 
 /** חיפוש בספר: מה שמתאים ממש, ורק אם אין כזה אז מה שקרוב */
 export function findRecipes(recipes: Recipe[], query: string): Found {
-  return findTerms(recipes, searchTerms(query), ` ${textOf(query)}`);
+  const typed = normalize(query);
+  const avoid = typed.match(WITHOUT);
+  if (avoid) return findWithout(recipes, avoid[2], typed.replace(WITHOUT, ' '));
+  const found = findTerms(recipes, searchTerms(query), ` ${textOf(query)}`);
+  const other = found.how === 'exact' ? null : otherName(typed);
+  const again = other && findRecipes(recipes, other);
+  return again && again.how === 'exact' ? again : found;
+}
+
+/** "בלי ביצים", "עוגה ללא חלב" */
+const WITHOUT = /(^| )(?:בלי|ללא) (\S{2,})/;
+/** דברים שעושים, ולא מצרכים: "אפייה" כתובה גם ב"אבקת אפייה" */
+const NOT_FOOD = /^(אפי|ליש|בישול|טיגונ|תנור|מיקסר|גלוטנ)/;
+
+/** מתכון שכתוב עליו "בלי אפייה", ואם אין כזה, מתכונים שהמצרך לא נמצא בהם */
+function findWithout(recipes: Recipe[], food: string, rest: string): Found {
+  const says = (r: Recipe) => normalize([r.title, ...r.tags].join(' \n ')).match(WITHOUT)?.[2].startsWith(food) ?? false;
+  let fits = recipes.filter(says);
+  if (fits.length === 0 && !NOT_FOOD.test(food)) {
+    const word = wordOf(fold(food));
+    const has = hasFood(food) ?? ((r: Recipe) => foodsOf(r).some((w) => matchWord(word, w) > 0));
+    // מצרך שלא מופיע בשום מתכון הוא כנראה מילה שלא הבנו
+    if (recipes.some(has)) fits = recipes.filter((r) => r.ingredients.length > 0 && !has(r));
+  }
+  return fits.length > 0 ? findRecipes(fits, rest) : { recipes: [], how: 'slip' };
 }
 
 function findTerms(recipes: Recipe[], words: string[], phrase: string): Found {
@@ -180,7 +206,7 @@ function withSlip(recipes: Recipe[], terms: Term[]): Recipe[] {
   for (const term of terms) {
     if (recipes.some((r) => scoreTerm(r, term) > 0)) continue;
     const titles = recipes.flatMap((r) => titleOf(r).words);
-    let close = closest(titles, (w) => slipTo(term.word, w));
+    let close = closest(titles, (w) => slipTo(term.word, w, terms.length === 1));
     if (close.length === 0 && term.last) close = closest(titles, (w) => slipToStart(term.word, w));
     // במצרכים יש הרבה יותר מילים, ולכן שם רק טעות שקל לעשות: "סלמון" הוא לא "חלמון"
     const inFoods = close.length === 0 && term.word.text.length > 4;

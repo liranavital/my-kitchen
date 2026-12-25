@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Recipe } from '../../types';
 import Bloom from '../../components/Bloom';
-import Icon from '../../components/Icon';
 import NotesCard from '../../components/NotesCard';
 import PhotoButton from '../../components/PhotoButton';
 import RecipeImage from '../../components/RecipeImage';
@@ -54,7 +53,7 @@ export default function CookFinish({ recipe, cookedTotal, onCooked, onSaveNotes,
       )}
       <NotesCard notes={recipe.notes} onSave={onSaveNotes} />
       <button className="btn btn-primary btn-xl" onClick={() => goBack(`/recipe/${encodeURIComponent(recipe.id)}`)}>
-        <Icon name="check" /> חזרה למתכון
+        חזרה למתכון
       </button>
       <button className="btn btn-block" onClick={() => navigate('/', true)}>
         לכל המתכונים

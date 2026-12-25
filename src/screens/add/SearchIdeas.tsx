@@ -97,7 +97,7 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
           value={query}
           // המתכונים של האפליקציה נמצאים בטלפון, ולכן אפשר לחפש תוך כדי כתיבה
           onChange={(e) => (demo ? ask(e.target.value) : setQuery(e.target.value))}
-          placeholder="מה בא לך לבשל?"
+          placeholder="למשל: פשטידה"
           aria-label="מה בא לך לבשל?"
         />
         <button type="submit">לחפש</button>

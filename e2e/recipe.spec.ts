@@ -88,3 +88,48 @@ test('מתכון מודפס על דף אחד, שחור על לבן גם כשהט
   });
   expect(look).toEqual({ text: 'rgb(51, 35, 26)', sideBySide: true });
 });
+
+test('הכפילה את המנות אחרי שהמצרכים כבר ברשימה: הכמויות מתעדכנות, ולא נוספות', async ({ app }) => {
+  const list = app.locator('.shop-list');
+  await go(app, '/recipe/seed-shakshuka');
+  await app.getByRole('button', { name: 'לקניות' }).click();
+  await app.getByRole('button', { name: /להוסיף לרשימה/ }).click();
+  await go(app, '/shopping');
+  await expect(list.filter({ hasText: 'ביצים' })).toContainText('6 ביצים');
+
+  await go(app, '/recipe/seed-shakshuka');
+  await app.getByRole('button', { name: 'כפול' }).click();
+  await app.getByRole('button', { name: 'לקניות' }).click();
+  await expect(app.getByRole('dialog')).toContainText('ברשימה רשומה כמות אחרת');
+  await app.getByRole('button', { name: /לעדכן את הרשימה/ }).click();
+  await expect(app.getByRole('status').filter({ hasText: 'רשימת הקניות עודכנה' })).toBeVisible();
+  await go(app, '/shopping');
+  await expect(list.filter({ hasText: 'ביצים' })).toContainText('12 ביצים');
+});
+
+test('"כמו במתכון" הוא לא בחירה: אחרי תיקון של מספר המנות הכמויות הן בדיוק מה שכתבה', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka');
+  const first = app.locator('.ingredients .ing-text').first();
+  const before = await first.innerText();
+  await app.getByRole('button', { name: 'כפול' }).click();
+  await expect(first).not.toHaveText(before);
+  await app.getByRole('button', { name: 'כמו במתכון' }).click();
+  await app.getByRole('button', { name: 'עריכה' }).click();
+  await app.getByLabel('מנות', { exact: true }).fill('8');
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await expect(app.locator('.recipe-meta')).toContainText('8 מנות');
+  await expect(first).toHaveText(before);
+  await expect(app.getByText('הכמויות כאן')).toHaveCount(0);
+});
+
+test('מתכון שיש בו רק שם: אין "לקניות" ואין מספר מנות', async ({ app }) => {
+  await go(app, '/new/bare');
+  await app.getByLabel('איך קוראים למתכון?').fill('הקובה של רבקה');
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  const anyway = app.getByRole('dialog').getByRole('button', { name: /לשמור/ });
+  await expect(anyway.or(app.getByRole('heading', { level: 1, name: 'הקובה של רבקה' })).first()).toBeVisible();
+  if (await anyway.isVisible()) await anyway.click();
+  await expect(app.getByRole('heading', { level: 1, name: 'הקובה של רבקה' })).toBeVisible();
+  await expect(app.getByRole('button', { name: 'לקניות' })).toHaveCount(0);
+  await expect(app.locator('.recipe-page')).not.toContainText('מנות');
+});

@@ -15,7 +15,7 @@ import { petalPopFrom } from '../../lib/celebrate';
 import { cookedSummary } from '../../lib/cooked';
 import { OCCASIONS } from '../../lib/hebcal';
 import { getCookProgress } from '../../lib/cookProgress';
-import { savedTicks } from '../../lib/portions';
+import { forServings, savedTicks, servingsText } from '../../lib/portions';
 import { scaleIngredients } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
 import { cookSteps } from '../../lib/steps';
@@ -35,11 +35,13 @@ interface Props {
   onToggleFavorite: () => void;
   onSaveNotes: (notes: string) => Promise<void>;
   onDelete: () => Promise<void>;
-  onAddToShopping: (lines: string[]) => void;
+  onAddToShopping: (picked: string[], all: string[]) => void;
   isListed: (line: string) => boolean;
+  /** ברשימת הקניות כתובה כמות אחרת. all: כל המצרכים בכמויות שעל המסך */
+  isChanged: (line: string, all: string[]) => boolean;
 }
 
-export default function RecipeView({ recipe, servings, onServingsChange, onToggleFavorite, onSaveNotes, onDelete, onAddToShopping, isListed }: Props) {
+export default function RecipeView({ recipe, servings, onServingsChange, onToggleFavorite, onSaveNotes, onDelete, onAddToShopping, isListed, isChanged }: Props) {
   const toast = useToast();
   const [sheet, setSheet] = useState<'shopping' | 'share' | 'delete' | null>(null);
   const close = () => setSheet(null);
@@ -49,6 +51,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
     if (leaving) void onDelete().finally(() => setLeaving(false));
   }, [leaving]);
   const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
+  const toBuy = scaleIngredients(recipe.ingredients, factor);
   const total = totalMinutes(recipe);
   const cooked = cookedSummary(recipe.cookedCount, recipe.lastCooked);
   const steps = cookSteps(recipe.steps);
@@ -78,9 +81,11 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
               <Icon name="timer" size={22} /> {waiting.minutes ? timeLabel(recipe) : formatMinutes(total)}
             </span>
           )}
-          <span>
-            <Icon name="plate" size={22} /> {servings} מנות
-          </span>
+          {recipe.ingredients.length > 0 && (
+            <span>
+              <Icon name="plate" size={22} /> <Words>{servingsText(servings)}</Words>
+            </span>
+          )}
         </p>
         {parts && <p className="hint">{parts}</p>}
         {waiting.overnight && <p className="recipe-ahead">מתחילים ערב קודם</p>}
@@ -106,10 +111,12 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
             <Icon name="heart" size={28} filled={recipe.favorite} />
             {recipe.favorite ? 'אהוב' : 'לאהובים'}
           </button>
-          <button onClick={() => setSheet('shopping')}>
-            <Icon name="cart" size={28} />
-            לקניות
-          </button>
+          {recipe.ingredients.length > 0 && (
+            <button onClick={() => setSheet('shopping')}>
+              <Icon name="cart" size={28} />
+              לקניות
+            </button>
+          )}
           <button onClick={() => setSheet('share')}>
             <Icon name="share" size={28} />
             לשלוח
@@ -130,7 +137,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
       {steps.length > 0 && (
         <section className="recipe-steps">
           <h2 className="section-title">איך מכינים</h2>
-          {fixedAmounts && <p className="recipe-ahead">כמויות שכתובות כאן, בתוך ההכנה, הן ל-{recipe.servings} מנות.</p>}
+          {fixedAmounts && <p className="recipe-ahead">כמויות שכתובות כאן, בתוך ההכנה, הן {forServings(recipe.servings)}.</p>}
           <ol className="steps panel">
             {steps.map((step, i) => (
               <li key={i}>
@@ -185,14 +192,16 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
       {sheet === 'share' && <ShareSheet recipe={recipe} servings={servings} onClose={close} />}
       {sheet === 'shopping' && (
         <AddToShopping
-          lines={scaleIngredients(recipe.ingredients, factor)}
+          lines={toBuy}
           ready={savedTicks(recipe.id, recipe.ingredients)}
           isListed={isListed}
+          isChanged={(line) => isChanged(line, toBuy)}
           onClose={close}
           onAdd={(lines) => {
-            onAddToShopping(lines);
+            const updated = lines.some((line) => isChanged(line, toBuy));
+            onAddToShopping(lines, toBuy);
             close();
-            toast(lines.length === 1 ? 'נוסף לרשימת הקניות' : `${lines.length} דברים נוספו לרשימת הקניות`, { label: 'לרשימה', passing: true, onClick: () => navigate('/shopping') });
+            toast(updated ? 'רשימת הקניות עודכנה' : lines.length === 1 ? 'נוסף לרשימת הקניות' : `${lines.length} דברים נוספו לקניות`, { label: 'לרשימה', passing: true, onClick: () => navigate('/shopping') });
           }}
         />
       )}

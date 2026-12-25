@@ -11,24 +11,28 @@ interface Props {
   ready: ReadonlySet<number>;
   /** השורה כבר ברשימה, מהפעם הקודמת שהמתכון הזה נוסף */
   isListed: (line: string) => boolean;
+  /** השורה ברשימה בכמות אחרת, כי מספר המנות השתנה מאז */
+  isChanged: (line: string) => boolean;
   onAdd: (lines: string[]) => void;
   onClose: () => void;
 }
 
-/** מסומן מה שכנראה צריך לקנות. מלח, קמח ומה שכבר ברשימה מופיעים בנפרד, ובלי סימון */
-export default function AddToShopping({ lines, ready, isListed, onAdd, onClose }: Props) {
+/** מסומן מה שכנראה צריך לקנות, ומה שהכמות שלו השתנתה. מלח, קמח ומה שכבר ברשימה מופיעים בנפרד, ובלי סימון */
+export default function AddToShopping({ lines, ready, isListed, isChanged, onAdd, onClose }: Props) {
   // נקבע בפתיחה: אחרת ההוספה עצמה הייתה מזיזה שורות בזמן שהחלון נסגר
   const [groups] = useState(() => {
     const items = lines.flatMap((line, at) => (isBuyable(line) ? [{ line, at }] : []));
-    const listed = items.filter(({ line }) => isListed(line));
-    const usual = items.filter((i) => !listed.includes(i) && isPantryBasic(i.line));
+    const kindOf = (line: string) => (isChanged(line) ? 'changed' : isListed(line) ? 'listed' : isPantryBasic(line) ? 'usual' : 'new');
+    const group = (kind: ReturnType<typeof kindOf>, title: string, on: boolean) => ({ kind, title, on, items: items.filter(({ line }) => kindOf(line) === kind) });
     return [
-      { title: '', items: items.filter((i) => !listed.includes(i) && !usual.includes(i)), on: true },
-      { title: 'כבר ברשימת הקניות', items: listed, on: false },
-      { title: 'בדרך כלל יש בבית', items: usual, on: false },
+      group('changed', 'ברשימה רשומה כמות אחרת. נעדכן אותה', true),
+      group('new', '', true),
+      group('listed', 'כבר ברשימת הקניות', false),
+      group('usual', 'בדרך כלל יש בבית', false),
     ].filter((g) => g.items.length > 0);
   });
   const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set(groups.flatMap((g) => (g.on ? g.items.map((i) => i.at) : [])).filter((at) => !ready.has(at))));
+  const updating = groups.some((g) => g.kind === 'changed' && g.items.some((i) => picked.has(i.at)));
   const toggle = (at: number) =>
     setPicked((prev) => {
       const next = new Set(prev);
@@ -42,13 +46,14 @@ export default function AddToShopping({ lines, ready, isListed, onAdd, onClose }
       tall
       foot={
         <button className="btn btn-primary btn-xl" disabled={picked.size === 0} onClick={() => onAdd(lines.filter((_, at) => picked.has(at)))}>
-          <Icon name="cart" /> להוסיף לרשימה{picked.size > 0 && ` (${picked.size})`}
+          <Icon name="cart" /> {updating ? 'לעדכן את הרשימה' : 'להוסיף לרשימה'}
+          {picked.size > 0 && ` (${picked.size})`}
         </button>
       }
     >
       <p className="hint">לחיצה על שורה מוסיפה או מורידה אותה.</p>
-      {groups.map(({ title, items }) => (
-        <section key={title}>
+      {groups.map(({ kind, title, items }) => (
+        <section key={kind}>
           {title && <h3 className="buy-group">{title}</h3>}
           <ul className="ingredients buy">
             {items.map(({ line, at }) => (

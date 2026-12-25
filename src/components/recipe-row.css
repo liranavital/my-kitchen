@@ -41,6 +41,7 @@
   font-family: var(--font-display);
   font-size: 1.35rem;
   line-height: 1.25;
+  text-wrap: balance;
 }
 .row-note {
   display: block;

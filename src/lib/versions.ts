@@ -20,7 +20,6 @@ interface StoredVersion extends PastVersion {
 /** רשומה של מתכון בספר */
 export type RecipeRecord = Recipe & { past?: StoredVersion[] };
 
-/** מספיק כדי שכמה תיקוני הערות לא ידחקו החוצה את הגרסה הטובה */
 const KEEP = 5;
 
 /** מה נחשב תוכן, ואיך קוראים לו על המסך. הלב ויומן הבישולים הם לא תוכן */
@@ -36,18 +35,26 @@ const PARTS: [string, (r: Recipe) => unknown][] = [
 ];
 const text = (part: unknown) => (typeof part === 'string' ? part : (JSON.stringify(part) ?? ''));
 
-/** "המצרכים (5 במקום 1), ההערות", או ריק כשהתוכן זהה */
-export const whatDiffers = (version: Recipe, now: Recipe): string =>
-  PARTS.filter(([, part]) => text(part(version)) !== text(part(now)))
-    .map(([name, part]) => {
-      const [was, is] = [part(version), part(now)];
-      // כמה שורות היו וכמה יש: ככה רואים מיד איפה חסר משהו. הרווחים קשיחים, כדי שהסוגריים לא יישברו בין שורות
-      const counted = (name === 'המצרכים' || name === 'ההכנה') && Array.isArray(was) && Array.isArray(is) && was.length !== is.length;
-      return counted ? `${name} (${was.length}\u00A0במקום\u00A0${is.length})` : name;
-    })
-    .join(', ');
+/** באילו חלקים הגרסאות שונות */
+const changedParts = (a: Recipe, b: Recipe): string[] => PARTS.filter(([, part]) => text(part(a)) !== text(part(b))).map(([name]) => name);
 
-export const sameContent = (a: Recipe, b: Recipe): boolean => whatDiffers(a, b) === '';
+export const sameContent = (a: Recipe, b: Recipe): boolean => changedParts(a, b).length === 0;
+
+/** "היו 12 מצרכים, ועכשיו אין." כמה שורות היו וכמה יש: ככה רואים מיד איפה חסר משהו */
+function counted(was: string[], is: string[], one: string, many: string): string {
+  if (was.length === is.length) return '';
+  const before = was.length === 0 ? `לא היו ${many}` : was.length === 1 ? `היה ${one} אחד` : `היו ${was.length} ${many}`;
+  return `${before}, ועכשיו ${is.length === 0 ? 'אין' : is.length === 1 ? 'אחד' : is.length}.`;
+}
+const spoken = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} ו${words.at(-1)}` : words[0]);
+
+/** מה היה אחרת בגרסה הקודמת, או ריק כשהתוכן זהה */
+export function whatDiffers(version: Recipe, now: Recipe): string {
+  const counts = { המצרכים: counted(version.ingredients, now.ingredients, 'מצרך', 'מצרכים'), ההכנה: counted(version.steps, now.steps, 'שלב', 'שלבים') };
+  const said = Object.values(counts).filter(Boolean);
+  const rest = changedParts(version, now).filter((name) => !counts[name as keyof typeof counts]);
+  return [...said, rest.length > 0 && `${said.length > 0 ? 'שונים גם' : 'מה שונה'}: ${spoken(rest)}.`].filter(Boolean).join(' ');
+}
 
 /** הגרסאות הקודמות שברשומה, מהאחרונה לראשונה */
 export function readPast(record: unknown, current: Recipe): PastVersion[] {
@@ -62,9 +69,28 @@ export function readPast(record: unknown, current: Recipe): PastVersion[] {
   });
 }
 
+const onlyNote = (a: Recipe, b: Recipe) => changedParts(a, b).join() === 'ההערות';
+
+/**
+ * ההערה נשמרת מעצמה בכל פעם שהטלפון ננעל באמצע הכתיבה. כל עוד היא רק גדלה, שום מילה לא הלכה לאיבוד
+ * והגרסה שלפני ההערה כבר שמורה.
+ */
+const growingNote = (next: Recipe, current: Recipe, [last]: PastVersion[]) =>
+  !!last && onlyNote(next, current) && onlyNote(last.recipe, current) && next.notes.includes(current.notes.trim());
+
+/** כשאין מקום יוצא קודם תיקון ישן של הערה, ורק אחריו גרסה שיש בה מצרכים או הכנה אחרים. האחרונה תמיד נשארת */
+function makeRoom(versions: PastVersion[], next: Recipe) {
+  while (versions.length > KEEP) {
+    let out = versions.length - 1;
+    while (out > 0 && !onlyNote(versions[out].recipe, versions[out - 1]?.recipe ?? next)) out--;
+    versions.splice(out > 0 ? out : versions.length - 1, 1);
+  }
+}
+
 /** הרשומה החדשה של המתכון, עם מה שהיה כתוב בו עד עכשיו */
 export function withPast(next: Recipe, current: Recipe, past: PastVersion[], now = Date.now()): RecipeRecord {
-  const kept = [{ until: now, recipe: current }, ...past].filter((v) => !sameContent(v.recipe, next)).slice(0, KEEP);
+  const kept = [...(growingNote(next, current, past) ? [] : [{ until: now, recipe: current }]), ...past].filter((v) => !sameContent(v.recipe, next));
+  makeRoom(kept, next);
   let image = next.image;
   const stored = kept.map(({ until, recipe }): StoredVersion => {
     const sameImage = recipe.image === image;

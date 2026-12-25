@@ -129,8 +129,8 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
         <GrowingField
           ref={nameRef}
           value={fields.title ?? ''}
-          onChange={(e) => {
-            set({ title: e.target.value.replace(/\s*\n\s*/g, ' ') });
+          onText={(title) => {
+            set({ title: title.replace(/\s*\n\s*/g, ' ') });
             setMissingName(false);
           }}
           onKeyDown={(e) => {
@@ -183,7 +183,7 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
         </summary>
         <label className="field">
           <span>ההערות שלי</span>
-          <GrowingField rows={3} enterKeyHint="enter" value={fields.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} placeholder="הטריק הקטן שעושה את ההבדל" />
+          <GrowingField rows={3} enterKeyHint="enter" value={fields.notes ?? ''} onText={(notes) => set({ notes })} placeholder="הטריק הקטן שעושה את ההבדל" />
         </label>
         <label className="field">
           <span>של מי המתכון?</span>
@@ -191,7 +191,7 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
         </label>
         <label className="field">
           <span>הסיפור של המתכון</span>
-          <GrowingField rows={3} enterKeyHint="enter" value={fields.story ?? ''} onChange={(e) => set({ story: e.target.value })} placeholder="מאיפה הוא הגיע? מתי מכינים אותו?" />
+          <GrowingField rows={3} enterKeyHint="enter" value={fields.story ?? ''} onText={(story) => set({ story })} placeholder="מאיפה הוא הגיע? מתי מכינים אותו?" />
         </label>
         <h3>לאיזה חג הוא מתאים?</h3>
         <ChipPicker label="חגים" options={OCCASION_OPTIONS} value={fields.occasions} onChange={(occasions) => set({ occasions })} />

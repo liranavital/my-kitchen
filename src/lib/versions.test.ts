@@ -8,9 +8,12 @@ const now = recipe({ notes: '', image: undefined, ingredients: ['קמח'] });
 
 describe('מה שונה בין שתי גרסאות', () => {
   it('במילים שלה, עם מספר השורות כשחסר משהו', () => {
-    expect(whatDiffers({ ...now, ingredients: ['קמח', '3 ביצים', 'סוכר'], notes: 'הסוד' }, now)).toBe('המצרכים (3\u00A0במקום\u00A01), ההערות');
-    expect(whatDiffers({ ...now, title: 'אחר', ingredients: ['סולת'], image: PHOTO }, now)).toBe('השם, המצרכים, התמונה');
-    expect(whatDiffers({ ...now, servings: 9, story: 'סיפור', tags: ['קל'] }, now)).toBe('המנות והזמנים, הסיפור, הסוג');
+    expect(whatDiffers({ ...now, ingredients: ['קמח', '3 ביצים', 'סוכר'], notes: 'הסוד' }, now)).toBe('היו 3 מצרכים, ועכשיו אחד. שונים גם: ההערות.');
+    expect(whatDiffers({ ...now, title: 'אחר', ingredients: ['סולת'], image: PHOTO }, now)).toBe('מה שונה: השם, המצרכים והתמונה.');
+    expect(whatDiffers({ ...now, servings: 9, story: 'סיפור', tags: ['קל'] }, now)).toBe('מה שונה: המנות והזמנים, הסיפור והסוג.');
+    const empty = { ...now, ingredients: [], steps: [] };
+    expect(whatDiffers({ ...now, steps: ['א', 'ב'] }, empty)).toBe('היה מצרך אחד, ועכשיו אין. היו 2 שלבים, ועכשיו אין.');
+    expect(whatDiffers(empty, { ...now, steps: ['א', 'ב'] })).toBe('לא היו מצרכים, ועכשיו אחד. לא היו שלבים, ועכשיו 2.');
   });
 
   it('לב, יומן בישולים ותאריכים הם לא שינוי בתוכן', () => {
@@ -35,6 +38,27 @@ describe('הגרסאות הקודמות שברשומה', () => {
     const many = Array.from({ length: 9 }, (_, i) => recipe({ title: `גרסה ${i}` }));
     expect(readPast(saveAll(many), many[8]).map((v) => v.recipe.title)).toEqual(['גרסה 7', 'גרסה 6', 'גרסה 5', 'גרסה 4', 'גרסה 3']);
     expect(withPast(recipe({ favorite: false }), recipe({ favorite: true }), [])).not.toHaveProperty('past');
+  });
+
+  const note = (notes: string, rest: Partial<Recipe> = {}) => recipe({ notes, ...rest });
+  const notesOf = (all: Recipe[]) => readPast(saveAll(all), all.at(-1)!).map((v) => v.recipe.notes);
+
+  it('הערה שנשמרת שוב ושוב תוך כדי כתיבה היא שינוי אחד', () => {
+    expect(notesOf([note(''), note('פחות'), note('פחות סוכר'), note('פחות סוכר, ויותר קינמון')])).toEqual(['']);
+  });
+
+  it('הערה שנמחקה או הוחלפה תמיד שמורה', () => {
+    expect(notesOf([note(''), note('הסוד של סבתא'), note('')])).toEqual(['הסוד של סבתא']);
+    expect(notesOf([note('א'), note('הסוד של סבתא'), note('משהו אחר')])).toEqual(['הסוד של סבתא', 'א']);
+  });
+
+  it('הרבה תיקוני הערות לא דוחקים החוצה את הגרסה עם המצרכים', () => {
+    const good = note('0', { ingredients: ['קמח', 'סוכר', 'ביצים'] });
+    const many = Array.from({ length: 12 }, (_, i) => note(`${i}`, { ingredients: ['קמח'] }));
+    const past = readPast(saveAll([good, ...many]), many[11]).map((v) => v.recipe);
+    expect(past).toHaveLength(5);
+    expect(past.map((r) => r.ingredients.length)).toEqual([1, 1, 1, 1, 3]);
+    expect(past[0].notes).toBe('10');
   });
 
   it('גרסה שחזרה לספר כבר לא "קודמת"', () => {

@@ -2,9 +2,9 @@
 .greeting {
   display: inline-block;
 }
-/* אותיות ענקיות בטלפון צר: "לילה טוב" נשאר בשורה אחת ליד החלון */
+/* "צהריים טובים, פרח" נכנס בשורה אחת ליד החלון, וגובה הראש לא משתנה לפי השעה */
 .home h1 {
-  font-size: min(var(--text-2xl), 11vw);
+  font-size: min(1.65rem, 11vw);
 }
 
 /* מה שמיוחד היום: נר של חנוכה, ערב שבת, מה שבישלה אתמול */
@@ -154,6 +154,7 @@
   font-size: 1.55rem;
   font-weight: 900;
   line-height: 1.15;
+  text-wrap: balance;
 }
 .today-reason {
   color: var(--label-2);
@@ -191,39 +192,6 @@
   margin-top: 12px;
 }
 
-/* בישול שנקטע באמצע */
-.resume {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 76px;
-  margin-top: 20px;
-  padding: 12px 18px;
-  border: 0;
-  border-radius: var(--r-lg);
-  background: var(--gold-btn);
-  color: var(--gold-ink);
-  text-align: start;
-}
-.resume-writing {
-  border: 1.5px solid var(--separator);
-  background: var(--bg-elev);
-  color: var(--label);
-  box-shadow: var(--shadow-1);
-}
-.resume-writing > .icon {
-  color: var(--accent-text);
-}
-.resume span {
-  flex: 1;
-  min-width: 0;
-  line-height: 1.35;
-}
-.resume strong {
-  display: block;
-  font-size: var(--text-l);
-}
 .category-list {
   margin-top: 18px;
 }

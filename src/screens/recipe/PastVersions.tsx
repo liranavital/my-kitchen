@@ -30,7 +30,7 @@ export default function PastVersions({ recipe }: { recipe: Recipe }) {
               <li key={until}>
                 <span>
                   <strong>לפני השינוי {when(until)}</strong>
-                  <small>מה היה שם אחרת: {whatDiffers(version, recipe)}</small>
+                  <small>{whatDiffers(version, recipe)}</small>
                 </span>
                 <button
                   className="btn btn-ghost btn-sm"

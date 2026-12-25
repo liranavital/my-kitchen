@@ -62,8 +62,7 @@ export default function LinesEditor({ lines, onChange, item, placeholder, addLab
                   aria-label={`${item} ${i + 1}`}
                   value={line.text}
                   placeholder={i === 0 ? placeholder : undefined}
-                  onChange={(e) => {
-                    const { value } = e.target;
+                  onText={(value) => {
                     // מקלדות מסוימות לא שולחות Enter אלא ירידת שורה, וככה גם מגיע טקסט שהודבק
                     if (!value.includes('\n')) return onChange(replaceLine(lines, line.id, [value]));
                     const parts = splitPasted(value);

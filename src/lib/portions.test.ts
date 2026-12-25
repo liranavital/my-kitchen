@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearPortion, savedServings, savedTicks, saveServings, saveTicks } from './portions';
+import { clearPortion, forServings, savedServings, savedTicks, saveServings, saveTicks, servingsText } from './portions';
 
 function memory(initial?: string) {
   const m = new Map<string, string>(initial === undefined ? [] : [['mk:portions', initial]]);
@@ -16,6 +16,16 @@ describe('כמה מנות', () => {
     saveServings('a', 9, HOUR, s);
     expect(savedServings(2 * 24 * HOUR, s)).toEqual({ a: 9, b: 3 });
     expect(savedServings(4 * 24 * HOUR + 2 * HOUR, s)).toEqual({});
+  });
+  it('חזרה ל"כמו במתכון" היא לא בחירה, ולא נזכרת', () => {
+    const s = memory();
+    saveServings('a', 8, 0, s);
+    saveServings('a', undefined, 1, s);
+    expect(savedServings(2, s)).toEqual({});
+  });
+  it('אומרים "מנה אחת" ולא "1 מנות"', () => {
+    expect([0.5, 1, 1.5, 4].map(servingsText)).toEqual(['חצי מנה', 'מנה אחת', '1½ מנות', '4 מנות']);
+    expect([0.5, 1, 1.5, 4].map(forServings)).toEqual(['לחצי מנה', 'למנה אחת', 'ל-1½ מנות', 'ל-4 מנות']);
   });
 });
 

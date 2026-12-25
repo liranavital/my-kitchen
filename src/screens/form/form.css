@@ -16,6 +16,10 @@
   line-height: 1.35;
   font-weight: 700;
 }
+/* הדוגמה לא נראית כמו שם שכבר כתבו */
+.form-page > .field textarea::placeholder {
+  font-weight: 400;
+}
 .field-missing {
   display: block;
   margin-top: 8px;
@@ -38,6 +42,13 @@
   flex-wrap: wrap;
   gap: 10px 16px;
   margin-top: 16px;
+}
+.photo-field > div:last-child {
+  flex: 1 1 10rem; /* ליד התמונה, ובמסך צר עם אותיות גדולות מתחתיה */
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
 }
 .photo-field .recipe-img {
   width: 8rem;

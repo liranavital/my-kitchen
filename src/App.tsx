@@ -7,7 +7,8 @@ import { TimersProvider } from './hooks/useTimers';
 import { cookingNow } from './lib/cookProgress';
 import { saveServings, savedServings } from './lib/portions';
 import { draftToRecipe } from './lib/recipe';
-import { isListed } from './lib/shopping';
+import { sceneUrl } from './lib/art';
+import { isAmountChanged, isListed } from './lib/shopping';
 import Rescue from './components/Rescue';
 import TabBar, { TAB_ROUTES } from './components/TabBar';
 import TimerDock from './components/TimerDock';
@@ -151,7 +152,7 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
     case 'category':
       return <CategoryPage category={route.category} recipes={recipes} onToggleFavorite={toggleFavorite} onAdd={addToBook} />;
     case 'what':
-      return <CookWhat recipes={recipes} onAddMissing={shopping.addLines} />;
+      return <CookWhat recipes={recipes} shopping={shopping} />;
     case 'add':
       return <AddRecipe recipes={recipes} onAdd={addToBook} />;
     case 'shopping':
@@ -169,8 +170,9 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
   const servings = servingsById[recipe.id] ?? recipe.servings;
   const saveNotes = (notes: string) => update(recipe.id, (now) => ({ ...now, notes, updatedAt: Date.now() }));
   const setServings = (n: number) => {
-    setServingsById((m) => ({ ...m, [recipe.id]: n }));
-    saveServings(recipe.id, n);
+    const chosen = n === recipe.servings ? undefined : n;
+    setServingsById(({ [recipe.id]: _, ...others }) => (chosen ? { ...others, [recipe.id]: chosen } : others));
+    saveServings(recipe.id, chosen);
   };
 
   // key: מעבר ממתכון למתכון (דרך טיימר) הוא מסך חדש. אחרת השלב וההערה של האחד היו עוברים לשני
@@ -184,8 +186,9 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
           onServingsChange={setServings}
           onToggleFavorite={() => toggleFavorite(recipe)}
           onSaveNotes={saveNotes}
-          onAddToShopping={(lines) => shopping.addLines(lines, recipe.title)}
+          onAddToShopping={(picked, all) => shopping.addLines(picked, recipe.title, all)}
           isListed={(line) => isListed(shopping.items, line, recipe.title)}
+          isChanged={(line, all) => isAmountChanged(shopping.items, line, all, recipe.title)}
           onDelete={() => remove(recipe)}
         />
       );
@@ -197,6 +200,7 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
           key={recipe.id}
           recipe={recipe}
           servings={servings}
+          onDone={() => setServings(recipe.servings)}
           cookedTotal={recipes.reduce((n, r) => n + (r.cookedCount ?? 0), 0)}
           onSaveNotes={saveNotes}
           onSavePhoto={(image) =>
@@ -213,9 +217,10 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
 function NotFound() {
   return (
     <div className="empty-page">
+      <img src={sceneUrl('notebook')} alt="" />
       <h1>המתכון הזה לא בספר</h1>
       <p>אולי הוצאת אותו. שאר המתכונים מחכים במקום שלהם.</p>
-      <button className="btn btn-primary" onClick={() => navigate('/', true)}>
+      <button className="btn btn-primary btn-xl" onClick={() => navigate('/', true)}>
         לספר המתכונים
       </button>
     </div>
@@ -226,9 +231,10 @@ function NotFound() {
 function CannotOpen({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="empty-page" role="alert">
+      <img src={sceneUrl('notebook')} alt="" />
       <h1>הספר לא נפתח</h1>
       <p>המתכונים שמורים בטלפון, רק לא הצלחתי לפתוח אותם עכשיו.</p>
-      <button className="btn btn-primary" onClick={onRetry}>
+      <button className="btn btn-primary btn-xl" onClick={onRetry}>
         לנסות שוב
       </button>
       <p className="hint">אם זה חוזר, לסגור את האפליקציה ולפתוח אותה מחדש.</p>

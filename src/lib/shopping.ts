@@ -28,30 +28,37 @@ const AISLE_RULES: [AisleId, string[]][] = [
   ['dairy', ['שמנת', 'שמנת חמוצה']],
   ['spices', ['פלפל שחור', 'פלפל לבן', 'פלפל חריף יבש', 'מלח', 'פפריקה', 'כמון', 'כורכום', 'קינמון', 'הל', 'זעתר', 'אורגנו', 'בהרט', 'ציפורן', 'אגוז מוסקט', 'שמן', 'חומץ', 'רסק', 'ציר', 'אבקת מרק', 'סילאן', 'טחינה', 'סויה', 'חרדל', 'מיונז', 'קטשופ', 'ממרח', 'רוטב', 'סחוג', 'הריסה', 'עלי דפנה']],
   ['dairy', ['ביצ', 'חלמונ', 'חלבונ', 'חלב', 'חמאה', 'מרגרינה', 'גבינ', 'שמנת', 'יוגורט', 'לבנה', 'קוטג', 'מסקרפונה', 'ריקוטה', 'פרמזן', 'מוצרלה']],
-  ['meat', ['עוף', 'בשר', 'כרעיים', 'כרע', 'שוקיים', 'כנפיים', 'חזה', 'פרגיות', 'שניצל', 'טחון', 'הודו', 'כבד', 'צלי', 'אסאדו', 'נקניק', 'דג', 'סלמון', 'טונה', 'אמנון', 'בקלה', 'מוסר']],
+  ['meat', ['עוף', 'בשר', 'כרעיים', 'כרע', 'שוקיים', 'כנפיים', 'חזה', 'פרגיות', 'שניצל', 'הודו', 'כבד', 'צלי', 'אסאדו', 'נקניק', 'דג', 'סלמון', 'טונה', 'אמנון', 'בקלה', 'מוסר']],
   ['pantry', ['קמח', 'סוכר', 'שמרים', 'אורז', 'פסטה', 'ספגטי', 'אטריות', 'קוסקוס', 'בורגול', 'פתיתים', 'קינואה', 'עדשים', 'חומוס', 'שעועית', 'קקאו', 'שוקולד', 'אבקת אפייה', 'סודה לשתייה', 'וניל', 'פירורי לחם', 'פנקו', 'שיבולת', 'קורנפלור', 'ריבה', 'דבש', 'שומשום', 'פרג', 'אגוז', 'שקדים', 'צימוקים', 'תמרים', 'קוקוס', 'ביסקוויט', 'פודינג', 'ג\'לטין', 'מצה', 'לחם', 'פיתה', 'בצק', 'זיתימ', 'בוטנ', 'מצות', 'לוביה', 'יינ']],
   ['produce', ['עגבני', 'מלפפונ', 'בצל', 'שום', 'פלפל', 'גזר', 'תפוח', 'תפוחי אדמה', 'בטטה', 'לימונ', 'תפוז', 'קישוא', 'חציל', 'סלרי', 'פטרוזיליה', 'שמיר', 'כוסברה', 'נענע', 'בזיליקום', 'חסה', 'כרוב', 'כרובית', 'ברוקולי', 'פטריות', 'אבוקדו', 'בננ', 'תות', 'ענבים', 'אפרסק', 'אגס', 'מנגו', 'דלעת', 'סלק', 'קולרבי', 'צנונית', 'תרד', 'ג\'ינג\'ר', 'ירק', 'פירות', 'שורש', 'כרישה', 'רוזמרין', 'טימין', 'תימין', 'עירית', 'מרווה']],
 ];
 
 export function aisleOf(name: string): AisleId {
   const n = ` ${normalize(name)} `;
+  // "חצי קילו טחון" הוא בשר, אבל "קוקוס טחון" ו"שקדים טחונים" לא
+  if (/^ ה?טחונ? /.test(n)) return 'meat';
   for (const [aisle, keys] of AISLE_RULES) {
     if (keys.some((k) => new RegExp(`\\s[וה]?${normalize(k)}`).test(n))) return aisle;
   }
   return 'other';
 }
 
-export interface ShoppingItem {
-  id: string;
-  name: string;
+interface Amount {
   unit: string;
   qty: number | null;
+}
+
+export interface ShoppingItem extends Amount {
+  id: string;
+  name: string;
   /** כשאין כמות מספרית – הטקסט המקורי ("מלח לפי הטעם") */
   note?: string;
   aisle: AisleId;
   checked: boolean;
   /** שמות המתכונים שתרמו את המצרך */
   from: string[];
+  /** כמה תרם כל מתכון. כשמספר המנות שלו משתנה, הכמות שלו מתחלפת ולא מצטברת */
+  parts?: Record<string, Amount>;
 }
 
 /** מים מהברז וקרח לא קונים */
@@ -95,7 +102,7 @@ function isJustName({ qty, unit, name }: Pick<ShoppingItem, 'qty' | 'unit' | 'na
 }
 
 /** מוסיף כמות לפריט שכבר ברשימה, ביחידה הגדולה מבין השתיים. false כשהן לא מתחברות (200 גרם וחבילה) */
-function addAmount(item: ShoppingItem, qty: number | null, unit: string): boolean {
+function addAmount(item: Amount & { name: string }, qty: number | null, unit: string): boolean {
   if (qty === null) return true; // "מלח לפי הטעם" כשכבר יש כפית מלח ברשימה
   const r = item.qty === null ? null : unitRatio(unit, item.unit);
   if (item.qty !== null && r !== null) {
@@ -114,7 +121,14 @@ const makeId = () => `s${Date.now().toString(36)}${(counter++).toString(36)}`;
 
 /** מוסיף שורות מצרכים (כבר מחושבות לפי מנות) לרשימה, ומאחד עם מה שכבר קיים. added: כמה שורות באמת נכנסו */
 export function mergeLines(list: ShoppingItem[], lines: string[], recipeTitle?: string): { list: ShoppingItem[]; added: number } {
-  const result = list.map((i) => ({ ...i, from: [...i.from] }));
+  const result = list.map((i) => ({ ...i, from: [...i.from], parts: { ...i.parts } }));
+  /** זוכר כמה מהכמות הגיע מהמתכון הזה */
+  const remember = (item: ShoppingItem & { parts: Record<string, Amount> }, qty: number | null, unit: string) => {
+    if (!recipeTitle || qty === null) return;
+    const part = { ...(item.parts[recipeTitle] ?? { qty: null, unit: '' }), name: item.name };
+    addAmount(part, qty, unit);
+    item.parts[recipeTitle] = { qty: part.qty, unit: part.unit };
+  };
   const buyable = lines.filter(isBuyable);
   for (const line of buyable)
     for (const { qty: from, qtyMax, unit, name } of toBuy(line)) {
@@ -122,9 +136,10 @@ export function mergeLines(list: ShoppingItem[], lines: string[], recipeTitle?: 
       const existing = result.find((i) => !i.checked && nameKey(i.name) === nameKey(name) && addAmount(i, qty, unit));
       if (existing) {
         if (recipeTitle && !existing.from.includes(recipeTitle)) existing.from.push(recipeTitle);
+        remember(existing, qty, unit);
         continue;
       }
-      result.push({
+      const item = {
         id: makeId(),
         name,
         unit,
@@ -134,14 +149,58 @@ export function mergeLines(list: ShoppingItem[], lines: string[], recipeTitle?: 
         aisle: aisleOf(name),
         checked: false,
         from: recipeTitle ? [recipeTitle] : [],
-      });
+        parts: {},
+      };
+      remember(item, qty, unit);
+      result.push(item);
     }
   return { list: result, added: buyable.length };
 }
 
+const isFrom = (i: ShoppingItem, recipeTitle: string, key: string) => !i.checked && i.from.includes(recipeTitle) && nameKey(i.name) === key;
+
 /** המתכון הזה כבר תרם את המצרך לרשימה. הוספה שנייה הייתה מכפילה את הכמות */
 export const isListed = (list: ShoppingItem[], line: string, recipeTitle: string): boolean =>
-  toBuy(line).some(({ name }) => list.some((i) => !i.checked && i.from.includes(recipeTitle) && nameKey(i.name) === nameKey(name)));
+  toBuy(line).some(({ name }) => list.some((i) => isFrom(i, recipeTitle, nameKey(name))));
+
+/**
+ * מצרכים שהמתכון כבר תרם לרשימה, אבל בכמות אחרת: היא הכפילה את המנות אחרי שהוסיפה אותו.
+ * lines: כל המצרכים של המתכון, כי אותו מצרך יכול להופיע בו פעמיים.
+ */
+function changedKeys(list: ShoppingItem[], lines: string[], recipeTitle: string): Set<string> {
+  const needed = mergeLines([], lines, recipeTitle).list;
+  return new Set(
+    list.flatMap((i) => {
+      const key = nameKey(i.name);
+      const part = i.parts?.[recipeTitle];
+      const now = needed.filter((n) => nameKey(n.name) === key);
+      if (!isFrom(i, recipeTitle, key) || !part?.qty || now.length !== 1 || now[0].qty === null || isJustName(now[0])) return [];
+      const r = unitRatio(part.unit, now[0].unit);
+      return r !== null && Math.abs((part.qty * r) / now[0].qty - 1) > 0.01 ? [key] : [];
+    }),
+  );
+}
+
+export const isAmountChanged = (list: ShoppingItem[], line: string, lines: string[], recipeTitle: string): boolean => {
+  const changed = changedKeys(list, lines, recipeTitle);
+  return toBuy(line).some(({ name }) => changed.has(nameKey(name)));
+};
+
+/** מוריד מהרשימה את מה שהמתכון תרם קודם, ומשאיר את מה שהגיע ממתכונים אחרים */
+function withoutPart(item: ShoppingItem, recipeTitle: string): ShoppingItem {
+  const { [recipeTitle]: part, ...parts } = item.parts ?? {};
+  const r = part?.qty ? unitRatio(part.unit, item.unit) : null;
+  if (r === null || item.qty === null) return item;
+  const left = item.qty - part!.qty! * r;
+  return { ...item, parts, ...(left > 0.001 ? { qty: left } : { qty: null, unit: '' }) };
+}
+
+/** מוסיף לרשימה מתוך מתכון את מה שבחרה (picked). מה שכבר נוסף ממנו בכמות אחרת מתעדכן */
+export function addFromRecipe(list: ShoppingItem[], picked: string[], lines: string[], recipeTitle: string): ShoppingItem[] {
+  const changed = changedKeys(list, lines, recipeTitle);
+  const again = new Set(picked.flatMap(toBuy).map(({ name }) => nameKey(name)).filter((key) => changed.has(key)));
+  return addToList(list.map((i) => (again.has(nameKey(i.name)) && isFrom(i, recipeTitle, nameKey(i.name)) ? withoutPart(i, recipeTitle) : i)), picked, recipeTitle);
+}
 
 export const addToList = (list: ShoppingItem[], lines: string[], recipeTitle?: string): ShoppingItem[] => mergeLines(list, lines, recipeTitle).list;
 
@@ -161,6 +220,7 @@ export function reviveList(saved: string | null): ShoppingItem[] {
         aisle: AISLES.some((a) => a.id === i.aisle) ? i.aisle! : aisleOf(i.name),
         checked: i.checked === true,
         from: Array.isArray(i.from) ? i.from.filter((f) => typeof f === 'string') : [],
+        parts: Object.fromEntries(Object.entries(i.parts ?? {}).filter(([, p]) => typeof p?.unit === 'string' && Number.isFinite(p.qty))),
       }));
   } catch {
     return [];

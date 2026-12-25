@@ -5,17 +5,18 @@
   margin-top: 18px;
 }
 .shop-add .input {
-  flex: 1 1 10rem;
+  flex: 999 1 10rem; /* כשאין מקום לשניהם, הכפתור יורד לשורה משלו לכל הרוחב */
 }
 .shop-add .btn {
-  flex: 0 1 auto;
+  flex: 1 0 auto;
   margin-bottom: 0;
 }
 .shop-list {
   padding-block: 4px;
 }
 .shop-list small {
-  display: block;
+  display: inline-block; /* כך הקו שעובר על מה שכבר בסל לא עובר גם על שם המתכון */
+  width: 100%;
   color: var(--label-2);
   font-size: var(--text-s);
 }

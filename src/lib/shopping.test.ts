@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLLECTION } from '../data/recipes';
-import { addToList, aisleOf, groupByAisle, isBuyable, isListed, itemLabel, mergeLines, reviveList, shoppingShareText } from './shopping';
+import { addFromRecipe, addToList, aisleOf, groupByAisle, isAmountChanged, isBuyable, isListed, itemLabel, mergeLines, reviveList, shoppingShareText } from './shopping';
 import { splitIngredient } from './ingredientName';
 import { scaleIngredient } from './scale';
 
@@ -27,6 +27,11 @@ describe('aisleOf', () => {
     expect(aisleOf('חזה עוף')).toBe('meat');
     expect(aisleOf('קמח תופח')).toBe('pantry');
     expect(aisleOf('נייר אפייה')).toBe('other');
+    expect(aisleOf('קוקוס טחון')).toBe('pantry');
+    expect(aisleOf('שקדים טחונים')).toBe('pantry');
+    expect(aisleOf('כמון טחון')).toBe('spices');
+    expect(aisleOf('בשר טחון')).toBe('meat');
+    expect(aisleOf('טחון')).toBe('meat');
   });
 });
 
@@ -254,5 +259,55 @@ describe('isListed', () => {
   it('לא כשהוא הגיע ממתכון אחר, או כשהוא כבר בסל', () => {
     expect(isListed(list, '1 גזר', 'שקשוקה')).toBe(false);
     expect(isListed(list.map((i) => ({ ...i, checked: true })), '4 ביצים', 'שקשוקה')).toBe(false);
+  });
+});
+
+describe('שינוי מספר המנות אחרי שהמתכון כבר ברשימה', () => {
+  const six = ['700 גרם בשר טחון', '2 ביצים', '1 בצל מגורר', '2 בצלים קצוצים', 'פטרוזיליה', '2 כפות חרדל'];
+  const twelve = ['1,400 גרם בשר טחון', '4 ביצים', '2 בצלים מגוררים', '4 בצלים קצוצים', 'פטרוזיליה', '4 כפות חרדל'];
+  const labels = (list: ReturnType<typeof addToList>) => list.map(itemLabel);
+  const start = () => addFromRecipe([], six, six, 'קציצות');
+
+  it('הכמות מתחלפת, ולא מצטברת', () => {
+    const list = addFromRecipe(start(), twelve, twelve, 'קציצות');
+    expect(labels(list)).toEqual(['1,400 גרם בשר טחון', '4 ביצים', '6 בצלים', 'פטרוזיליה', 'חרדל']);
+    expect(labels(addFromRecipe(list, six, six, 'קציצות'))).toEqual(labels(start()));
+  });
+
+  it('יודעים לומר מה השתנה. מה שקונים בלי כמות לא משתנה', () => {
+    const changed = (lines: string[]) => lines.filter((line) => isAmountChanged(start(), line, lines, 'קציצות'));
+    expect(changed(six)).toEqual([]);
+    expect(changed(twelve)).toEqual(twelve.slice(0, 4));
+    expect(twelve.some((line) => isAmountChanged(start(), line, twelve, 'מרק'))).toBe(false);
+  });
+
+  it('מה שהגיע ממתכון אחר, או שהיא כתבה, נשאר', () => {
+    let list = addFromRecipe(start(), ['3 ביצים'], ['3 ביצים'], 'עוגה');
+    list = addToList(list, ['ביצה']);
+    expect(labels(list)).toContain('6 ביצים');
+    list = addFromRecipe(list, twelve, twelve, 'קציצות');
+    expect(labels(list)).toContain('8 ביצים');
+    expect(list.find((i) => i.name === 'ביצים')?.from).toEqual(['קציצות', 'עוגה']);
+  });
+
+  it('מעדכנים רק את מה שבחרה', () => {
+    expect(labels(addFromRecipe(start(), ['4 ביצים'], twelve, 'קציצות'))).toEqual(['700 גרם בשר טחון', '4 ביצים', '3 בצלים', 'פטרוזיליה', 'חרדל']);
+  });
+
+  it('אותה כמות שוב היא בקשה לעוד', () => {
+    expect(labels(addFromRecipe(start(), ['2 ביצים'], six, 'קציצות'))).toContain('4 ביצים');
+  });
+
+  it('גם כשהיחידה השתנתה: גרמים שהפכו לקילו', () => {
+    let list = addFromRecipe([], ['500 גרם קמח'], ['500 גרם קמח'], 'חלה');
+    list = addFromRecipe(list, ['1 ק"ג קמח'], ['1 ק"ג קמח'], 'לחם');
+    list = addFromRecipe(list, ['750 גרם קמח'], ['750 גרם קמח'], 'חלה');
+    expect(labels(list)).toEqual(['1¾ ק"ג קמח']);
+  });
+
+  it('רשימה שנשמרה לפני שזכרנו כמויות: לא מנחשים', () => {
+    const old = reviveList(JSON.stringify(start().map(({ parts: _, ...i }) => i)));
+    expect(twelve.some((line) => isAmountChanged(old, line, twelve, 'קציצות'))).toBe(false);
+    expect(reviveList(JSON.stringify(start()))).toEqual(start().map((i) => ({ ...i, id: expect.any(String) })));
   });
 });

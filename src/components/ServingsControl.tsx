@@ -1,3 +1,4 @@
+import { forServings } from '../lib/portions';
 import { formatQuantity } from '../lib/scale';
 import Icon from './Icon';
 import Words from './Words';
@@ -19,7 +20,7 @@ export default function ServingsControl({ base, value, onChange }: { base: numbe
         <div className="servings-value" role="status">
           <strong>
             <Words>{formatQuantity(value)}</Words>
-          </strong> {value === 1 ? 'מנה' : 'מנות'}
+          </strong> {value <= 1 ? 'מנה' : 'מנות'}
         </div>
         <button className="round-btn" onClick={() => onChange(Math.floor(value) + 1)} disabled={value >= 200} aria-label="יותר מנות">
           <Icon name="plus" size={28} />
@@ -34,7 +35,7 @@ export default function ServingsControl({ base, value, onChange }: { base: numbe
       </div>
       {value !== base && (
         <p className="hint center">
-          <Words>{`הכמויות כאן ל-${formatQuantity(value)} מנות. במתכון כתוב ${formatQuantity(base)}.`}</Words>
+          <Words>{`הכמויות כאן ${forServings(value)}. במתכון כתוב ${formatQuantity(base)}.`}</Words>
         </p>
       )}
     </div>

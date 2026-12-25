@@ -7,11 +7,13 @@ import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
 import { useNow } from '../../hooks/useNow';
 import { useSessionState } from '../../hooks/useSessionState';
+import type { ShoppingApi } from '../../hooks/useShoppingList';
 import { sceneUrl } from '../../lib/art';
 import { cookFromHome, homeItems, type HomeItem, type HomeMatch } from '../../lib/basics';
 import { isQuietDay, isYomKippur } from '../../lib/hebcal';
 import { isPassover, offerable } from '../../lib/passover';
 import { suggestForToday } from '../../lib/recommend';
+import { isListed } from '../../lib/shopping';
 import { timeLabel } from '../../lib/waiting';
 import IngredientPicker, { IngredientChips } from './IngredientPicker';
 import './cook-what.css';
@@ -33,7 +35,7 @@ function savedHave(): string[] {
 }
 
 /** "מה לבשל?": הצעות להיום, או לפי מה שיש בבית */
-export default function CookWhat({ recipes, onAddMissing }: { recipes: Recipe[]; onAddMissing: (lines: string[], title: string) => void }) {
+export default function CookWhat({ recipes, shopping }: { recipes: Recipe[]; shopping: ShoppingApi }) {
   const [view, setView] = useSessionState<'today' | 'home'>('mk:whatView', 'today');
   const [have, setHave] = useState(savedHave);
   const mark = (update: (have: string[]) => string[]) => {
@@ -86,7 +88,7 @@ export default function CookWhat({ recipes, onAddMissing }: { recipes: Recipe[];
           {view === 'today' ? (
             <TodayIdeas recipes={recipes} have={keys} today={today} />
           ) : (
-            <FromHome recipes={offered} items={items} marked={marked} have={keys} onHave={mark} onAddMissing={onAddMissing} />
+            <FromHome recipes={offered} items={items} marked={marked} have={keys} onHave={mark} shopping={shopping} />
           )}
           {isPassover(today) && offered.length < recipes.length && <p className="hint what-passover">בפסח מופיעים כאן רק מתכונים בלי חמץ. כל השאר מחכים בספר.</p>}
         </>
@@ -124,16 +126,21 @@ interface FromHomeProps {
   /** כל המפתחות של מה שסומן */
   have: string[];
   onHave: (update: (have: string[]) => string[]) => void;
-  onAddMissing: (lines: string[], title: string) => void;
+  shopping: ShoppingApi;
 }
 
-function FromHome({ recipes, items, marked, have, onHave, onAddMissing }: FromHomeProps) {
+function FromHome({ recipes, items, marked, have, onHave, shopping }: FromHomeProps) {
   const [picking, setPicking] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   // הבסיסיים תמיד באותו מקום, ואחריהם מה שסומן מתוך הרשימה המלאה
   const chips = useMemo(() => items.filter((i) => i.first || marked.includes(i)), [items, marked]);
   const { matches, close } = useMemo(() => cookFromHome(recipes, have), [recipes, have]);
+  const shown = matches.slice(0, showAll ? undefined : MATCHES);
+  const groups = [
+    { title: 'אפשר לבשל עכשיו', found: shown.filter((m) => m.missing.length === 0) },
+    { title: close ? 'חסר רק קצת' : 'עוד קצת מצרכים, ויהיה מה לבשל', found: shown.filter((m) => m.missing.length > 0) },
+  ].filter((g) => g.found.length > 0);
   const toggle = ({ key, keys }: HomeItem) => onHave((now) => (now.some((k) => keys.includes(k)) ? now.filter((k) => !keys.includes(k)) : [...now, key]));
 
   // בלי זה היא חוזרת לראש המסך, ולא רואה שהמתכונים מחכים למטה
@@ -163,22 +170,27 @@ function FromHome({ recipes, items, marked, have, onHave, onAddMissing }: FromHo
       </section>
 
       {marked.length === 0 ? (
-        <p className="empty">
-          לוחצים על מה שיש, והמתכונים שמתאימים יופיעו כאן.
-          <br />
-          מלח, שמן ותבלינים לא צריך לסמן.
-        </p>
+        <div className="empty">
+          <p>לוחצים על מה שיש, והמתכונים שמתאימים יופיעו כאן.</p>
+          <p>מלח, שמן ותבלינים לא צריך לסמן.</p>
+        </div>
       ) : (
         <>
-          <h2 ref={heading} tabIndex={-1} className="section-title what-results" role="status">
-            {!close ? 'עוד קצת מצרכים, ויהיה מה לבשל' : matches[0].missing.length === 0 ? 'אפשר לבשל עכשיו' : 'חסר רק קצת'}
-          </h2>
-          {!close && <p className="what-far">אלה הכי קרובים למה שיש. אפשר לסמן עוד, או להוסיף לקניות את מה שחסר.</p>}
-          <ul className="rows">
-            {matches.slice(0, showAll ? undefined : MATCHES).map((m) => (
-              <MatchRow key={m.recipe.id} match={m} onAddMissing={onAddMissing} />
-            ))}
-          </ul>
+          {groups.map(({ title, found }, i) => (
+            <section key={title}>
+              <div role={i === 0 ? 'status' : undefined}>
+                <h2 ref={i === 0 ? heading : undefined} tabIndex={-1} className="section-title what-results">
+                  {title}
+                </h2>
+              </div>
+              {!close && <p className="what-far">אלה הכי קרובים למה שיש. אפשר לסמן עוד, או להוסיף לקניות את מה שחסר.</p>}
+              <ul className="rows">
+                {found.map((m) => (
+                  <MatchRow key={m.recipe.id} match={m} shopping={shopping} />
+                ))}
+              </ul>
+            </section>
+          ))}
           {!showAll && matches.length > MATCHES && (
             <button className="btn btn-block what-more" onClick={() => setShowAll(true)}>
               עוד מתכונים
@@ -191,7 +203,7 @@ function FromHome({ recipes, items, marked, have, onHave, onAddMissing }: FromHo
   );
 }
 
-function MatchRow({ match, onAddMissing }: { match: HomeMatch; onAddMissing: (lines: string[], title: string) => void }) {
+function MatchRow({ match, shopping }: { match: HomeMatch; shopping: ShoppingApi }) {
   const toast = useToast();
   const { recipe, missing, missingLines, check } = match;
   const toCheck = check.length > 0 ? `כדאי לבדוק שיש ${check.join(', ')}` : '';
@@ -199,15 +211,21 @@ function MatchRow({ match, onAddMissing }: { match: HomeMatch; onAddMissing: (li
   const names = missing.length <= 4 ? missing.join(', ') : `${missing.slice(0, 3).join(', ')} ועוד ${missing.length - 3}`;
   return (
     <RecipeRow recipe={recipe} note={`חסר: ${names}${toCheck && `. ${toCheck}`}`}>
-      <button
-        className="row-action"
-        onClick={() => {
-          onAddMissing(missingLines, recipe.title);
-          toast('מה שחסר נוסף לרשימת הקניות', { label: 'לרשימה', passing: true, onClick: () => navigate('/shopping') });
-        }}
-      >
-        <Icon name="cart" size={22} /> להוסיף לקניות את מה שחסר
-      </button>
+      {missingLines.every((line) => isListed(shopping.items, line, recipe.title)) ? (
+        <button className="row-action" onClick={() => navigate('/shopping')}>
+          <Icon name="check" size={22} /> מה שחסר כבר ברשימת הקניות
+        </button>
+      ) : (
+        <button
+          className="row-action"
+          onClick={() => {
+            shopping.addLines(missingLines, recipe.title);
+            toast('מה שחסר נוסף לרשימת הקניות', { label: 'לרשימה', passing: true, onClick: () => navigate('/shopping') });
+          }}
+        >
+          <Icon name="cart" size={22} /> להוסיף לקניות את מה שחסר
+        </button>
+      )}
     </RecipeRow>
   );
 }

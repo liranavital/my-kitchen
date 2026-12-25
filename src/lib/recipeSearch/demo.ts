@@ -1,8 +1,9 @@
 import { COLLECTION, type BookRecipe } from '../../data/recipes';
 import type { CategoryId, Recipe, RecipeDraft } from '../../types';
+import { nextHoliday } from '../hebcal';
 import { suggestForToday } from '../recommend';
 import { findRecipes, normalize, searchTerms } from '../search';
-import { formatMinutes } from '../timers';
+import { timeLabel } from '../waiting';
 import type { FoundRecipe, RecipeSearch } from './types';
 
 /** מחפש במתכונים שכתובים בתוך האפליקציה. עובד תמיד, גם בלי אינטרנט */
@@ -43,9 +44,12 @@ export function ideasOutsideBook(query: string, book: Pick<Recipe, 'id' | 'title
   return notIn(book, recipes).slice(0, limit);
 }
 
+/** "עוגיות לפסח" בחנוכה הן לא רעיון */
+const nearPassover = (now: Date) => nextHoliday(now, 21)?.occasion.id === 'pesach';
+
 /** כמה רעיונות מסוג אחד, מתחלפים כל יום ומתאימים לעונה ולחג */
 export const ideasFor = (category: CategoryId, book: Pick<Recipe, 'id' | 'title'>[], now: Date, limit = 3): Recipe[] =>
-  suggestForToday(notIn(book, ideas).filter((r) => r.categories.includes(category)), { now, limit }).map((s) => s.recipe);
+  suggestForToday(notIn(book, ideas).filter((r) => r.categories.includes(category) && (nearPassover(now) || !r.occasions?.includes('pesach'))), { now, limit }).map((s) => s.recipe);
 
 function notIn(book: Pick<Recipe, 'id' | 'title'>[], recipes: Recipe[]): Recipe[] {
   const ids = new Set(book.map((r) => r.id));
@@ -59,6 +63,5 @@ export const draftOf = (r: Recipe): RecipeDraft => toFound(r).recipe!;
 function toFound(r: Recipe): FoundRecipe {
   const { id, createdAt: _c, updatedAt: _u, cookedCount: _n, lastCooked: _l, favorite: _f, ...recipe } = r;
   delete (recipe as Partial<BookRecipe>).starter;
-  const minutes = formatMinutes(r.prepMinutes + r.cookMinutes);
-  return { id, title: r.title, site: 'מהרעיונות של האפליקציה', summary: [minutes, ...r.tags.slice(0, 2)].filter(Boolean).join(' · '), recipe: recipe satisfies RecipeDraft };
+  return { id, title: r.title, site: 'מהרעיונות של האפליקציה', summary: [timeLabel(r), r.tags[0]].filter(Boolean).join(' · '), recipe: recipe satisfies RecipeDraft };
 }

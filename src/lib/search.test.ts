@@ -178,6 +178,56 @@ describe('words that mean something', () => {
   ])('%s', (query, expected) => expect(new Set(found(query))).toEqual(new Set(expected)));
 });
 
+describe('איך באמת מבקשים אוכל', () => {
+  it.each([
+    ['ארוחת בוקר', ['שקשוקה של שישי בבוקר']],
+    ['משהו מהיר לערב', ['סלט ישראלי קצוץ דק']],
+    ['מנה עיקרית', ['שקשוקה של שישי בבוקר', 'שניצל פריך', 'קציצות ברוטב עגבניות']],
+    ['כדורי בשר', ['קציצות ברוטב עגבניות']],
+    ['עגת שוקולד', ['עוגת שוקולד בחושה']],
+  ])('%s', (query, expected) => expect(new Set(found(query))).toEqual(new Set(expected)));
+
+  it('"מחזה עוף" הוא חזה עוף, ו"צ׳ולנט" הוא חמין', () => {
+    const cutlet = more('cutlet', 'רצועות מוקפצות', { ingredients: ['500 גרם רצועות מחזה עוף'] });
+    const hamin = more('hamin', 'חמין של סבתא', {});
+    expect(titles(findRecipes([...book, cutlet], 'חזה עוף').recipes).sort()).toEqual(['רצועות מוקפצות', 'שניצל פריך']);
+    expect(titles(findRecipes([...book, hamin], "צ'ולנט").recipes)).toEqual(['חמין של סבתא']);
+  });
+
+  it('מה שהיא כתבה בעצמה קודם לשם אחר של אותו מאכל', () => {
+    const own = more('own', 'כדורי בשר של דודה רינה', {});
+    expect(titles(findRecipes([...book, own], 'כדורי בשר').recipes)).toEqual(['כדורי בשר של דודה רינה']);
+  });
+
+  it('"שישי" הוא לא "שיש"', () => {
+    const marble = more('marble', 'עוגת שיש', { categories: ['desserts'] });
+    expect(titles(findRecipes([...book, marble], 'ארוחת שישי').recipes)).not.toContain('עוגת שיש');
+  });
+});
+
+describe('בלי משהו', () => {
+  const all = (query: string, extra: Recipe[] = []) => findRecipes([...book, ...extra], query).recipes;
+  it('אף מתכון עם ביצים לא מופיע ב"בלי ביצים"', () => {
+    const list = all('בלי ביצים');
+    expect(list.length).toBeGreaterThan(2);
+    for (const r of list) expect(r.ingredients.join(' '), r.title).not.toMatch(/ביצ|חלמונ|חלבון|מיונז/);
+  });
+  it('"בלי חלב" הוא גם בלי גבינה, ו"עוגה בלי חלב" היא קודם כול עוגה', () => {
+    const cheese = more('cheese', 'עוגת גבינה', { categories: ['desserts'], ingredients: ['500 גרם גבינה לבנה'] });
+    const orange = more('orange', 'עוגת תפוזים', { categories: ['desserts'], ingredients: ['2 תפוזים'] });
+    expect(titles(all('עוגה בלי חלב', [cheese, orange]))).toEqual(['עוגת תפוזים']);
+  });
+  it('מתכון שכתוב עליו "בלי אפייה" קודם, ומתכון בלי מצרכים לא מבטיח כלום', () => {
+    const cold = more('cold', 'עוגת ביסקוויטים בלי אפייה', { ingredients: ['ביסקוויטים'] });
+    expect(titles(all('בלי אפייה', [cold]))).toEqual(['עוגת ביסקוויטים בלי אפייה']);
+    expect(all('בלי אפייה')).toEqual([]);
+    expect(all('בלי גלוטן')).toEqual([]);
+    const bare = more('bare', 'רק שם', { ingredients: [] });
+    expect(titles(all('בלי ביצים', [bare]))).not.toContain('רק שם');
+  });
+  it('מילה שלא מוכרת לא מחזירה את כל הספר', () => expect(all('בלי קשקושים')).toEqual([]));
+});
+
 describe('typing letter by letter', () => {
   it.each(['שקשוקה', 'קציצות', 'עוגיות', 'מרק עוף', 'תפוחי אדמה בתנור', 'משהו מתוק'])('%s never goes empty on the way', (word) => {
     for (let i = 1; i <= word.length; i++) expect(found(word.slice(0, i)).length, word.slice(0, i)).toBeGreaterThan(0);

@@ -22,6 +22,13 @@ describe('recipeToShareText', () => {
     expect(text).toContain('• 8 מלפפונים');
     expect(text).toContain('🍽️ 8 מנות');
   });
+  it('כמות שכתובה בתוך ההכנה לא הוכפלה, ואומרים את זה גם למי שמקבלת', () => {
+    const cake = { ...salad, servings: 4, ingredients: ['2 כוסות קמח'], steps: ['מערבבים 2 כוסות קמח.', 'אופים 40 דקות.'] };
+    expect(recipeToShareText(cake, 8)).toContain('*אופן ההכנה:*\n_כמויות שכתובות כאן, בתוך ההכנה, הן ל-4 מנות._\n1. ');
+    expect(recipeToShareText(cake)).not.toContain('בתוך ההכנה');
+    expect(recipeToShareText({ ...cake, steps: ['אופים 40 דקות.'] }, 8)).not.toContain('בתוך ההכנה');
+    expect(recipeToShareText(cake, 1)).toContain('🍽️ מנה אחת');
+  });
   it('never holds a link into the app: whoever gets it needs no app, and a long code looks like a scam', () => {
     expect(recipeToShareText(salad)).not.toMatch(/https?:|#\/import/);
   });

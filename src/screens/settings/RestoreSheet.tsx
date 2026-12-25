@@ -141,7 +141,7 @@ export default function RestoreSheet({ recipes, newPhone = false, onClose, onRes
                   <li key={version.id} className="deleted-row">
                     <span>
                       <strong>{now.title}</strong>
-                      <small>מה היה אחרת: {whatDiffers(version, now)}</small>
+                      <small>{whatDiffers(version, now)}</small>
                     </span>
                     <button className="btn btn-ghost btn-sm" aria-label={`להחזיר את ${now.title} כמו שבעותק`} disabled={busy} onClick={() => attempt(() => bringBack(version))}>
                       להחזיר

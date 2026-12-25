@@ -8,6 +8,7 @@ import { RecipeGrid } from '../../components/RecipeCard';
 import { navigate } from '../../hooks/useHashRoute';
 import { useNow } from '../../hooks/useNow';
 import { useRemoved } from '../../hooks/useRemoved';
+import { sceneUrl } from '../../lib/art';
 import { ideasFor } from '../../lib/recipeSearch/demo';
 import { searchRecipes } from '../../lib/search';
 
@@ -27,18 +28,14 @@ export default function CategoryPage({ category, recipes, onToggleFavorite, onAd
         </div>
       ) : (
         <div className="empty">
-          <p>
-            {favorites ? (
-              <>
-                עוד אין כאן מתכונים.
-                <br />
-                לוחצים על הלב שעל מתכון, והוא מופיע כאן.
-              </>
-            ) : (
-              'עוד אין כאן מתכונים.'
-            )}
-          </p>
-          {!favorites && (
+          {favorites && <img src={sceneUrl('notebook')} alt="" />}
+          <p>עוד אין כאן מתכונים.</p>
+          {favorites && <p>לוחצים על הלב שעל מתכון, והוא מופיע כאן.</p>}
+          {favorites ? (
+            <button className="btn btn-primary" onClick={() => navigate('/', true)}>
+              לכל המתכונים
+            </button>
+          ) : (
             <button className="btn btn-primary" onClick={() => navigate('/add', true)}>
               <Icon name="plus" /> להוסיף מתכון
             </button>

@@ -67,6 +67,25 @@ test('אחרי "להראות מתכונים" רואים מתכונים, וכמה
   for (const text of await rows.locator('.row-note').allInnerTexts()) expect(text.split('.')[0].split(',').length).toBeLessThanOrEqual(3);
 });
 
+test('"אפשר לבשל עכשיו" עומד רק מעל מה שלא חסר בו כלום', async ({ app }) => {
+  await go(app, '/what');
+  await app.getByRole('button', { name: 'לפי מה שיש בבית' }).click();
+  await app.getByRole('button', { name: 'עוד מצרכים' }).click();
+  const sheet = app.getByRole('dialog', { name: 'מה יש בבית?' });
+  for (const name of ['אורז', 'ביצים', 'בצל', 'עגבניות']) await sheet.getByRole('button', { name, exact: true }).click();
+  await sheet.getByRole('button', { name: /להראות/ }).click();
+  const group = (title: string) => app.locator('section', { has: app.getByRole('heading', { name: title, exact: true }) }).locator('.row-note');
+  await expect(group('אפשר לבשל עכשיו').first()).toBeVisible();
+  for (const note of await group('אפשר לבשל עכשיו').allInnerTexts()) expect(note).not.toContain('חסר');
+  await expect(group('חסר רק קצת').first()).toBeVisible();
+  for (const note of await group('חסר רק קצת').allInnerTexts()) expect(note).toContain('חסר');
+  // מה שכבר נוסף לקניות לא מוצע שוב
+  const row = app.locator('.row-card', { has: app.getByRole('button', { name: /להוסיף לקניות/ }) }).first();
+  const title = await row.locator('strong').innerText();
+  await row.getByRole('button', { name: /להוסיף לקניות/ }).click();
+  await expect(app.locator('.row-card', { hasText: title }).getByRole('button', { name: 'מה שחסר כבר ברשימת הקניות' })).toBeVisible();
+});
+
 test('הבסיסיים קודם, ובלי מצרכים מוזרים', async ({ app }) => {
   await go(app, '/what');
   await app.getByRole('button', { name: 'לפי מה שיש בבית' }).click();

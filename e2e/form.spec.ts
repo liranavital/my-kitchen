@@ -158,3 +158,37 @@ test('מתכון שהיא כותבת נכנס לסוג הנכון גם בלי ל
   await go(app, '/category/desserts');
   await expect(app.getByText('עוגת תפוחים של רותי')).toBeVisible();
 });
+
+test('"1½ כוסות" כתוב נכון גם בתוך השדה, אפשר למחוק את החצי, והסימן הנסתר לא נשמר', async ({ app }) => {
+  await go(app, '/new/half');
+  await app.getByLabel('איך קוראים למתכון?').fill('עוגת חצאים');
+  const field = app.getByLabel('מצרך 1', { exact: true });
+  await field.fill('1½ כוסות סוכר');
+  const clean = async () => (await field.inputValue()).replaceAll('\u200e', '');
+  await expect(field).toHaveValue('1\u200e½\u200e כוסות סוכר');
+  // הסמן אחרי החצי: מחיקה אחת מורידה אותו, והסמן נשאר במקום
+  await field.evaluate((el: HTMLTextAreaElement) => el.setSelectionRange(4, 4));
+  await app.keyboard.press('Backspace');
+  expect(await clean()).toBe('1 כוסות סוכר');
+  await app.keyboard.type('¾');
+  expect(await clean()).toBe('1¾ כוסות סוכר');
+  await app.keyboard.type(' גדושות');
+  expect(await clean()).toBe('1¾ גדושות כוסות סוכר');
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await expect(app.getByRole('heading', { level: 1, name: 'עוגת חצאים' })).toBeVisible();
+  const saved = await app.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const req = indexedDB.open('my-kitchen');
+        req.onsuccess = () => {
+          const all = req.result.transaction('recipes').objectStore('recipes').getAll();
+          all.onsuccess = () => {
+            req.result.close();
+            resolve(JSON.stringify(all.result));
+          };
+        };
+      }),
+  );
+  expect(saved).toContain('1¾ גדושות כוסות סוכר');
+  expect(saved).not.toContain('\u200e');
+});

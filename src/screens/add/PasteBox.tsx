@@ -116,7 +116,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
       <Sheet title="שלחו לי מתכון" onClose={close} tall>
         <Waiting title="המתכון בדרך אלייך" slow={`האתר ${loading} קצת איטי. עוד רגע.`}>
           <button className="btn btn-ghost" onClick={() => request.current?.abort()}>
-            ביטול
+            לעצור
           </button>
         </Waiting>
       </Sheet>

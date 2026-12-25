@@ -31,8 +31,8 @@ const ENDINGS: [string, string][] = [
   ['י', 'm'],
 ];
 
-/** מילים שהסוף שלהן הוא חלק מהן: "פירה" הוא לא "פירות" */
-const FIXED = new Set(['פירה', 'קפה', 'סויה']);
+/** מילים שהסוף שלהן הוא חלק מהן: "פירה" הוא לא "פירות", ויום "שישי" הוא לא עוגת "שיש" */
+const FIXED = new Set(['פירה', 'קפה', 'סויה', 'שישי']);
 
 function formsOf(text: string, shortestRoot: number): string[] {
   const forms = [`${text}m`, `${text}y`];
@@ -95,9 +95,14 @@ export function slip(typed: string, word: string): number {
 const rootSlip = (typed: string, word: string): number =>
   typed.at(-1) !== word.at(-1) || typed.endsWith('y') || Math.min(typed.length, word.length) < 4 || (typed.length < 5 && typed.length === word.length) ? Infinity : slip(typed.slice(0, -1), word.slice(0, -1));
 
-/** כמה רחוקה המילה השלמה ממה שנכתב. רק למילים של ארבע אותיות ויותר */
-export const slipTo = (typed: Word, word: Word): number =>
-  typed.text.length < 4 || word.text.length < 3 ? Infinity : Math.min(...word.bare.map((w) => slip(typed.text, w)), ...typed.forms.flatMap((f) => word.forms.map((g) => rootSlip(f, g))));
+/**
+ * כמה רחוקה המילה השלמה ממה שנכתב. רק למילים של ארבע אותיות ויותר.
+ * מילה של שלוש, כשיש לידה מילה נוספת ("עגת שוקולד"), יכולה רק להיות חסרה אות באמצע.
+ */
+export const slipTo = (typed: Word, word: Word, alone = true): number =>
+  typed.text.length === 3 && !alone
+    ? word.text.length === 4 && word.text[0] === typed.text[0] && word.text[3] === typed.text[2] && slip(typed.text, word.text) === 1 ? 1 : Infinity
+    : typed.text.length < 4 || word.text.length < 3 ? Infinity : Math.min(...word.bare.map((w) => slip(typed.text, w)), ...typed.forms.flatMap((f) => word.forms.map((g) => rootSlip(f, g))));
 
 /** כמה רחוקה ההתחלה של המילה, בזמן שעוד מקלידים: "שקול" בדרך ל"שוקולד" */
 export function slipToStart(typed: Word, word: Word): number {

@@ -6,7 +6,7 @@ import { auditScreen } from './audit';
 
 const SHAKSHUKA = '/recipe/seed-shakshuka';
 const oil = (page: Page) => page.locator('.ing-text').first();
-const strip = (page: Page) => page.getByRole('region', { name: 'תיקון שלא נשמר' });
+const strip = (page: Page) => page.getByRole('region', { name: 'שינויים שלא נשמרו' });
 const says = (page: Page, text: string | RegExp) => expect(page.getByRole('status').filter({ hasText: text })).toBeVisible();
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
 const count = (page: Page) => page.locator('.ing-text');
@@ -66,7 +66,7 @@ test.describe('תיקון שהתחילה ולא שמרה', () => {
   test('אחרי החזרה של הטלפון הדף אומר שהתיקון מחכה, ושומר אותו בלחיצה', async ({ app }) => {
     await startFixing(app, '9 כפות שמן זית');
     await expect(oil(app)).toHaveText('3 כפות שמן זית');
-    await expect(strip(app)).toContainText('יש כאן תיקון שהתחלת, ועוד לא נשמר');
+    await expect(strip(app)).toContainText('יש כאן שינויים שהתחלת, ועוד לא נשמרו');
     // גם אחרי שהאפליקציה נסגרה
     await app.reload();
     await strip(app).getByRole('button', { name: 'לשמור' }).click();
@@ -85,7 +85,7 @@ test.describe('תיקון שהתחילה ולא שמרה', () => {
     await expect(app.getByRole('button', { name: 'מתחילים לבשל' })).toBeVisible();
     await expect(strip(app)).toHaveCount(0);
     await startFixing(app, '9 כפות שמן זית');
-    await strip(app).getByRole('button', { name: 'להמשיך לתקן' }).click();
+    await strip(app).getByRole('button', { name: 'להמשיך לערוך' }).click();
     await expect(app.getByLabel('מצרך 1', { exact: true })).toHaveValue('9 כפות שמן זית');
   });
 
@@ -135,7 +135,7 @@ test.describe('טעות שכבר נשמרה', () => {
     await press(app, 'להחזיר לגרסה הקודמת');
     const sheet = app.getByRole('dialog', { name: 'איך המתכון היה קודם' });
     await expect(sheet.getByRole('listitem')).toHaveCount(1);
-    await expect(sheet).toContainText(`המצרכים (${before.length} במקום 1)`);
+    await expect(sheet).toContainText(`היו ${before.length} מצרכים, ועכשיו אחד.`);
     await sheet.getByRole('button', { name: /^להחזיר/ }).click();
     await says(app, 'הגרסה הקודמת חזרה לספר');
     await app.reload();
@@ -151,7 +151,7 @@ test.describe('טעות שכבר נשמרה', () => {
     await expect(sheet).toContainText('מתכון אחד השתנה מאז');
     await expect(sheet).not.toContainText('אין מה להחזיר');
     await expect(sheet.getByRole('listitem')).toHaveCount(1);
-    await expect(sheet.getByRole('listitem')).toContainText(`המצרכים (${before.length} במקום 1)`);
+    await expect(sheet.getByRole('listitem')).toContainText(`היו ${before.length} מצרכים, ועכשיו אחד.`);
     await expect(sheet.getByRole('button', { name: 'להחזיר לספר' })).toHaveCount(0);
 
     await sheet.getByRole('button', { name: /^להחזיר את שקשוקה/ }).click();
@@ -162,6 +162,28 @@ test.describe('טעות שכבר נשמרה', () => {
     await go(app, SHAKSHUKA);
     await expect(count(app)).toHaveText(before);
   });
+});
+
+test('גרסה קודמת חזרה בזמן ששינויים מחכים: לא שומרים מעליה בלי לראות', async ({ app }) => {
+  const before = await saveMistake(app);
+  await startFixing(app, '9 כפות שמן זית');
+  await expect(strip(app).getByRole('button', { name: 'לשמור' })).toBeVisible();
+  await press(app, 'להחזיר לגרסה הקודמת');
+  await app.getByRole('dialog').getByRole('button', { name: /^להחזיר/ }).click();
+  await expect(count(app)).toHaveText(before);
+  await expect(strip(app).getByRole('button', { name: 'לשמור' })).toHaveCount(0);
+  await expect(strip(app).getByRole('button', { name: 'להמשיך לערוך' })).toBeVisible();
+});
+
+test('ההודעה על השמירה לא חוסמת את הקישור לגרסה הקודמת', async ({ app }) => {
+  await app.setViewportSize({ width: 320, height: 640 });
+  await app.evaluate(() => localStorage.setItem('mk:textSize', 'xlarge'));
+  await app.reload();
+  await saveMistake(app);
+  await expect(app.locator('.toast.show')).toBeVisible();
+  await app.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await app.getByRole('button', { name: 'להחזיר לגרסה הקודמת' }).click({ timeout: 3000 });
+  await expect(app.getByRole('dialog', { name: 'איך המתכון היה קודם' })).toBeVisible();
 });
 
 test.describe('טלפון חדש', () => {
@@ -216,7 +238,7 @@ test.describe('טלפון חדש', () => {
     await go(phone, SHAKSHUKA);
     await expect(strip(phone)).toBeVisible();
     await go(phone, '/add');
-    await phone.getByRole('button', { name: /להמשיך: עוגה באמצע/ }).click();
+    await phone.getByRole('button', { name: /להמשיך לכתוב\s*עוגה באמצע/ }).click();
     await expect(phone.getByLabel('איך קוראים למתכון?')).toHaveValue('עוגה באמצע');
     await phone.context().close();
   });
@@ -239,7 +261,9 @@ test.describe('טלפון חדש', () => {
 test('עותק שרק ירד לטלפון לא נחשב נשלח, עד שהיא אומרת ששלחה אותו', async ({ app }) => {
   await go(app, '/settings');
   await press(app, 'לשלוח עותק');
-  await expect(app.getByText('העותק ירד לטלפון, ועוד לא נשלח')).toBeVisible();
+  await says(app, 'למקום שנקרא הורדות');
+  // כל עוד לא נשלח, לא כתוב שיש עותק
+  await expect(app.getByText('עותק אחרון')).toHaveCount(0);
   // ההסבר מחכה לה גם כשהיא חוזרת מוואטסאפ
   await app.reload();
   await says(app, 'למקום שנקרא הורדות');

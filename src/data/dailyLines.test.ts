@@ -12,7 +12,7 @@ describe('contextLine', () => {
   });
   it('knows Friday and Shabbat eve', () => {
     expect(contextLine(new Date(2026, 11, 25, 10), [])).toContain('ערב שבת');
-    expect(contextLine(new Date(2026, 11, 25, 18), [])).toContain('שבת שלום');
+    expect(contextLine(new Date(2026, 11, 25, 18), [])).toContain('השבת נכנסה');
   });
   it('remembers what she cooked yesterday, and never runs over two lines', () => {
     const now = new Date(2026, 11, 22, 9);

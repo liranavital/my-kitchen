@@ -155,6 +155,21 @@ test('מספר המנות והסימונים נשמרים מהקנייה ועד 
   await expect(app.getByText('הכמויות כאן ל-')).toBeHidden();
 });
 
+test('סיימה לבשל כמות כפולה: המתכון חוזר מיד לכמויות שלו, גם בלי לסגור את האפליקציה', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka');
+  await app.getByRole('button', { name: 'כפול' }).click();
+  await app.getByRole('button', { name: 'מתחילים לבשל' }).click();
+  for (let i = 0; i < 5; i++) await app.getByRole('button', { name: 'הבא' }).click();
+  await app.getByRole('button', { name: 'סיימתי!' }).click();
+  // חזרה לשלב האחרון עוד צריכה את הכמויות שלפיהן בישלה
+  await app.getByRole('button', { name: 'חזרה לשלב האחרון' }).click();
+  await expect(app.getByRole('status').filter({ hasText: 'שלב' })).toContainText('8 מנות');
+  await app.getByRole('button', { name: 'סיימתי!' }).click();
+  await app.getByRole('button', { name: 'חזרה למתכון' }).click();
+  await expect(app.locator('.recipe-meta')).toContainText('4 מנות');
+  await expect(app.getByText('הכמויות כאן ל-')).toHaveCount(0);
+});
+
 test('שני טיימרים: גם השני מצלצל, גם כשאף אחת לא עצרה את הראשון', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('mk:welcomed', '2');

@@ -106,8 +106,13 @@ function Unfinished() {
       <ul className="unfinished">
         {drafts.map((d) => (
           <li key={d.id}>
-            <button className="unfinished-open" onClick={() => navigate(`/new/${d.id}`)}>
-              <span className="unfinished-kicker">להמשיך:</span> {draftName(d)}
+            <button className="resume resume-writing" onClick={() => navigate(`/new/${d.id}`)}>
+              <Icon name="edit" size={28} />
+              <span>
+                להמשיך לכתוב
+                <strong>{draftName(d)}</strong>
+              </span>
+              <Icon name="chevron" />
             </button>
             <button className="link-btn" aria-label={`להסיר את ${draftName(d)}`} onClick={() => remove(d)}>
               להסיר

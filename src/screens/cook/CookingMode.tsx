@@ -9,8 +9,8 @@ import { useTimers } from '../../hooks/useTimers';
 import { speak, speechRecognitionSupported, speechSynthesisSupported, stopSpeaking, useVoiceCommands } from '../../hooks/useVoice';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { clearCookProgress, getCookProgress, setCookProgress } from '../../lib/cookProgress';
-import { clearPortion } from '../../lib/portions';
-import { formatQuantity, scaleIngredients } from '../../lib/scale';
+import { clearPortion, forServings, servingsText } from '../../lib/portions';
+import { scaleIngredients } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
 import { ingredientsForStep } from '../../lib/stepIngredients';
 import { cookSteps } from '../../lib/steps';
@@ -27,6 +27,8 @@ import './cook.css';
 interface Props {
   recipe: Recipe;
   servings: number;
+  /** יצאה אחרי שסיימה. בפעם הבאה מתחילים שוב ממספר המנות שבמתכון */
+  onDone: () => void;
   /** נקרא כשהגיעו לסוף המתכון */
   onCooked: () => Promise<void>;
   onSaveNotes: (notes: string) => Promise<void>;
@@ -36,7 +38,7 @@ interface Props {
 }
 
 /** שלב אחד בכל פעם, בטקסט ענק. מתקדמים בכפתור, בהחלקה, או בקול */
-export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, onSavePhoto, cookedTotal }: Props) {
+export default function CookingMode({ recipe, servings, onDone, onCooked, onSaveNotes, onSavePhoto, cookedTotal }: Props) {
   const toast = useToast();
   const wake = useWakeLock(true);
   const timers = useTimers();
@@ -65,6 +67,10 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
     clearPortion(recipe.id);
   }, [recipe.id, index, servings, slow, finished]);
   useEffect(() => stopSpeaking, []);
+  // רק ביציאה: "חזרה לשלב האחרון" עוד צריך את הכמויות שלפיהן בישלה
+  const leaving = useRef(() => {});
+  leaving.current = () => finished && onDone();
+  useEffect(() => () => leaving.current(), []);
 
   const read = useCallback((i: number) => speak(i < steps.length ? steps[i].text : 'סיימנו! בתאבון!'), [steps]);
   const goTo = (i: number) => {
@@ -143,7 +149,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
         </button>
         <p className="cook-count" role="status">
           שלב <strong>{index + 1}</strong> מתוך {steps.length}
-          {factor !== 1 && <Words>{` · ${formatQuantity(servings)} מנות`}</Words>}
+          {factor !== 1 && <Words>{` · ${servingsText(servings)}`}</Words>}
         </p>
       </header>
       <div className="cook-progress" aria-hidden="true">
@@ -159,7 +165,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
           <p className={`cook-text ${step.text.length > 170 ? 'long' : ''}`}>
             <Words>{step.text}</Words>
           </p>
-          {factor !== 1 && hasAmount(step.text, recipe.ingredients) && <p className="hint">הכמות שכתובה בשלב הזה היא ל-{recipe.servings} מנות.</p>}
+          {factor !== 1 && hasAmount(step.text, recipe.ingredients) && <p className="hint">הכמות שכתובה בשלב הזה היא {forServings(recipe.servings)}.</p>}
           {needed.length > 0 && (
             <ul className="cook-needed" aria-label="מה צריך בשלב הזה">
               {needed.map((line, i) => (
@@ -230,7 +236,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
       </footer>
 
       {sheet === 'ingredients' && (
-        <Sheet title={`מצרכים ל-${formatQuantity(servings)} מנות`} tall onClose={() => setSheet(null)}>
+        <Sheet title={`מצרכים ${forServings(servings)}`} tall onClose={() => setSheet(null)}>
           <IngredientList recipeId={recipe.id} ingredients={recipe.ingredients} factor={factor} />
         </Sheet>
       )}

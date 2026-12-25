@@ -275,7 +275,7 @@ const GROUPS: Record<string, State[]> = {
     }],
     ['אותו דבר במסך ההוספה', async (app) => {
       await go(app, '/add');
-      await expect(button(app, /להמשיך:/)).toBeVisible();
+      await expect(button(app, /להמשיך לכתוב/)).toBeVisible();
     }],
     ['הוא יצא מהרשימה', async (app) => {
       await button(app, /להסיר את/).click();

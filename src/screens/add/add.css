@@ -77,25 +77,15 @@ section + .choices {
 }
 .unfinished li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
-.unfinished-open {
-  flex: 1;
+.unfinished .resume {
+  flex: 1 1 14rem; /* במסך צר עם אותיות גדולות "להסיר" יורד לשורה משלו */
   min-width: 0;
+  margin-top: 0;
   overflow-wrap: anywhere;
-  min-height: 60px;
-  padding: 12px 16px;
-  border: 1.5px dashed var(--field-border);
-  border-radius: var(--r-md);
-  background: var(--gold-soft);
-  font-weight: 600;
-  line-height: 1.35;
-  text-align: start;
-}
-.unfinished-kicker {
-  color: var(--gold-text);
-  font-weight: 700;
 }
 
 /* ---------- קישור או הודעה ---------- */
@@ -239,6 +229,7 @@ section + .choices {
   padding: 12px 16px;
 }
 .idea-title {
+  text-wrap: balance;
   font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 700;

@@ -162,7 +162,7 @@ test('עותק שנשלח מחזיר הכול לטלפון חדש: תמונה, �
   const download = await downloading;
   // ירד לטלפון, אבל לא יצא ממנו: זה עוד לא עותק ששומר עליה
   await expect(app.getByText('עותק אחרון')).toHaveCount(0);
-  await expect(app.getByText('העותק ירד לטלפון, ועוד לא נשלח')).toBeVisible();
+  await expect(app.getByRole('button', { name: 'כבר שלחתי אותו' })).toBeVisible();
   // ההסבר איפה העותק נשאר על המסך, ולא נעלם אחרי כמה שניות
   await expect(app.getByRole('status').filter({ hasText: 'למקום שנקרא הורדות' })).toContainText('המטבח של אמא - עותק של הספר');
   const path = await download.path();
