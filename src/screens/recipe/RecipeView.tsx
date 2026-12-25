@@ -16,7 +16,7 @@ import { cookedSummary } from '../../lib/cooked';
 import { OCCASIONS } from '../../lib/hebcal';
 import { getCookProgress } from '../../lib/cookProgress';
 import { forServings, savedTicks, servingsText } from '../../lib/portions';
-import { scaleIngredients } from '../../lib/scale';
+import { scaleIngredients, servingsFactor } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
 import { cookSteps } from '../../lib/steps';
 import { formatMinutes } from '../../lib/timers';
@@ -50,7 +50,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
   useEffect(() => {
     if (leaving) void onDelete().finally(() => setLeaving(false));
   }, [leaving]);
-  const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
+  const factor = servingsFactor(recipe.servings, servings);
   const toBuy = scaleIngredients(recipe.ingredients, factor);
   const total = totalMinutes(recipe);
   const cooked = cookedSummary(recipe.cookedCount, recipe.lastCooked);

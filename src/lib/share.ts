@@ -1,13 +1,13 @@
 import { PROFILE } from '../data/profile';
 import type { Recipe } from '../types';
 import { forServings, servingsText } from './portions';
-import { isHeaderLine, scaleIngredients } from './scale';
+import { isHeaderLine, scaleIngredients, servingsFactor } from './scale';
 import { hasAmount } from './stepAmounts';
 import { sharedTime } from './waiting';
 
 /** טקסט מעוצב לשיתוף ב-WhatsApp (כוכביות = הדגשה ב-WhatsApp) */
 export function recipeToShareText(recipe: Recipe, servings = recipe.servings, withNotes = false): string {
-  const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
+  const factor = servingsFactor(recipe.servings, servings);
   const lines: string[] = [];
   lines.push(`*${recipe.title}* ${recipe.emoji ?? ''}`.trim());
   const meta: string[] = [];

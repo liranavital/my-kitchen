@@ -7,7 +7,6 @@
   /* רקעים */
   --bg: #fbf4e8;
   --bg-elev: #fffdf9; /* נייר: כרטיסים, גיליונות, שדות */
-  --surface-2: #f5ead8;
   --fill: #f4e8d5;
   --fill-strong: #ead8bc;
   --separator: #e8d6ba;
@@ -40,7 +39,6 @@
   --danger: #b3362c;
   --danger-edge: #84241c;
   --danger-text: #a52f26;
-  --danger-soft: #fbe7e3;
   --whatsapp: #1b7f4a;
   --whatsapp-edge: #125c35;
   --timer-bg: #33231a;
@@ -117,7 +115,6 @@ html.has-tabbar {
   :root {
     --bg: #1a130f;
     --bg-elev: #281e18;
-    --surface-2: #31261f;
     --fill: #372a21;
     --fill-strong: #48382c;
     --separator: #45362b;
@@ -134,7 +131,6 @@ html.has-tabbar {
     --gold-soft: #41341a;
     --gold-text: #f0ce7e;
     --danger-text: #f29a90;
-    --danger-soft: #3d1b16;
     --timer-bg: #4a392e;
 
     --heart: #f6ad97;

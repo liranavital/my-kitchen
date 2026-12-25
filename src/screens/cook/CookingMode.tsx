@@ -10,7 +10,7 @@ import { speak, speechRecognitionSupported, speechSynthesisSupported, stopSpeaki
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { clearCookProgress, getCookProgress, setCookProgress } from '../../lib/cookProgress';
 import { clearPortion, forServings, servingsText } from '../../lib/portions';
-import { scaleIngredients } from '../../lib/scale';
+import { scaleIngredients, servingsFactor } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
 import { ingredientsForSteps } from '../../lib/stepIngredients';
 import { cookSteps } from '../../lib/steps';
@@ -43,7 +43,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
   const wake = useWakeLock(true);
   const timers = useTimers();
   const steps = useMemo(() => cookSteps(recipe.steps), [recipe.steps]);
-  const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
+  const factor = servingsFactor(recipe.servings, servings);
   const ingredients = useMemo(() => scaleIngredients(recipe.ingredients, factor), [recipe.ingredients, factor]);
 
   const [index, setIndex] = useState(() => {
