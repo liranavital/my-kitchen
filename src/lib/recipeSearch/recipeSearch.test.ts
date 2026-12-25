@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BookRecipe } from '../../data/recipes';
 import { FIXTURES } from '../../test/fixtures';
-import { searchCollection } from './demo';
+import { ideasOutsideBook, searchCollection } from './demo';
 
 const collection: BookRecipe[] = FIXTURES.map((r) => ({ ...r, starter: true }));
 const titles = (q: string) => searchCollection(q, collection).map((f) => f.title);
@@ -24,6 +24,26 @@ describe('searchCollection (ideas from the app)', () => {
     expect(found.url).toBeUndefined();
     expect(found.recipe!.ingredients!.length).toBeGreaterThan(3);
     for (const key of ['id', 'starter', 'favorite', 'createdAt', 'updatedAt']) expect(found.recipe).not.toHaveProperty(key);
+  });
+});
+
+describe('ideasOutsideBook', () => {
+  const ideas = (query: string, book: { id: string; title: string }[] = [], options = {}) => ideasOutsideBook(query, book, options).map((r) => r.title);
+  it('offers the recipes of the app that she does not have', () => {
+    expect(ideas('לביבות')).toEqual(['לביבות תפוחי אדמה']);
+    expect(ideas('לביבות', [{ id: 'mine', title: 'לביבות תפוחי אדמה' }])).toEqual([]);
+    const [latkes] = ideasOutsideBook('לביבות', []);
+    expect(ideas('לביבות', [{ id: latkes.id, title: 'הלביבות שלי' }])).toEqual([]);
+  });
+  it('a few at most, and nothing for one letter or for filler words', () => {
+    expect(ideas('מתוק')).toHaveLength(4);
+    expect(ideas('מתוק', [], { limit: 2 })).toHaveLength(2);
+    expect(ideas('ש')).toEqual([]);
+    expect(ideas('משהו טעים')).toEqual([]);
+  });
+  it('forgives a typo only when asked to', () => {
+    expect(ideas('לבבות')).toEqual([]);
+    expect(ideas('לבבות', [], { typo: true })).toEqual(['לביבות תפוחי אדמה']);
   });
 });
 

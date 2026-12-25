@@ -1,6 +1,6 @@
 import { COLLECTION, type BookRecipe } from '../../data/recipes';
 import type { Recipe, RecipeDraft } from '../../types';
-import { normalize, scoreRecipe, searchRecipes } from '../search';
+import { findRecipes, normalize, searchTerms } from '../search';
 import { formatMinutes } from '../timers';
 import type { FoundRecipe, RecipeSearch } from './types';
 
@@ -10,24 +10,42 @@ export const demoSearch: RecipeSearch = {
   search: async (query) => searchCollection(query),
 };
 
-export function searchCollection(query: string, collection: BookRecipe[] = COLLECTION): FoundRecipe[] {
-  const recipes = collection.map((r): Recipe => ({ ...r, createdAt: 0, updatedAt: 0 }));
-  const exact = searchRecipes(recipes, { query });
-  return (exact.length > 0 ? exact : anyWord(recipes, query)).map(toFound);
+const asRecipes = (collection: BookRecipe[]) => collection.map((r): Recipe => ({ ...r, createdAt: 0, updatedAt: 0 }));
+/** אותם אובייקטים בכל אות שמקלידים, כדי שהחיפוש לא יפענח את כל האוסף מחדש */
+const ideas = asRecipes(COLLECTION);
+
+export function searchCollection(query: string, collection?: BookRecipe[]): FoundRecipe[] {
+  const recipes = collection ? asRecipes(collection) : ideas;
+  const { recipes: found } = findRecipes(recipes, query);
+  return (found.length > 0 ? found : anyWord(recipes, query)).map(toFound);
 }
 
-/** שום מתכון לא מכיל את כל המילים: מה שמתאים לפחות לאחת, גם ביחיד במקום ברבים ("עוגות" מוצא "עוגת") */
+/** שום מתכון לא מכיל את כל המילים: מה שמתאים לפחות לאחת, וקודם מה שמתאים ליותר */
 function anyWord(recipes: Recipe[], query: string): Recipe[] {
-  const stems = normalize(query)
-    .split(' ')
-    .map((w) => (w.length > 3 ? w.replace(/(?:ות|ימ|ה|ת)$/, '') : w))
-    .filter((w) => w.length > 1);
-  return recipes
-    .map((r) => ({ r, score: stems.reduce((sum, w) => sum + scoreRecipe({ ...r, steps: [], notes: '' }, w), 0) }))
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .map((x) => x.r);
+  const hits = new Map<Recipe, number>();
+  for (const word of searchTerms(query)) {
+    const { recipes: found, how } = findRecipes(recipes, word);
+    if (how === 'exact') for (const r of found) hits.set(r, (hits.get(r) ?? 0) + 1);
+  }
+  return [...hits].sort((a, b) => b[1] - a[1]).map(([r]) => r);
 }
+
+/**
+ * מתכונים של האפליקציה שמתאימים לחיפוש ועוד לא נמצאים בספר שלה.
+ * book יכול לכלול גם את מה שהיא הוציאה, כדי שלא יוצע גם להחזיר אותו וגם להוסיף אותו.
+ * typo: לסלוח גם על טעות הקלדה. רק כשאין בספר שום דבר קרוב, אחרת זה ניחוש על גבי ניחוש.
+ */
+export function ideasOutsideBook(query: string, book: Pick<Recipe, 'id' | 'title'>[], { limit = 4, typo = false } = {}): Recipe[] {
+  if (searchTerms(query).join('').length < 2) return [];
+  const { recipes, how } = findRecipes(ideas, query);
+  if (how === 'inside' || (how === 'slip' && !typo)) return [];
+  const ids = new Set(book.map((r) => r.id));
+  const titles = new Set(book.map((r) => normalize(r.title)));
+  return recipes.filter((r) => !ids.has(r.id) && !titles.has(normalize(r.title))).slice(0, limit);
+}
+
+/** מתכון של האפליקציה, בלי הפרטים הפנימיים, מוכן לטופס */
+export const draftOf = (r: Recipe): RecipeDraft => toFound(r).recipe!;
 
 function toFound(r: Recipe): FoundRecipe {
   const { id, createdAt: _c, updatedAt: _u, cookedCount: _n, lastCooked: _l, favorite: _f, ...recipe } = r;

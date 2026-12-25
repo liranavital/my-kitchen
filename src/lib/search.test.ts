@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalize, searchRecipes } from './search';
+import { findRecipes, normalize, searchRecipes, textMatches } from './search';
 import { FIXTURES } from '../test/fixtures';
 import type { Recipe } from '../types';
 
@@ -74,5 +74,136 @@ describe('occasion matching uses whole words', () => {
     const latkes = { ...recipes[0], id: 'l', title: 'לביבות תפוחי אדמה לחנוכה', occasions: undefined, story: undefined };
     expect(recipesForOccasion([potato, honey], 'rosh-hashana').map((r) => r.id)).toEqual(['h']);
     expect(recipesForOccasion([latkes], 'hanukkah').map((r) => r.id)).toEqual(['l']);
+  });
+});
+
+/** הספר מהבדיקות, ועוד כמה מתכונים כמו שיש אצלה */
+const more = (id: string, title: string, extra: Partial<Recipe> = {}): Recipe => ({ ...recipes[2], id, title, categories: ['mains'], tags: [], ingredients: [], steps: [], notes: '', favorite: false, prepMinutes: 40, cookMinutes: 40, createdAt: 0, updatedAt: 0, ...extra });
+const book: Recipe[] = [
+  ...recipes,
+  more('meatballs', 'קציצות ברוטב עגבניות', { tags: ['בשרי', 'הילדים אוהבים'], ingredients: ['700 גרם בשר בקר טחון', '1 בצל קצוץ', '1 כפית פפריקה מתוקה'] }),
+  more('cookies', "עוגיות שוקולד צ'יפס", { categories: ['desserts'], tags: ['חלבי', 'קל'], ingredients: ['200 גרם חמאה', '200 גרם שוקולד'] }),
+  more('schnitzel', 'שניצל פריך', { ingredients: ['8 שניצלים דקים מחזה עוף', '1 כפית פפריקה מתוקה', '2 בצלים קצוצים'], notes: 'הכי טוב עם פירה' }),
+  more('potatoes', 'תפוחי אדמה פריכים בתנור', { categories: ['sides'], ingredients: ['1.5 ק"ג תפוחי אדמה', '3 כפות שמן זית'] }),
+  more('rice', 'אורז לבן', { categories: ['sides'], prepMinutes: 5, cookMinutes: 20, ingredients: ['2 כוסות אורז'], steps: ['מגישים ליד עוף או קציצות.'] }),
+];
+const found = (query: string) => titles(findRecipes(book, query).recipes);
+const how = (query: string) => findRecipes(book, query).how;
+
+describe('ordinary words', () => {
+  it.each([
+    ['עוגות', ['עוגת שוקולד בחושה']],
+    ['עוגה', ['עוגת שוקולד בחושה']],
+    ['קציצה', ['קציצות ברוטב עגבניות']],
+    ['עוגיה', ["עוגיות שוקולד צ'יפס"]],
+    ['עוגייה', ["עוגיות שוקולד צ'יפס"]],
+    ['שקשוקא', ['שקשוקה של שישי בבוקר']],
+    ['סופגניה', ['סופגניות ביתיות לחנוכה']],
+    ['שניצלים', ['שניצל פריך']],
+    ['חלות', ['חלה מתוקה לשבת']],
+    ['מתכון למרק עוף', ['מרק עוף צלול']],
+    ['משהו עם שוקולד', ['עוגת שוקולד בחושה', "עוגיות שוקולד צ'יפס"]],
+    ['תנור', ['תפוחי אדמה פריכים בתנור']],
+  ])('%s: singular, plural, spelling and filler words', (query, expected) => {
+    expect(found(query)).toEqual(expected);
+    expect(how(query)).toBe('exact');
+  });
+
+  it.each([
+    ['שקולד', 'עוגת שוקולד בחושה'], // אות חסרה
+    ['שוקולאד', 'עוגת שוקולד בחושה'], // אות מיותרת
+    ['קצצות', 'קציצות ברוטב עגבניות'],
+    ['קצצה', 'קציצות ברוטב עגבניות'], // גם אות חסרה וגם ביחיד
+    ['סניצל', 'שניצל פריך'], // נשמע אותו דבר
+    ['ארוז', 'אורז לבן'], // שתי אותיות שהתחלפו
+    ['שקשוטה', 'שקשוקה של שישי בבוקר'], // אות שגויה
+    ['עוגת שקולד', 'עוגת שוקולד בחושה'],
+  ])('%s: one slip still finds the dish', (query, first) => {
+    expect(found(query)[0]).toBe(first);
+    expect(how(query)).toBe('slip');
+  });
+
+  it('a slip is only for long words, and only when nothing matches', () => {
+    expect(found('עוף')).toEqual(['מרק עוף צלול', 'שניצל פריך']); // לא "עוגה", ולא אורז שמגישים ליד עוף
+    expect(found('חלב')).not.toContain('חלה מתוקה לשבת');
+    expect(found('דג')).toEqual([]);
+    expect(found('סושי')).toEqual([]);
+    expect(found('שמרים קקאו')).toEqual([]);
+    expect(how('שוקולד')).toBe('exact');
+  });
+
+  it('look-alike words stay apart', () => {
+    expect(found('זיתים')).toEqual([]); // שמן זית הוא לא זיתים
+    expect(found('שמן זית')).toContain('תפוחי אדמה פריכים בתנור');
+    expect(found('צלי')).toEqual([]); // לא בצלים
+    expect(found('שמנת')).toEqual(['עוגת שוקולד בחושה']); // לא שמן
+    const apples = more('apples', 'עוגת תפוחים', { categories: ['desserts'] });
+    expect(titles(findRecipes([...book, apples], 'תפוחים').recipes)).toEqual(['עוגת תפוחים']);
+    expect(titles(findRecipes([...book, apples], 'תפוח אדמה').recipes)).toEqual(['תפוחי אדמה פריכים בתנור']);
+  });
+
+  it('exact names come first', () => {
+    const plain = more('plain', 'שניצל', { updatedAt: -5 });
+    expect(titles(findRecipes([...book, plain], 'שניצל').recipes)[0]).toBe('שניצל');
+    expect(found('עוגת שוקולד')[0]).toBe('עוגת שוקולד בחושה');
+  });
+
+  it('what is written only in the steps or notes is told apart', () => {
+    expect(findRecipes(book, 'פירה')).toMatchObject({ how: 'inside', recipes: [{ id: 'schnitzel' }] });
+    expect(findRecipes(book, 'מיקסר')).toMatchObject({ how: 'inside', recipes: [{ id: 'seed-challah' }] });
+  });
+});
+
+describe('words that mean something', () => {
+  const sweets = ['עוגת שוקולד בחושה', "עוגיות שוקולד צ'יפס"];
+  it('"something sweet" is a dessert, not sweet paprika', () => {
+    for (const query of ['מתוק', 'משהו מתוק']) {
+      expect(found(query).slice(0, 2)).toEqual(sweets);
+      expect(found(query)).not.toContain('שניצל פריך');
+      expect(found(query)).not.toContain('שקשוקה של שישי בבוקר');
+    }
+    expect(found('פפריקה מתוקה')).toEqual(expect.arrayContaining(['שקשוקה של שישי בבוקר', 'שניצל פריך', 'קציצות ברוטב עגבניות']));
+  });
+  it.each([
+    ['מהיר', ['סלט ישראלי קצוץ דק', 'אורז לבן']],
+    ['משהו קל', ['סלט ישראלי קצוץ דק', "עוגיות שוקולד צ'יפס", 'אורז לבן']],
+    ['משהו חם', ['מרק עוף צלול']],
+    ['בשרי', ['מרק עוף צלול', 'שניצל פריך', 'קציצות ברוטב עגבניות']],
+    ['חלבי', ['עוגת שוקולד בחושה', 'סופגניות ביתיות לחנוכה', "עוגיות שוקולד צ'יפס"]],
+    ['לנכדים', ['קציצות ברוטב עגבניות']],
+    ['לחג', ['מרק עוף צלול', 'חלה מתוקה לשבת', 'סופגניות ביתיות לחנוכה']],
+    ['משהו לשבת', ['חלה מתוקה לשבת', 'שקשוקה של שישי בבוקר', 'מרק עוף צלול']],
+    ['לחנוכה', ['סופגניות ביתיות לחנוכה']],
+    ['עוגה ליום הולדת', ['עוגת שוקולד בחושה']],
+  ])('%s', (query, expected) => expect(new Set(found(query))).toEqual(new Set(expected)));
+});
+
+describe('typing letter by letter', () => {
+  it.each(['שקשוקה', 'קציצות', 'עוגיות', 'מרק עוף', 'תפוחי אדמה בתנור', 'משהו מתוק'])('%s never goes empty on the way', (word) => {
+    for (let i = 1; i <= word.length; i++) expect(found(word.slice(0, i)).length, word.slice(0, i)).toBeGreaterThan(0);
+  });
+  it('the dish that was found stays while the word gets longer', () => {
+    for (let i = 3; i <= 'שוקולד'.length; i++) expect(found('שוקולד'.slice(0, i))[0]).toBe('עוגת שוקולד בחושה');
+    for (let i = 4; i <= 'שקולד'.length; i++) expect(found('שקולד'.slice(0, i))[0]).toBe('עוגת שוקולד בחושה');
+  });
+  it('is quick in a big book', () => {
+    const big = Array.from({ length: 300 }, (_, i) => ({ ...book[i % book.length], id: `b${i}`, title: `${book[i % book.length].title} ${i}` }));
+    findRecipes(big, 'חימום');
+    const times = ['ש', 'שק', 'שקו', 'שקול', 'שקולד', 'משהו מתוק', 'עוגת גבינה'].map((q) => {
+      const start = performance.now();
+      findRecipes(big, q);
+      return performance.now() - start;
+    });
+    // במחשב הזה כל אות לוקחת פחות מ-20 אלפיות. הגבול רחב כדי לא להיכשל במחשב עמוס
+    expect(Math.max(...times)).toBeLessThan(120);
+  });
+});
+
+describe('textMatches', () => {
+  it('finds an ingredient by any form of its name', () => {
+    expect(textMatches('עגבניות', 'עגבניה')).toBe(true);
+    expect(textMatches('ביצים', 'ביצ')).toBe(true);
+    expect(textMatches('תפוחי אדמה', 'תפוחי אד')).toBe(true);
+    expect(textMatches('חלב', 'חלה')).toBe(false);
   });
 });

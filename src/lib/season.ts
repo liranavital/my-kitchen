@@ -32,13 +32,16 @@ const PRODUCE: { name: string; label: string; months: number[] }[] = [
 const PRESERVED = /ריבת|ריבה|קפוא|סירופ|יבש|שימור|רכז/;
 
 const COZY = ['מרק', 'נזיד', 'חמין', 'תבשיל', 'קדירה', 'צלי', 'גולש', 'ממולא', 'סחלב', 'קוגל', 'פשטידה'];
-/** מילה שלמה בלבד: "בבוקר" ו"קרם" הם לא "קר" */
-const COLD = /(^|\s)(קר|קרה|קרים|קרות)(?=\s|$)/;
+/** מילה שלמה בלבד: "בבוקר" ו"קרם" הם לא "קר", ומרק "לימים קרים" הוא חם */
+const COLD = /(?:^|\s)(?:קר|קרה|קרים|קרות)(?=\s|$)/;
+const COLD_DAYS = /ימים קרים|יום קר/g;
 const FRESH = ['סלט', 'גלידה', 'ארטיק', 'לימונדה', 'גספצ', 'אבטיח', 'צינית'];
 
 const titled = (recipe: Recipe, words: string[]) => words.some((w) => mentions(recipe.title, w));
-const isFresh = (recipe: Recipe) => recipe.categories.includes('salads') || COLD.test(recipe.title) || titled(recipe, FRESH);
-const isCozy = (recipe: Recipe) => !isFresh(recipe) && (recipe.categories.includes('soups') || titled(recipe, COZY));
+/** מנה קרה או קלילה */
+export const isFresh = (recipe: Recipe): boolean => recipe.categories.includes('salads') || COLD.test(recipe.title.replace(COLD_DAYS, '')) || titled(recipe, FRESH);
+/** מנה חמה שמחממת */
+export const isCozy = (recipe: Recipe): boolean => !isFresh(recipe) && (recipe.categories.includes('soups') || titled(recipe, COZY));
 
 /** תבשיל חם ביום של קיץ */
 export const offSeason = (recipe: Recipe, date: Date): boolean => seasonOf(date) === 'summer' && isCozy(recipe);
