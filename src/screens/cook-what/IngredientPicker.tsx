@@ -1,18 +1,23 @@
 import { useMemo, useState } from 'react';
 import Sheet from '../../components/Sheet';
 import SearchBox from '../../components/SearchBox';
-import { spokenLabel, type PantryItem } from '../../lib/pantry';
-import { normalize } from '../../lib/search';
+import type { HomeItem } from '../../lib/basics';
+import { textMatches } from '../../lib/search';
 import { AISLES, aisleOf } from '../../lib/shopping';
 
+interface Props {
+  items: HomeItem[];
+  marked: HomeItem[];
+  onToggle: (item: HomeItem) => void;
+}
+
 /** כל המצרכים שמופיעים בספר, לפי מחלקות, עם חיפוש */
-export default function IngredientPicker({ all, have, onToggle, found, onClose }: { all: PantryItem[]; have: string[]; onToggle: (key: string) => void; found: number; onClose: () => void }) {
+export default function IngredientPicker({ items, marked, onToggle, found, onClose }: Props & { found: number; onClose: () => void }) {
   const [query, setQuery] = useState('');
   const groups = useMemo(() => {
-    const q = normalize(query);
-    const shown = all.filter((i) => !q || normalize(spokenLabel(i.label)).includes(q) || normalize(i.label).includes(q));
+    const shown = items.filter((i) => textMatches(i.label, query));
     return AISLES.map((a) => ({ ...a, items: shown.filter((i) => aisleOf(i.label) === a.id) })).filter((g) => g.items.length);
-  }, [all, query]);
+  }, [items, query]);
   return (
     <Sheet
       title="מה יש בבית?"
@@ -28,7 +33,7 @@ export default function IngredientPicker({ all, have, onToggle, found, onClose }
       {groups.map((g) => (
         <section key={g.id}>
           <h3 className="picker-title">{g.label}</h3>
-          <IngredientChips items={g.items} have={have} onToggle={onToggle} />
+          <IngredientChips items={g.items} marked={marked} onToggle={onToggle} />
         </section>
       ))}
       {groups.length === 0 && <p className="empty">אין מצרך כזה במתכונים שבספר.</p>}
@@ -36,12 +41,12 @@ export default function IngredientPicker({ all, have, onToggle, found, onClose }
   );
 }
 
-export function IngredientChips({ items, have, onToggle }: { items: PantryItem[]; have: string[]; onToggle: (key: string) => void }) {
+export function IngredientChips({ items, marked, onToggle }: Props) {
   return (
     <div className="chips">
       {items.map((i) => (
-        <button key={i.key} className="chip" aria-pressed={have.includes(i.key)} onClick={() => onToggle(i.key)}>
-          {spokenLabel(i.label)}
+        <button key={i.key} className="chip" aria-pressed={marked.includes(i)} onClick={() => onToggle(i)}>
+          {i.label}
         </button>
       ))}
     </div>

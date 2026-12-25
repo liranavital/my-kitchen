@@ -1,22 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Recipe } from '../../types';
 import Icon from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
-import { openRecipe } from '../../components/RecipeCard';
+import RecipeRow from '../../components/RecipeRow';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
+import { useNow } from '../../hooks/useNow';
 import { useSessionState } from '../../hooks/useSessionState';
 import { sceneUrl } from '../../lib/art';
-import { matchPantry, pantryVocabulary, type PantryMatch } from '../../lib/pantry';
+import { cookFromHome, homeItems, type HomeItem, type HomeMatch } from '../../lib/basics';
+import { isQuietDay, isYomKippur } from '../../lib/hebcal';
+import { isPassover, offerable } from '../../lib/passover';
 import { suggestForToday } from '../../lib/recommend';
-import { pickSurprise } from '../../lib/surprise';
-import { aisleOf } from '../../lib/shopping';
 import IngredientPicker, { IngredientChips } from './IngredientPicker';
-import RecipeRow from './RecipeRow';
 import './cook-what.css';
 
 const HAVE_KEY = 'mk:fridge';
-const COMMON = 12;
 const IDEAS = 3;
 const MATCHES = 8;
 
@@ -41,9 +40,19 @@ export default function CookWhat({ recipes, onAddMissing }: { recipes: Recipe[];
     }
   }, [have]);
 
+  const now = useNow();
+  const kippur = isYomKippur(now);
+  const quiet = isQuietDay(now);
+  // מתחלף רק כשמתחלף היום, ולא כל דקה
+  const today = useMemo(() => now, [now.toDateString(), kippur, quiet]);
+  const offered = useMemo(() => offerable(recipes, today), [recipes, today]);
+  const items = useMemo(() => homeItems(offered), [offered]);
+  const marked = useMemo(() => items.filter((i) => i.keys.some((k) => have.includes(k))), [items, have]);
+  const keys = useMemo(() => marked.flatMap((i) => i.keys), [marked]);
+
   return (
     <div className="page">
-      <KitchenHeader title="מה לבשל?" sub="בואי נמצא משהו טעים" scene={<img src={sceneUrl('pot')} alt="" />} />
+      <KitchenHeader title="מה לבשל?" sub={quiet ? 'רעיונות לארוחה פשוטה' : 'בואי נמצא משהו טעים'} scene={<img src={sceneUrl('pot')} alt="" />} />
       <div className="what-switch" role="group" aria-label="איך לבחור?">
         <button aria-pressed={view === 'today'} onClick={() => setView('today')}>
           הצעות להיום
@@ -59,27 +68,33 @@ export default function CookWhat({ recipes, onAddMissing }: { recipes: Recipe[];
             <Icon name="plus" /> להוסיף מתכון
           </button>
         </div>
-      ) : view === 'today' ? (
-        <TodayIdeas recipes={recipes} have={have} />
+      ) : view === 'today' && kippur ? (
+        <section className="panel what-kippur">
+          <h2>גמר חתימה טובה</h2>
+          <p>היום נחים מהמטבח. כשהצום יוצא נעים להתחיל בתה ובפרוסת עוגה, ואחר כך במרק קל.</p>
+        </section>
+      ) : offered.length === 0 ? (
+        <p className="empty">בפסח אני מציעה רק מתכונים בלי חמץ, ועוד אין כאלה בספר.</p>
       ) : (
-        <FromHome recipes={recipes} have={have} onHave={setHave} onAddMissing={onAddMissing} />
+        <>
+          {view === 'today' ? (
+            <TodayIdeas recipes={recipes} have={keys} today={today} />
+          ) : (
+            <FromHome recipes={offered} items={items} marked={marked} have={keys} onHave={setHave} onAddMissing={onAddMissing} />
+          )}
+          {isPassover(today) && offered.length < recipes.length && <p className="hint what-passover">בפסח מופיעים כאן רק מתכונים בלי חמץ. כל השאר מחכים בספר.</p>}
+        </>
       )}
     </div>
   );
 }
 
-function TodayIdeas({ recipes, have }: { recipes: Recipe[]; have: string[] }) {
+function TodayIdeas({ recipes, have, today }: { recipes: Recipe[]; have: string[]; today: Date }) {
   const [page, setPage] = useSessionState('mk:whatPage', 0);
-  const all = useMemo(() => suggestForToday(recipes, { have, limit: recipes.length }), [recipes, have]);
+  const all = useMemo(() => suggestForToday(recipes, { now: today, have, limit: recipes.length }), [recipes, have, today]);
   const pages = Math.ceil(all.length / IDEAS);
-  const start = (page % pages) * IDEAS;
-  const [lastSurprise, setLastSurprise] = useSessionState('mk:surprise', '');
-  const surprise = () => {
-    const recipe = pickSurprise(recipes, Math.random, Date.now(), lastSurprise);
-    if (!recipe) return;
-    setLastSurprise(recipe.id);
-    openRecipe(recipe);
-  };
+  // גם בעמוד האחרון יש שלוש הצעות
+  const start = Math.max(0, Math.min((page % pages) * IDEAS, all.length - IDEAS));
   return (
     <>
       <ul className="rows">
@@ -88,50 +103,60 @@ function TodayIdeas({ recipes, have }: { recipes: Recipe[]; have: string[] }) {
         ))}
       </ul>
       {pages > 1 && (
-        <>
-          <button className="btn btn-gold btn-xl what-more" onClick={() => setPage(page + 1)}>
-            רעיונות אחרים
-          </button>
-          <button className="btn btn-block" onClick={surprise}>
-            <Icon name="dice" /> להפתיע אותי
-          </button>
-        </>
+        <button className="btn btn-primary btn-xl what-more" onClick={() => setPage(page + 1)}>
+          <Icon name="dice" /> רעיונות אחרים
+        </button>
       )}
     </>
   );
 }
 
-function FromHome({ recipes, have, onHave, onAddMissing }: { recipes: Recipe[]; have: string[]; onHave: (have: string[]) => void; onAddMissing: (lines: string[], title: string) => void }) {
+interface FromHomeProps {
+  recipes: Recipe[];
+  items: HomeItem[];
+  marked: HomeItem[];
+  /** כל המפתחות של מה שסומן */
+  have: string[];
+  onHave: (update: (have: string[]) => string[]) => void;
+  onAddMissing: (lines: string[], title: string) => void;
+}
+
+function FromHome({ recipes, items, marked, have, onHave, onAddMissing }: FromHomeProps) {
   const [picking, setPicking] = useState(false);
   const [showAll, setShowAll] = useState(false);
-  const vocabulary = useMemo(() => pantryVocabulary(recipes), [recipes]);
-  const known = useMemo(() => have.filter((k) => vocabulary.some((v) => v.key === k)), [have, vocabulary]);
-  // הנפוצים תמיד באותו מקום, ואחריהם מה שסומן מתוך הרשימה המלאה
-  const chips = useMemo(() => {
-    const common = vocabulary.filter((v) => aisleOf(v.label) !== 'spices').slice(0, COMMON);
-    return [...common, ...vocabulary.filter((v) => known.includes(v.key) && !common.includes(v))];
-  }, [vocabulary, known]);
-  const matches = useMemo(() => matchPantry(recipes, known), [recipes, known]);
-  const toggle = (key: string) => onHave(have.includes(key) ? have.filter((k) => k !== key) : [...have, key]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // הבסיסיים תמיד באותו מקום, ואחריהם מה שסומן מתוך הרשימה המלאה
+  const chips = useMemo(() => items.filter((i) => i.first || marked.includes(i)), [items, marked]);
+  const { matches, close } = useMemo(() => cookFromHome(recipes, have), [recipes, have]);
+  const toggle = ({ key, keys }: HomeItem) => onHave((now) => (now.some((k) => keys.includes(k)) ? now.filter((k) => !keys.includes(k)) : [...now, key]));
+
+  // בלי זה היא חוזרת לראש המסך, ולא רואה שהמתכונים מחכים למטה
+  const showResults = () => {
+    setPicking(false);
+    requestAnimationFrame(() => {
+      heading.current?.focus({ preventScroll: true });
+      heading.current?.scrollIntoView({ block: 'start' });
+    });
+  };
 
   return (
     <>
       <section className="panel what-have">
         <h2>מה יש לך בבית?</h2>
-        <IngredientChips items={chips} have={known} onToggle={toggle} />
+        <IngredientChips items={chips} marked={marked} onToggle={toggle} />
         <div className="what-have-more">
           <button className="btn btn-ghost btn-sm" onClick={() => setPicking(true)}>
             <Icon name="plus" size={20} /> עוד מצרכים
           </button>
-          {known.length > 0 && (
-            <button className="link-btn" onClick={() => onHave([])}>
+          {marked.length > 0 && (
+            <button className="link-btn" onClick={() => onHave(() => [])}>
               להתחיל מחדש
             </button>
           )}
         </div>
       </section>
 
-      {known.length === 0 ? (
+      {marked.length === 0 ? (
         <p className="empty">
           לוחצים על מה שיש, והמתכונים שמתאימים יופיעו כאן.
           <br />
@@ -139,33 +164,35 @@ function FromHome({ recipes, have, onHave, onAddMissing }: { recipes: Recipe[]; 
         </p>
       ) : (
         <>
-          <h2 className="section-title" role="status">
-            {matches[0]?.missing.length === 0 ? 'אפשר לבשל עכשיו' : 'הכי קרוב למה שיש'}
+          <h2 ref={heading} tabIndex={-1} className="section-title what-results" role="status">
+            {!close ? 'עוד קצת מצרכים, ויהיה מה לבשל' : matches[0].missing.length === 0 ? 'אפשר לבשל עכשיו' : 'חסר רק קצת'}
           </h2>
+          {!close && <p className="what-far">אלה הכי קרובים למה שיש. אפשר לסמן עוד, או להוסיף לקניות את מה שחסר.</p>}
           <ul className="rows">
             {matches.slice(0, showAll ? undefined : MATCHES).map((m) => (
               <MatchRow key={m.recipe.id} match={m} onAddMissing={onAddMissing} />
             ))}
           </ul>
           {!showAll && matches.length > MATCHES && (
-            <button className="btn btn-block" onClick={() => setShowAll(true)}>
+            <button className="btn btn-block what-more" onClick={() => setShowAll(true)}>
               עוד מתכונים
             </button>
           )}
         </>
       )}
-      {picking && <IngredientPicker all={vocabulary} have={known} onToggle={toggle} found={matches.length} onClose={() => setPicking(false)} />}
+      {picking && <IngredientPicker items={items} marked={marked} onToggle={toggle} found={matches.length} onClose={showResults} />}
     </>
   );
 }
 
-function MatchRow({ match, onAddMissing }: { match: PantryMatch; onAddMissing: (lines: string[], title: string) => void }) {
+function MatchRow({ match, onAddMissing }: { match: HomeMatch; onAddMissing: (lines: string[], title: string) => void }) {
   const toast = useToast();
-  const { recipe, missing, missingLines } = match;
-  if (!missing.length) return <RecipeRow recipe={recipe} note="יש לך הכול" good />;
+  const { recipe, missing, missingLines, check } = match;
+  const toCheck = check.length > 0 ? `כדאי לבדוק שיש ${check.join(', ')}` : '';
+  if (!missing.length) return <RecipeRow recipe={recipe} note={toCheck || 'יש לך הכול'} good={!toCheck} />;
   const names = missing.length <= 4 ? missing.join(', ') : `${missing.slice(0, 3).join(', ')} ועוד ${missing.length - 3}`;
   return (
-    <RecipeRow recipe={recipe} note={`חסר: ${names}`}>
+    <RecipeRow recipe={recipe} note={`חסר: ${names}${toCheck && `. ${toCheck}`}`}>
       <button
         className="row-action"
         onClick={() => {
