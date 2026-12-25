@@ -36,7 +36,7 @@ const PERSON = /^(?:ה?דודה?|סבתא|סבא|אבא|אי?מא|אחותי|ג�
 /** מאכלים שמתחילים ב-ל', כדי ש"מתכון לחמניות" לא יהפוך ל"חמניות" */
 export const STARTS_WITH_LAMED = /^(?:לביב|לחמני|לחם|לחוח|לזני|לאפ|לטקס|לאטקס|לקט|לקרד|לימונ|לפתן)/;
 /** ממי או מאיפה המתכון: "עוגת גזר מחברה בעבודה". זה כבר לא השם */
-const SOURCE = /^מ(?:ה|אי?|ב)?(?:חבר(?:ה|ות)|שכנ(?:ה|ות)|דודה|סבתא|אמא|אימא|גיסתי|אחותי|חמותי|בתי|עבודה|מחברת|ספר|בלוג|קורס|עיתון|אתר|אינטרנט|טלוויזיה|יוטיוב|פייסבוק|קבוצה|תוכנית)(?:$|[\s,.!?:])/;
+const SOURCE = /^מ(?:ה|אי?|ב)?(?:חבר(?:ה|ות)|שכנ(?:ה|ות)|דודה|סבתא|אמא|אימא|גיסתי|אחותי|חמותי|בתי|עבודה|מחברת|ספר|בלוג|קורס|עיתון|אתר|אינטרנט|אינסטגרם|טיקטוק|טלוויזיה|יוטיוב|פייסבוק|קבוצה|תוכנית)(?:$|[\s,.!?:])/;
 
 /** מוריד מההתחלה ברכות ופניות: "אז פרחי, מה שלומך? עוגת דבש" הוא "עוגת דבש" */
 export function withoutHello(text: string): string {
@@ -129,7 +129,7 @@ export function dishNameIn(text: string): string {
       while (before >= 0 && WHEN.test(words[before])) before--;
       // "המתכון המקורי של קרפלך"
       const ofRecipe = words[before] === 'של' && recipe >= 0 && before - recipe <= 2 && !word.startsWith('ה');
-      const presented = before >= 0 ? ofRecipe || isTalk(words[before]) || MAKING.test(words[before]) : i > 0 || name.length === words.length || word.startsWith('ה') || withoutFor(word) !== word;
+      const presented = before >= 0 ? ofRecipe || isTalk(words[before]) || MAKING.test(words[before]) : i > 0 || name.length === words.length || SOURCE.test(words[name.length]) || word.startsWith('ה') || withoutFor(word) !== word;
       if (presented) return withoutFor(name.join(' '));
       break;
     }

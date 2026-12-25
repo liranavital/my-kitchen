@@ -14,11 +14,11 @@ const NOT_FOOD =
 /** מה שנוצר במטבח, ומספרים שהם מידה של כלי או של תנור */
 const COUNTS_RESULT = /^(?:עושים|קולעים|עושה|יוצרים|מגלגלים|מחלקים|קורצים|מקבלים|יוצא|יוצאים|תבנית|קוטר|בקוטר|תנור|בתנור|חום|שלב|בשלב)$/;
 /** הכמות היא המשך של מה שלפניה: "קופסה של 400 גרם", "עוד חצי שעה או 40 דקות", "בלי בצל" */
-const CONTINUES = /^(?:של|או|עד|בערך|לפי|בלי|ללא|לא|על|כל|מתוך|לפחות)$/;
+const CONTINUES = /^(?:ל|של|או|עד|בערך|לפי|בלי|ללא|לא|על|כל|מתוך|לפחות)$/;
 /** מתואר בחתיכות, וצריך לומר ממה: "3 קוביות ציר" */
 const PIECES = /^(?:פרוסות?|קובי(?:ה|ות)|חתיכות?|יחידות?|שן|שיני|עלים|עלי)$/;
 /** מצרך נגמר כשמתחיל להיות כתוב מה עושים איתו: "כוס אורז בכף שמן", "2 בצלים לתוך הסיר" */
-const SMALL_WORDS = 'עם|על|עד|אם|כל|שוב|ביחד|יחד|פנימה|מעל|אז|אחר|אחרי|לפני|קודם|מיד|היטב|טוב|ככה|כמו|כדי|כש.*|או|זה|לכל|תוך|מתוך|את|של|בלי|ללא|לא|לפי|בערך|ממי|ממנ[וה]|מה.*|ה(?!ל$|ודו$).*|ו(?!ניל$).*';
+const SMALL_WORDS = 'עם|על|עד|אם|כל|שוב|ביחד|יחד|פנימה|מעל|אז|אחר|אחרי|לפני|קודם|מיד|היטב|טוב|ככה|כמו|כדי|כש.*|או|זה|לכל|תוך|מתוך|את|של|בלי|ללא|לא|לפי|בערך|ממי|ממנ[וה]|\\+|מה.*|ה(?!ל$|ודו$).*|ו(?!ניל$).*';
 const NOT_A_NAME = new RegExp(`^(?:${SMALL_WORDS})$`);
 const ENDS = new RegExp(`^(?:${SMALL_WORDS}|ב(?!ינוני|וטנ|זיליק|ננ|קר$|טט|צל|רוקולי|ורגול).*|ל(?!ב[ןנ]|חמ?[םנ]|ימו[ןנ]).*|ש(?:ה|יש|אין|נשאר).*)$`);
 const SPICES = /^(?:מלח|פלפל|פפריקה|כמון|כורכום|קינמון)$/;
@@ -90,12 +90,14 @@ function sameFood(a: string, b: string): boolean {
 /** הכמויות שכתובות רק בשלבים, בסדר שבו נאמרו. listed: מה שכבר ברשימה */
 export function amountsInSteps(steps: string[], listed: string[] = []): string[] {
   const found: string[] = [];
+  // "שמן, מלח, כמון, לימון" בשורה אחת הם ארבעה
+  const known = listed.flatMap((line) => [line, ...line.split(', ')]);
   for (const step of steps) {
     const words = step.replace(/\)/g, ', ').split(/[\s(]+/).filter(Boolean);
     for (let i = 0; i < words.length && found.length < MOST; ) {
       const item = itemAt(words, i);
       const again = item && /^ו?עוד$/.test(words[i - 1] ?? '');
-      if (item && (again || ![...listed, ...found].some((line) => sameFood(line, item.text)))) found.push(item.text);
+      if (item && (again || ![...known, ...found].some((line) => sameFood(line, item.text)))) found.push(item.text);
       i = item?.next ?? i + 1;
     }
   }

@@ -200,7 +200,7 @@ function servingsIn(text: string): number | undefined {
     text.match(new RegExp(`${AMOUNT}\\s*(?:${PEOPLE})(?![א-ת])`)) ??
     text.match(/(?:מנות|כמות)\s*[:\-–]\s*(\d+)/) ??
     // "2 פרוסות לחם" הוא מצרך. רק "ל-30 עוגיות" או "יוצא 30 עוגיות" הם כמות
-    text.match(new RegExp(`(?:^|[\\s(])(?:ל|כ|לכ|${COMES_OUT})[-־\\s]*(?:כ-?)?${AMOUNT}\\s*(?:${PIECES})(?![א-ת])`, 'm'));
+    text.match(new RegExp(`(?:^|[\\s(])(?:ל|כ|לכ|${COMES_OUT})[-־\\s]*(?:כ-?\\s*)?${AMOUNT}\\s*(?:${PIECES})(?![א-ת])`, 'm'));
   const n = m ? Number(m[1]) : 0;
   return n > 0 && n < 200 ? n : undefined;
 }
@@ -236,7 +236,7 @@ function minutesAfter(text: string, label: string): number | undefined {
 /** שורה שכולה פרטים ("6 מנות · 35 דק'", "הכנה: 20 דקות"). המידע ממנה כבר נאסף, והיא לא מצרך */
 const INFO_PART = new RegExp(
   `^(?:ה?המתנה\\s*:.+|(?:(?:מתאים|מספיק|${COMES_OUT})\\s+)?(?:ל|כ|לכ)?[-־\\s]*(?:כ-?)?${AMOUNT}\\s*(?:${PEOPLE})|` +
-    `(?:ל|כ|לכ|${COMES_OUT})[-־\\s]*(?:כ-?)?${AMOUNT}\\s*(?:${PIECES})[.!]?|(?:מספר\\s+)?(?:מנות|כמות)\\s*[:\\-–]\\s*\\d+.*|` +
+    `(?:ל|כ|לכ|${COMES_OUT})[-־\\s]*(?:כ-?\\s*)?${AMOUNT}\\s*(?:${PIECES})[.!]?|(?:מספר\\s+)?(?:מנות|כמות)\\s*[:\\-–]\\s*\\d+.*|` +
     `(?:זמן\\s*)?(?:ה?כנה|ה?כולל|ה?בישול|ה?אפייה|ה?הכנה|ה?עבודה)?\\s*[:\\-–]?\\s*(?:כ-?)?${DURATION})$`,
 );
 const isInfoLine = (line: string) =>
@@ -248,8 +248,8 @@ const isInfoLine = (line: string) =>
 
 /** זמן בלי מילה לידו ("6 מנות · 35 דק'"), כמו בהודעות שהאפליקציה שולחת */
 function bareDuration(lines: Line[]): number | undefined {
-  for (const { text } of lines) {
-    if (headingRest(text, STEP_HEADINGS) !== null) break;
+  for (const { text, numbered } of lines) {
+    if (numbered || headingRest(text, STEP_HEADINGS) !== null) break;
     const part = isInfoLine(text) && text.split(/\s*[·|•]\s*/).map(cleanLine).find((p) => new RegExp(`^${DURATION}$`).test(p));
     if (part) return toMinutes(part);
   }
@@ -440,7 +440,7 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
   for (const [i, line] of lines.entries()) {
     let { text } = line;
     // "חצי שעה" בין השלבים היא כמה מחכים, ולא כמה זמן לוקח המתכון
-    if (isInfoLine(text) && !(section === 'steps' && isTime(text))) continue;
+    if (isInfoLine(text) && !((section === 'steps' || line.numbered) && isTime(text))) continue;
     // "2 כוסות פול יבש, השרית לילה?" הוא מצרך, גם כשהוא נשאל
     if (text.endsWith('?') && isAmount(text.split(' ', 1)[0]) && hasMeasure(text)) text = text.slice(0, -1);
 
@@ -529,8 +529,9 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
       continue;
     }
 
-    // "רונית נתנה לי את המתכון לעוגיות טחינה שאהבת": סיפור קטן לפני המצרכים. הוא לא שלב, והשם לפעמים בתוכו
-    if (!cooking && (unnamed || wordCount(text) > 7) && !isList(text) && lastUseful > i) {
+    // "רונית נתנה לי את המתכון לעוגיות טחינה שאהבת": סיפור קטן לפני המצרכים. הוא לא שלב, והשם לפעמים בתוכו.
+    // אחרי שהרשימה התחילה זה כבר לא סיפור, אלא שלב שנפתח במילה שלא הכרנו
+    if (!cooking && unsorted.length < 2 && (unnamed || wordCount(text) > 7) && !isList(text) && lastUseful > i) {
       result.title ||= nameInside(text);
       result.said.push(text + line.tail);
       notes.push(text + line.tail);
