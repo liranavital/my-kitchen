@@ -15,30 +15,47 @@ npm run test:e2e    # בדיקות מסך (Playwright), על הגרסה הבנו
 
 ```
 src/types.ts          מודל הנתונים (Recipe, RecipeDraft)
-src/lib/              לוגיקה טהורה, בלי React. לכל קובץ יש קובץ בדיקות לידו
-  recipe.ts           normalizeRecipe: השער היחיד לכל מתכון שמגיע מבחוץ
+src/lib/              לוגיקה טהורה, בלי React. כמעט לכל קובץ יש קובץ בדיקות לידו
+  recipe.ts           normalizeRecipe: השער היחיד לכל מתכון שמגיע מבחוץ. guessCategory.ts מציע לו סוג לפי השם
   db.ts, storage.ts   שמירה בטלפון. snapshots.ts עותק יומי, backup.ts עותק לשליחה, drafts.ts מתכון באמצע כתיבה, versions.ts מה היה כתוב במתכון קודם
   scale.ts            כמויות בעברית: פענוח, חישוב מחדש וניסוח. נשען על hebrewNumber.ts, units.ts ו-measure.ts (0.4 כוס = 6 כפות)
   ingredientName.ts   מה שם המצרך בשורה. shopping.ts, pantry.ts ו-stepIngredients.ts נשענים עליו
-  portions.ts         כמה מנות בחרה ומה כבר הוציאה. cookProgress.ts באיזה שלב היא
+  steps.ts            שלבי ההכנה, עם הכותרת של כל חלק. stepAmounts.ts כמויות שכתובות בתוך שלב, ולכן לא משתנות עם המנות
+  portions.ts         כמה מנות בחרה ומה כבר הוציאה. cookProgress.ts באיזה שלב היא, voice.ts פקודות בקול בזמן הבישול
+  cooked.ts           מתי בישלה וכמה פעמים. milestones.ts מילים למספר עגול של ארוחות, celebrate.ts הפרחים על המסך
   layers.ts           חלון פתוח הוא תחנה בהיסטוריה, כדי שחזרה תסגור אותו
   webImport.ts, pasted.ts, smartPaste.ts, paragraph.ts, shareLink.ts    כל דרכי ההבאה של מתכון
+  scanClient.ts       מתכון מצילום, דרך /api/scan. image.ts מקטין תמונה לפני שמירה
+  share.ts            מתכון כהודעת וואטסאפ. shareTarget.ts קישור ששותף לאפליקציה מכרום באנדרואיד
   dishName.ts, narrative.ts    שם וכמויות שנאמרו בתוך שיחה ("הבטחתי לך, הנה הפשטידה")
-  search.ts           חיפוש בספר. words.ts צורות של מילה וטעויות הקלדה, meanings.ts מילים כמו "משהו מתוק"
+  search.ts           חיפוש בספר. normalize.ts אותה צורה לכל טקסט (בלי ניקוד ואותיות סופיות), words.ts צורות של מילה וטעויות הקלדה, meanings.ts מילים כמו "משהו מתוק"
   recipeSearch/       הממשק RecipeSearch והמימושים שלו. demo.ts גם מציע רעיונות שעוד לא בספר
   recommend.ts        "מה לבשל?". basics.ts לפי מה שיש בבית, season.ts עונות, hebcal.ts חגים, passover.ts חמץ, sky.ts זריחה ושקיעה
   timers.ts, waiting.ts    זמנים מתוך טקסט: טיימר לשלב, וכמה זמן המתכון מחכה. timerAbout.ts על מה הטיימר, ringing.ts מתי מצלצלים
   canRefresh.ts       מתי מותר לעבור לגרסה חדשה (appUpdate.ts)
-  art.ts              איזה איור מתאים למתכון
-src/hooks/            useRecipes (הספר), useTimers, useShoppingList, useHashRoute
+  importTypes.ts      מה שעובר בין הטלפון ל-/api/import
+  prefs.ts            גודל האותיות שבחרה. install.ts כפתור ההתקנה באנדרואיד
+  art.ts              איזה איור מתאים למתכון. text.ts שמספר לא יישבר בין שורות
+src/hooks/            useRecipes (הספר), useTimers, useShoppingList, useHashRoute (המסלולים)
+  useRemoved.ts       מה יצא מהספר ואפשר להחזיר. useBringBack.ts מחזיר גרסה קודמת של מתכון
+  useSessionState.ts  ערך שנשאר כשעוברים מסך וחוזרים. useNow.ts "עכשיו" שמתעדכן
+  useVoice.ts         הקשבה והקראה. useWakeLock.ts המסך לא נכבה בזמן הבישול
 src/screens/<מסך>/    כל מסך בתיקייה משלו, עם קובץ CSS משלו
 src/components/       רכיבים משותפים לכמה מסכים. Rescue הוא המסך שמוצג כשמשהו נשבר. כל טקסט עם כמויות עובר ב-Words
-src/styles/           tokens (צבעים וגדלים), base, components, print (מתכון על דף)
+src/styles/           tokens (צבעים וגדלים), base, components, effects (הפרח והמעברים בין מסכים), print (מתכון על דף)
 src/data/             פרופיל, מתכוני האפליקציה, משפטי היום
 src/test/messages.ts  הודעות וואטסאפ לדוגמה, כמו שאנשים באמת כותבים
 src/test/quickest.ts  מדידת מהירות שלא תלויה בעומס על המחשב
 src/test/fixtures.ts  מתכונים קבועים לבדיקות. לא להשתמש במתכוני האפליקציה בבדיקות
-server/               לוגיקת שרת טהורה, נבדקת ב-Vitest. recipeFromHtml.ts קורא מתכון מסודר (schema.org), recipeFromText.ts דף בלי סימון, לפי הכותרות שלו. pageLines.ts הופך דף לשורות, pageData.ts מתכון שמוחבא בנתונים של הדף, groups.ts שמות של חלקים, details.ts מנות וזמנים
+src/test/phone.ts     טלפון מדומה לבדיקות שמירה
+server/               לוגיקת שרת טהורה, נבדקת ב-Vitest
+  importRecipe.ts     מתכון מכתובת של אתר. safeFetch.ts הפנייה לאתר, וכל הזהירות שבה
+  recipeFromHtml.ts   קורא מתכון מסודר (schema.org). fields.ts זמנים ומנות מהשדות שלו, groups.ts שמות של חלקים
+  recipeFromText.ts   דף בלי סימון, לפי הכותרות שלו. details.ts מנות וזמנים שכתובים בטקסט
+  pageLines.ts        הופך דף לשורות, על בסיס html.ts. pageData.ts מתכון שמוחבא בנתונים של הדף
+  scanRecipe.ts       מתכון מצילום, עם Claude. searchRecipes.ts חיפוש ברשת, כשיש מפתח
+  http.ts             תשובות ובדיקת מקור לפונקציות. devApi.ts מריץ אותן גם ב-npm run dev
+  pages.fixtures.ts   דפים לדוגמה, במבנים של אתרים אמיתיים. הכול הומצא כאן
 functions/api/        מעטפת דקה ל-Cloudflare Pages Functions
 e2e/                  בדיקות Playwright. audit.ts בודק ניגודיות, חיתוך וגודל כפתורים בכל מסך (layout, states)
 scripts/              אייקונים (npm run icons) וצילומי מסך לדוח (npm run screenshots)
