@@ -77,6 +77,17 @@ test.describe('קישור או הודעה', () => {
     expect((await inBook(app)).find((r) => r.title === IMPORTED.title)?.source).toEqual(IMPORTED.source);
   });
 
+  test('בלוג בלי מתכון מסודר: המתכון נקרא מהטקסט, ואומרים לה לבדוק', async ({ app }) => {
+    await app.route('**/api/import*', (r) => r.fulfill({ json: { recipe: { ...IMPORTED, notes: 'טעים יותר למחרת', guessed: true } } }));
+    await pasteByHand(app, LINK);
+    await expect(form(app).title).toHaveValue(IMPORTED.title);
+    await expect(app.getByRole('status').filter({ hasText: 'כדאי לבדוק שלא חסר שום מצרך' })).toBeVisible();
+    await expect(app.getByText('מילאתי בשבילך')).toHaveCount(0);
+    await form(app).save.click();
+    await expect(app).toHaveURL(/#\/recipe\//);
+    await expect(app.getByRole('main')).toContainText('טעים יותר למחרת');
+  });
+
   test('אתר שחוסם: הסבר, הקישור נשאר, וממשיכים עם הטקסט מהדף', async ({ app }) => {
     await app.route('**/api/import*', (r) => r.fulfill({ status: 422, json: { error: 'blocked' } }));
     await pasteByHand(app, LINK);

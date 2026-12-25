@@ -85,7 +85,8 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
       return setFailure({ code: 'bad_url', url, page: {} });
     }
     try {
-      await openForm(await importFromLink(url, { signal: current.signal }));
+      const { draft, unsure } = await importFromLink(url, { signal: current.signal });
+      await openForm(draft, { unsure });
     } catch (err) {
       if (err instanceof ImportFailure) setFailure({ code: err.code, url, page: { source: normalizeSource({ url }), ...err.partial } });
     } finally {

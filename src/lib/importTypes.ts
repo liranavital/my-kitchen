@@ -8,6 +8,10 @@ export interface ImportedRecipe {
   servings: number | null;
   prepMinutes: number | null;
   cookMinutes: number | null;
+  /** טיפ שהיה כתוב ליד ההכנה */
+  notes?: string;
+  /** נקרא מהטקסט של הדף ולא ממתכון מסודר, ולכן אומרים לה לבדוק שלא חסר כלום */
+  guessed?: boolean;
   /** data URL של תמונת המתכון, אם הצלחנו להביא */
   image: string | null;
   source: { url: string; site: string };

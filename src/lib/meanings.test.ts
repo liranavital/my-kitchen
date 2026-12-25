@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Recipe } from '../types';
 import { meaningFrom, meaningOf } from './meanings';
+import { normalize } from './normalize';
 import { normalizeRecipe } from './recipe';
+import { fold } from './words';
 
 const recipe = (r: Partial<Recipe>) => normalizeRecipe({ id: 'x', title: 'מתכון', categories: ['mains'], ...r })!;
-const fits = (word: string, r: Partial<Recipe>) => meaningOf(word)!(recipe(r));
+const fits = (word: string, r: Partial<Recipe>) => meaningOf(fold(normalize(word)))!(recipe(r));
 
 describe('מילים של יום-יום', () => {
   it('מתוק הוא קינוח, גם בנקבה, ברבים ועם ו', () => {
@@ -31,6 +33,36 @@ describe('מילים של יום-יום', () => {
   it('חג הוא לא שבת רגילה', () => {
     expect(fits('חג', { occasions: ['shabbat'] })).toBe(false);
     expect(fits('חג', { categories: ['holidays'] })).toBe(true);
+  });
+
+  it('כל מילה מבדילה בין מתכון שמתאים למתכון שלא', () => {
+    const cases: [word: string, yes: Partial<Recipe>, no: Partial<Recipe>][] = [
+      ['חגיגי', { tags: ['לאירוח'] }, { tags: ['קל'] }],
+      ['לאורחים', { tags: ['לאירוח'] }, { categories: ['desserts'] }],
+      ['לילדים', { tags: ['הילדים אוהבים'] }, {}],
+      ['קל', { tags: ['קל'], cookMinutes: 90 }, { cookMinutes: 90 }],
+      ['חם', { categories: ['soups'] }, { categories: ['salads'] }],
+      ['קר', { categories: ['salads'] }, { categories: ['soups'] }],
+      ['בוקר', { title: 'שקשוקה' }, { title: 'קציצות' }],
+      ['ערב', { categories: ['salads'], prepMinutes: 15 }, { categories: ['mains'], cookMinutes: 120 }],
+      ['ערב', { categories: ['mains'], prepMinutes: 30 }, { categories: ['desserts'], prepMinutes: 15 }],
+      ['שישי', { occasions: ['shabbat'] }, {}],
+      ['צהריים', { categories: ['mains'] }, { categories: ['desserts'] }],
+      ['ראשונה', { categories: ['soups'] }, { categories: ['mains'] }],
+      ['כיבוד', { categories: ['desserts'] }, { categories: ['soups'] }],
+      ['דג', { ingredients: ['4 נתחי סלמון'] }, { ingredients: ['4 חזה עוף'] }],
+      ['צמחוני', { ingredients: ['2 ביצים', '200 גרם גבינה'] }, { ingredients: ['4 נתחי סלמון'] }],
+      ['טבעוני', { ingredients: ['כוס עדשים'] }, { ingredients: ['2 ביצים'] }],
+      ['טבעוני', { ingredients: ['כוס חלב סויה'] }, { ingredients: ['כף דבש'] }],
+    ];
+    for (const [word, yes, no] of cases) {
+      expect(fits(word, yes), `${word}: כן`).toBe(true);
+      expect(fits(word, no), `${word}: לא`).toBe(false);
+    }
+  });
+
+  it('מתכון בלי מצרכים לא מוצג כצמחוני או טבעוני, כי אי אפשר לדעת', () => {
+    for (const word of ['צמחוני', 'טבעוני']) expect(fits(word, { ingredients: [] }), word).toBe(false);
   });
 
   it('מילה רגילה היא לא משמעות, ומילה בדרך מתחילה מאות שלישית', () => {

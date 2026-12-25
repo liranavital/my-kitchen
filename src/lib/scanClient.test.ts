@@ -38,6 +38,29 @@ describe('scanImages', () => {
   });
 });
 
+describe('כשהצילום לא מגיע לשרת', () => {
+  const failure = () => scanImages(image).catch((e: ScanError) => e as ScanError);
+  beforeEach(() => void vi.spyOn(console, 'warn').mockImplementation(() => undefined));
+
+  it('בלי אינטרנט אומרים את זה, ולא מנסים לשלוח', async () => {
+    const fetch = reply({ recipe: scanned });
+    vi.stubGlobal('fetch', fetch);
+    vi.stubGlobal('navigator', { onLine: false });
+    expect((await failure()) as ScanError).toMatchObject({ code: 'offline' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it('חיבור שנקטע באמצע הוא גם "אין אינטרנט"', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Load failed'))));
+    expect(await failure()).toMatchObject({ code: 'offline', message: SCAN_ERRORS.offline });
+  });
+  it('שרת בלי צילום, ותשובה שהיא דף במקום מתכון', async () => {
+    vi.stubGlobal('fetch', reply({}, 404));
+    expect(await failure()).toMatchObject({ code: 'not_configured' });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>', { status: 502 })));
+    expect(((await failure()) as ScanError).message).toBe(SCAN_ERRORS.failed);
+  });
+});
+
 describe('scanStatus', () => {
   it('is off when the server does not answer', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError())));

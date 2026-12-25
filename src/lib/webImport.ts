@@ -38,8 +38,8 @@ export interface ImportOptions {
   shrink?: (image: Blob) => Promise<string>;
 }
 
-/** מביא מתכון מאתר. זורק ImportFailure */
-export async function importFromLink(url: string, { signal, timeoutMs = 30_000, shrink = compressImage }: ImportOptions = {}): Promise<RecipeDraft> {
+/** מביא מתכון מאתר. unsure: המתכון נקרא מטקסט חופשי, ואולי חסר בו משהו. זורק ImportFailure */
+export async function importFromLink(url: string, { signal, timeoutMs = 30_000, shrink = compressImage }: ImportOptions = {}): Promise<{ draft: RecipeDraft; unsure: boolean }> {
   if (navigator.onLine === false) throw new ImportFailure('offline');
   const abort = new AbortController();
   const cancel = () => abort.abort();
@@ -48,7 +48,7 @@ export async function importFromLink(url: string, { signal, timeoutMs = 30_000, 
   try {
     const reply = await ask(url, abort.signal);
     signal?.throwIfAborted();
-    if ('recipe' in reply) return await toDraft(reply.recipe, shrink);
+    if ('recipe' in reply) return { draft: await toDraft(reply.recipe, shrink), unsure: !!reply.recipe.guessed };
     throw new ImportFailure(reply.error, reply.page && (await toDraft(reply.page, shrink)));
   } catch (err) {
     signal?.throwIfAborted();
@@ -74,6 +74,7 @@ async function toDraft(r: Partial<ImportedRecipe>, shrink: (image: Blob) => Prom
   const draft: RecipeDraft = { title: r.title, categories: guessCategories(r.title ?? '', r.ingredients), source: r.source };
   if (r.ingredients) draft.ingredients = r.ingredients;
   if (r.steps) draft.steps = r.steps;
+  if (r.notes) draft.notes = r.notes;
   if (r.servings) draft.servings = r.servings;
   if (r.prepMinutes) draft.prepMinutes = r.prepMinutes;
   if (r.cookMinutes) draft.cookMinutes = r.cookMinutes;

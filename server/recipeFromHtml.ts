@@ -1,5 +1,5 @@
 /**
- * מוצא מתכון בדף: קודם JSON-LD של schema.org, אחר כך microdata, ולבסוף לפחות שם ותמונה.
+ * מוצא מתכון בדף: קודם JSON-LD של schema.org, אחר כך microdata, אחר כך הטקסט עצמו, ולבסוף לפחות שם ותמונה.
  * לוגיקה טהורה: מקבלת HTML ומחזירה טקסט נקי בלבד. שום HTML של האתר לא יוצא מכאן.
  */
 import type { ImportedRecipe } from '../src/lib/importTypes';
@@ -7,6 +7,7 @@ import { parseIngredient } from '../src/lib/scale';
 import { cleanLine, mergeStepHeaders, tidyTitle } from '../src/lib/smartPaste';
 import { detectDurations } from '../src/lib/timers';
 import { attr, metaContent, tags, textLine, textLines, upToLastTag } from './html';
+import { recipeFromText } from './recipeFromText';
 
 export interface PageContent {
   /** null: אין בדף מתכון מסודר */
@@ -37,7 +38,7 @@ export function extractPage(html: string, url: URL): PageContent {
   const best = candidates.find(isFull) ?? candidates.find((r) => ingredientsOf(r).length > 0 || stepsOf(r.recipeInstructions).length > 0);
   const images = [...list(best?.image).flatMap((v) => imageUrls(v, graph.byId)), meta('og:image'), meta('twitter:image')];
   return {
-    recipe: best ? toRecipe(best, title, [site, host]) : null,
+    recipe: best && isFull(best) ? toRecipe(best, title, [site, host]) : withText(html, title, best && toRecipe(best, title, [site, host])),
     title,
     site,
     images: [...new Set(images.filter(Boolean))],
@@ -45,6 +46,23 @@ export function extractPage(html: string, url: URL): PageContent {
 }
 
 const isFull = (r: Node) => ingredientsOf(r).length > 0 && stepsOf(r.recipeInstructions).length > 0;
+
+/** אין schema.org, או שחסרים בו השלבים או המצרכים: משלימים מהטקסט שבדף */
+function withText(html: string, title: string, partial?: PageContent['recipe']): PageContent['recipe'] {
+  const found = recipeFromText(html);
+  if (!found) return partial ?? null;
+  const limit = (lines: string[], many: number, long: number) => lines.slice(0, many).map((l) => l.slice(0, long));
+  return {
+    title: partial?.title || title,
+    ingredients: partial?.ingredients.length ? partial.ingredients : limit(found.ingredients, LIMITS.ingredients, LIMITS.ingredient),
+    steps: partial?.steps.length ? partial.steps : limit(found.steps, LIMITS.steps, LIMITS.step),
+    servings: partial?.servings ?? found.servings ?? null,
+    prepMinutes: partial?.prepMinutes ?? found.prepMinutes ?? null,
+    cookMinutes: partial?.cookMinutes ?? found.cookMinutes ?? null,
+    guessed: true,
+    ...(found.notes && { notes: found.notes.slice(0, LIMITS.step) }),
+  };
+}
 
 function toRecipe(r: Node, pageTitle: string, siteNames: string[]): PageContent['recipe'] {
   return {

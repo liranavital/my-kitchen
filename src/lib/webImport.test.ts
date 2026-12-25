@@ -17,7 +17,7 @@ describe('importFromLink', () => {
   it('turns the answer into a draft: only what is known, a small picture, a source and a guess of the kind', async () => {
     const fetch = answer({ recipe });
     vi.stubGlobal('fetch', fetch);
-    expect(await importFromLink(LINK, { shrink })).toEqual({
+    expect((await importFromLink(LINK, { shrink })).draft).toEqual({
       title: 'מרק כתום', ingredients: ['2 גזרים'], steps: ['מבשלים'], servings: 4, cookMinutes: 30,
       categories: ['soups'], source: recipe.source, image: 'small:image/png:png!',
     });
@@ -27,7 +27,7 @@ describe('importFromLink', () => {
   it('a picture that does not open never costs her the recipe', async () => {
     for (const [image, fail] of [[recipe.image, true], ['data:image/png;base64,***', false], [null, false]] as const) {
       vi.stubGlobal('fetch', answer({ recipe: { ...recipe, image } }));
-      const draft = await importFromLink(LINK, { shrink: fail ? () => Promise.reject(new Error('broken')) : shrink });
+      const { draft } = await importFromLink(LINK, { shrink: fail ? () => Promise.reject(new Error('broken')) : shrink });
       expect(draft.title).toBe('מרק כתום');
       expect(draft.image).toBeUndefined();
     }
@@ -40,6 +40,13 @@ describe('importFromLink', () => {
     expect(err).toMatchObject({ code: 'no_recipe', partial: { title: 'עוגת שבת', image: 'small:image/png:png!', source: recipe.source } });
     vi.stubGlobal('fetch', answer({ error: 'blocked' }, 422));
     expect(await codeOf(importFromLink(LINK))).toBe('blocked');
+  });
+
+  it('מתכון שנקרא מטקסט חופשי מגיע עם הטיפ, ועם סימן שכדאי לבדוק אותו', async () => {
+    vi.stubGlobal('fetch', answer({ recipe }));
+    expect((await importFromLink(LINK, { shrink })).unsure).toBe(false);
+    vi.stubGlobal('fetch', answer({ recipe: { ...recipe, notes: 'טעים יותר למחרת', guessed: true } }));
+    expect(await importFromLink(LINK, { shrink })).toMatchObject({ unsure: true, draft: { notes: 'טעים יותר למחרת' } });
   });
 
   it('understands answers that are not from our code', async () => {
