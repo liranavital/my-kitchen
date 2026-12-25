@@ -159,3 +159,31 @@
   transform: rotate(-1.2deg);
   box-shadow: var(--shadow-1);
 }
+
+/* בישול שנקטע באמצע */
+.resume {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  margin-top: 20px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--gold-btn);
+  color: var(--gold-ink);
+  text-align: start;
+}
+.resume span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.resume strong {
+  display: block;
+  font-size: var(--text-l);
+}
+.category-list {
+  margin-top: 18px;
+}

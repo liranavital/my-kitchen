@@ -5,7 +5,7 @@ export function cookedMilestone(total: number): string | null {
   const n = PROFILE.name;
   switch (total) {
     case 1:
-      return `הבישול הראשון מהספר – בתאבון, ${n}! 🌸`;
+      return `הבישול הראשון שלך מהספר, ${n} 🌸`;
     case 5:
       return `5 ארוחות מהספר! המטבח פורח 🌸`;
     case 10:

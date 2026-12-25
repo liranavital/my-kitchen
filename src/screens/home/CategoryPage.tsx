@@ -14,7 +14,7 @@ export default function CategoryPage({ category, recipes, onToggleFavorite }: { 
     <div className="page">
       <BackHeader title={favorites ? 'האהובים שלי' : categoryOf(category).label} />
       {list.length > 0 ? (
-        <div style={{ marginTop: 18 }}>
+        <div className="category-list">
           <RecipeGrid recipes={list} onToggleFavorite={onToggleFavorite} />
         </div>
       ) : (
@@ -32,7 +32,7 @@ export default function CategoryPage({ category, recipes, onToggleFavorite }: { 
           </p>
           {!favorites && (
             <button className="btn btn-primary" onClick={() => navigate('/add', true)}>
-              <Icon name="plus" /> הוספת מתכון
+              <Icon name="plus" /> להוסיף מתכון
             </button>
           )}
         </div>

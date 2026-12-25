@@ -1,99 +1,128 @@
-import './timers.css';
-import { useEffect, useRef } from 'react';
-import { formatClock } from '../lib/timers';
-import { remainingSeconds, useTimers } from '../hooks/useTimers';
+import { useEffect, useRef, useState } from 'react';
 import { navigate, type Route } from '../hooks/useHashRoute';
+import { useTimers } from '../hooks/useTimers';
+import { formatClock, remainingSeconds, type KitchenTimer } from '../lib/timers';
+import Icon from './Icon';
+import Portal from './Portal';
+import Sheet from './Sheet';
+import './timers.css';
 
-/** פס הטיימרים – מוצג בכל מסך כל עוד יש טיימר פעיל */
+/** הטיימרים שרצים, בתחתית כל מסך. לחיצה על טיימר פותחת את מה שאפשר לעשות איתו */
 export default function TimerDock({ route }: { route: Route }) {
-  const { timers, now, togglePause, addMinute, remove, stopRinging } = useTimers();
+  const { timers, now, togglePause, addMinutes, remove, stopRinging } = useTimers();
+  const [openId, setOpenId] = useState<string | null>(null);
   const ringing = timers.filter((t) => t.ringing);
+  const running = timers.filter((t) => !t.ringing);
+  const open = running.find((t) => t.id === openId);
 
-  // מפנים מקום לפס בתחתית המסך – לפי הגובה האמיתי שלו (גם עם כמה טיימרים וטקסט גדול)
-  const dockRef = useRef<HTMLDivElement>(null);
+  // מפנים מקום בתחתית המסך לפי הגובה האמיתי, גם עם כמה טיימרים וטקסט גדול
+  const dock = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = dockRef.current;
-    const set = (h: number) => document.documentElement.style.setProperty('--dock-h', `${Math.ceil(h)}px`);
-    if (!el) {
-      set(0);
-      return;
-    }
-    set(el.offsetHeight + 8);
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => set(el.offsetHeight + 8)) : null;
-    ro?.observe(el);
+    const el = dock.current;
+    const root = document.documentElement.style;
+    if (!el) return root.setProperty('--dock-h', '0px');
+    const measure = () => root.setProperty('--dock-h', `${el.offsetHeight + 10}px`);
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
     return () => {
-      ro?.disconnect();
-      set(0);
+      watch.disconnect();
+      root.setProperty('--dock-h', '0px');
     };
-  }, [timers.length]);
+  }, [running.length > 0]);
 
-  if (!timers.length) return null;
   return (
     <>
-    {ringing.length > 0 && (
-      // באייפון אין רטט לאתרים – לכן התראה מלאה על המסך, שאי אפשר לפספס
-      <div className="timer-alert" role="alertdialog" aria-label="הזמן נגמר">
-        <div className="timer-alert-card">
-          <div className="timer-alert-icon">⏰</div>
-          <h2>הזמן נגמר!</h2>
-          <p>{ringing.map((t) => t.label).join(' · ')}</p>
-          <button className="btn btn-light btn-xl" onClick={stopRinging}>
-            ✓ עצרתי
+      {running.length > 0 && (
+        <div className="timer-dock no-print" role="region" aria-label="טיימרים" ref={dock}>
+          {running.map((t) => (
+            <button key={t.id} className="timer" onClick={() => setOpenId(t.id)}>
+              <Icon name="timer" size={26} />
+              <TimerName timer={t} />
+              <span className="timer-clock">{t.pausedRemaining !== null ? 'בהפסקה' : formatClock(remainingSeconds(t, now))}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {open && (
+        <Sheet title={open.detail ?? 'טיימר'} onClose={() => setOpenId(null)}>
+          <p className="timer-big">{formatClock(remainingSeconds(open, now))}</p>
+          <div className="timer-more">
+            <button className="btn btn-ghost" onClick={() => addMinutes(open.id, 1)}>
+              עוד דקה
+            </button>
+            <button className="btn btn-ghost" onClick={() => addMinutes(open.id, 5)}>
+              עוד 5 דקות
+            </button>
+          </div>
+          <button className="btn btn-block" onClick={() => togglePause(open.id)}>
+            {open.pausedRemaining !== null ? 'להמשיך את הטיימר' : 'לעשות הפסקה'}
           </button>
-          <button className="btn btn-glass" onClick={() => ringing.forEach((t) => addMinute(t.id))}>
-            עוד דקה
+          {open.recipeId && !(route.name === 'cook' && route.id === open.recipeId) && (
+            <button
+              className="btn btn-block"
+              onClick={() => {
+                setOpenId(null);
+                navigate(`/recipe/${encodeURIComponent(open.recipeId!)}/cook`);
+              }}
+            >
+              לחזור לבישול
+            </button>
+          )}
+          <button
+            className="btn btn-block"
+            onClick={() => {
+              setOpenId(null);
+              remove(open.id);
+            }}
+          >
+            לעצור את הטיימר
+          </button>
+        </Sheet>
+      )}
+
+      {ringing.length > 0 && <TimeIsUp timers={ringing} onStop={stopRinging} onMore={() => ringing.forEach((t) => addMinutes(t.id, 2))} />}
+    </>
+  );
+}
+
+function TimerName({ timer }: { timer: KitchenTimer }) {
+  return (
+    <span className="timer-name">
+      {timer.label}
+      {timer.detail && <small>{timer.detail}</small>}
+    </span>
+  );
+}
+
+/** באייפון אין רטט לאתרים, לכן ההתראה ממלאת את כל המסך ואי אפשר לפספס אותה */
+function TimeIsUp({ timers, onStop, onMore }: { timers: KitchenTimer[]; onStop: () => void; onMore: () => void }) {
+  const stop = useRef<HTMLButtonElement>(null);
+  useEffect(() => stop.current?.focus(), []);
+  // הזמן ממשיך להיספר, כדי שתדעי כמה דקות עברו אם לא היית ליד הטלפון
+  const late = Math.floor((Date.now() - Math.min(...timers.map((t) => t.endAt))) / 60_000);
+  return (
+    <Portal>
+      <div className="timer-alert" role="alertdialog" aria-modal="true" aria-label="הזמן נגמר">
+        <div className="timer-alert-card">
+          <Icon name="timer" size={96} />
+          <h2>הזמן נגמר!</h2>
+          {timers.map((t) => (
+            <p key={t.id}>
+              {t.label}
+              {t.detail && ` · ${t.detail}`}
+            </p>
+          ))}
+          {late >= 1 && <p>{late === 1 ? 'לפני דקה' : `לפני ${late} דקות`}</p>}
+          <button ref={stop} className="btn btn-light btn-xl" onClick={onStop}>
+            לעצור את הצלצול
+          </button>
+          <button className="btn btn-glass btn-block" onClick={onMore}>
+            עוד 2 דקות
           </button>
         </div>
       </div>
-    )}
-    <div className="timer-dock" role="region" aria-label="טיימרים" ref={dockRef}>
-      {timers.map((t) => {
-        const left = remainingSeconds(t, now);
-        const paused = t.pausedRemaining !== null;
-        const canJump = t.recipeId && !(route.name === 'cook' && route.id === t.recipeId);
-        return (
-          <div key={t.id} className={`timer ${t.ringing ? 'ringing' : ''} ${paused ? 'paused' : ''}`} role={t.ringing ? 'alert' : undefined}>
-            <button
-              className="timer-info"
-              onClick={() => canJump && navigate(`/recipe/${encodeURIComponent(t.recipeId!)}/cook`)}
-              aria-label={canJump ? `${t.label} – מעבר למתכון` : t.label}
-            >
-              <span className="timer-label">{t.label}</span>
-              <span className="timer-clock">{t.ringing ? '⏰ הזמן נגמר!' : formatClock(left)}</span>
-              {!t.ringing && (
-                <span className="timer-bar" aria-hidden="true">
-                  <span style={{ width: `${Math.min(100, (1 - left / t.total) * 100)}%` }} />
-                </span>
-              )}
-            </button>
-            <div className="timer-actions">
-              {t.ringing ? (
-                <>
-                  <button className="btn btn-light btn-sm" onClick={() => remove(t.id)}>
-                    ✓ עצרתי
-                  </button>
-                  <button className="mini-btn" onClick={() => addMinute(t.id)} aria-label="עוד דקה">
-                    +1
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button className="mini-btn" onClick={() => togglePause(t.id)} aria-label={paused ? 'המשך' : 'השהיה'}>
-                    {paused ? '▶' : '❚❚'}
-                  </button>
-                  <button className="mini-btn" onClick={() => addMinute(t.id)} aria-label="הוספת דקה">
-                    +1
-                  </button>
-                  <button className="mini-btn" onClick={() => remove(t.id)} aria-label="ביטול טיימר">
-                    ✕
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-    </>
+    </Portal>
   );
 }

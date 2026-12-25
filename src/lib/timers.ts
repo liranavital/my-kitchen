@@ -123,3 +123,38 @@ export function formatMinutes(minutes: number): string {
   if (m === 15) return `${hours} ורבע`;
   return `${hours} ו-${m} דקות`;
 }
+
+export interface KitchenTimer {
+  id: string;
+  /** "שלב 3" */
+  label: string;
+  /** שם המתכון, לטיימר שהופעל מתוך בישול */
+  detail?: string;
+  recipeId?: string;
+  /** שניות */
+  total: number;
+  endAt: number;
+  /** שניות שנותרו, כשהטיימר בהפסקה */
+  pausedRemaining: number | null;
+  ringing: boolean;
+}
+
+export function remainingSeconds(t: KitchenTimer, now: number): number {
+  if (t.pausedRemaining !== null) return t.pausedRemaining;
+  return Math.max(0, (t.endAt - now) / 1000);
+}
+
+/** טיימר שהסתיים מזמן כבר לא מעניין אף אחד */
+const FORGET_MS = 2 * 60 * 60 * 1000;
+
+/** הטיימרים שנשמרו לפני שהאפליקציה נסגרה. מי שהסתיים בינתיים מצלצל מיד */
+export function reviveTimers(saved: string | null, now: number): KitchenTimer[] {
+  try {
+    const list = JSON.parse(saved ?? '[]') as KitchenTimer[];
+    return list
+      .filter((t) => typeof t?.id === 'string' && Number.isFinite(t.endAt) && Number.isFinite(t.total) && (t.pausedRemaining !== null || now - t.endAt < FORGET_MS))
+      .map((t) => ({ ...t, ringing: t.pausedRemaining === null && t.endAt <= now }));
+  } catch {
+    return [];
+  }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import Icon from '../../components/Icon';
-import { useToast } from '../../components/Toast';
+import Icon from './Icon';
+import { useToast } from './Toast';
 
 /**
  * ההערות של אמא, כמו פתק שמודבק על הדף. כותבים ישר עליו.

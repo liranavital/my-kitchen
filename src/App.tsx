@@ -99,6 +99,7 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
   const recipe = recipes.find((r) => r.id === route.id);
   if (!recipe) return <NotFound />;
   const servings = servingsById[recipe.id] ?? recipe.servings;
+  const saveNotes = (notes: string) => upsert({ ...recipe, notes, updatedAt: Date.now() });
   const setServings = (n: number) => setServingsById((m) => ({ ...m, [recipe.id]: n }));
 
   switch (route.name) {
@@ -109,7 +110,7 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
           servings={servings}
           onServingsChange={setServings}
           onToggleFavorite={() => toggleFavorite(recipe)}
-          onSaveNotes={(notes) => upsert({ ...recipe, notes, updatedAt: Date.now() })}
+          onSaveNotes={saveNotes}
           onAddToShopping={(lines) => shopping.addLines(lines, recipe.title)}
           onDelete={async () => {
             await book.remove(recipe.id);
@@ -124,8 +125,8 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
         <CookingMode
           recipe={recipe}
           servings={servings}
-          onServingsChange={setServings}
           cookedTotal={recipes.reduce((n, r) => n + (r.cookedCount ?? 0), 0)}
+          onSaveNotes={saveNotes}
           onCooked={() => upsert({ ...recipe, cookedCount: (recipe.cookedCount ?? 0) + 1, lastCooked: Date.now() })}
         />
       );

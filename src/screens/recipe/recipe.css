@@ -87,68 +87,22 @@
   padding-top: 18px;
   border-top: 1.5px solid var(--separator);
 }
-.steps p {
+.steps li > div {
   flex: 1;
   min-width: 0;
   padding-top: 0.2rem;
   line-height: 1.6;
 }
 
-/* ---------- ההערות: פתק צהוב בכתב יד ---------- */
-.note {
-  position: relative;
-  margin-top: 36px;
-  padding: 24px 20px 14px;
-  border-radius: 4px 4px 22px 4px;
-  background: var(--gold-soft);
-  box-shadow: var(--shadow-1);
-}
-/* פס ההדבקה */
-.note::before {
-  content: '';
-  position: absolute;
-  top: -11px;
-  left: 50%;
-  width: 92px;
-  height: 24px;
-  transform: translateX(-50%) rotate(-2deg);
-  background: var(--accent);
-  opacity: 0.32;
-}
-.note h2 {
-  font-size: 1.35rem;
-}
-.note p {
-  margin-top: 8px;
-  font-family: var(--font-hand);
-  line-height: 1.7;
-  white-space: pre-line;
-}
-.note textarea {
-  margin: 12px 0;
-  font-family: var(--font-hand);
-  field-sizing: content;
-  min-height: 8rem;
-}
-.note-add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 64px;
-  margin-top: 28px;
-  padding: 12px;
-  border: 2px dashed var(--field-border);
-  border-radius: var(--r-md);
-  background: none;
-  color: var(--gold-text);
-  font-weight: 700;
-}
 .recipe-story {
   font-family: var(--font-hand);
   line-height: 1.7;
   white-space: pre-line;
+}
+
+.steps h3 {
+  color: var(--accent-text);
+  font-size: 1.3rem;
 }
 
 .recipe-foot {

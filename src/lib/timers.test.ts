@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectDurations, formatClock, formatMinutes } from './timers';
+import { detectDurations, formatClock, formatMinutes, remainingSeconds, reviveTimers, type KitchenTimer } from './timers';
 
 const secs = (t: string) => detectDurations(t).map((d) => d.seconds);
 
@@ -39,5 +39,31 @@ describe('formatting', () => {
     expect(formatMinutes(90)).toBe('שעה וחצי');
     expect(formatMinutes(120)).toBe('שעתיים');
     expect(formatMinutes(0)).toBe('');
+  });
+});
+
+describe('טיימרים אחרי שהאפליקציה נסגרה', () => {
+  const MIN = 60_000;
+  const timer = (over: Partial<KitchenTimer>): KitchenTimer => ({ id: 'a', label: 'שלב 1', total: 600, endAt: 10 * MIN, pausedRemaining: null, ringing: false, ...over });
+  const revive = (t: KitchenTimer, now: number) => reviveTimers(JSON.stringify([t]), now)[0];
+
+  it('keeps counting from the real clock', () => {
+    const t = revive(timer({}), 4 * MIN);
+    expect(t.ringing).toBe(false);
+    expect(remainingSeconds(t, 4 * MIN)).toBe(360);
+  });
+  it('rings if the time ended while the app was closed, but not hours later', () => {
+    expect(revive(timer({}), 25 * MIN).ringing).toBe(true);
+    expect(revive(timer({}), 10 * MIN + 121 * MIN)).toBeUndefined();
+  });
+  it('a paused timer waits as long as needed', () => {
+    const t = revive(timer({ pausedRemaining: 90 }), 5000 * MIN);
+    expect(t.ringing).toBe(false);
+    expect(remainingSeconds(t, 5000 * MIN)).toBe(90);
+  });
+  it('survives broken data', () => {
+    expect(reviveTimers(null, 0)).toEqual([]);
+    expect(reviveTimers('{', 0)).toEqual([]);
+    expect(reviveTimers('[null, {"id":5}]', 0)).toEqual([]);
   });
 });

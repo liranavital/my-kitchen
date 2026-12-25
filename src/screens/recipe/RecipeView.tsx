@@ -4,6 +4,7 @@ import BackHeader from '../../components/BackHeader';
 import Icon from '../../components/Icon';
 import IngredientList from '../../components/IngredientList';
 import { totalMinutes } from '../../components/RecipeCard';
+import NotesCard from '../../components/NotesCard';
 import RecipeImage from '../../components/RecipeImage';
 import ServingsControl from '../../components/ServingsControl';
 import Sheet from '../../components/Sheet';
@@ -13,10 +14,11 @@ import { petalPopFrom } from '../../lib/celebrate';
 import { cookedSummary } from '../../lib/cooked';
 import { OCCASIONS } from '../../lib/hebcal';
 import { scaleIngredients } from '../../lib/scale';
+import { getCookProgress } from '../../lib/cookProgress';
+import { cookSteps } from '../../lib/steps';
 import { keepNumbers } from '../../lib/text';
 import { formatMinutes } from '../../lib/timers';
 import AddToShopping from './AddToShopping';
-import NotesCard from './NotesCard';
 import ShareSheet from './ShareSheet';
 import './recipe.css';
 
@@ -37,6 +39,9 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
   const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
   const total = totalMinutes(recipe);
   const cooked = cookedSummary(recipe.cookedCount, recipe.lastCooked);
+  const steps = cookSteps(recipe.steps);
+  const progress = getCookProgress();
+  const resumeAt = progress?.recipeId === recipe.id && progress.step < steps.length ? progress.step : 0;
   const path = `/recipe/${encodeURIComponent(recipe.id)}`;
 
   return (
@@ -67,9 +72,15 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
           </p>
         )}
 
-        <button className="btn btn-primary btn-xl no-print" onClick={() => navigate(`${path}/cook`)}>
-          <Icon name="pot" size={30} /> מתחילים לבשל
-        </button>
+        {steps.length > 0 ? (
+          <button className="btn btn-primary btn-xl no-print" onClick={() => navigate(`${path}/cook`)}>
+            <Icon name="pot" size={30} /> {resumeAt ? `ממשיכים משלב ${resumeAt + 1}` : 'מתחילים לבשל'}
+          </button>
+        ) : (
+          <button className="btn btn-primary btn-xl no-print" onClick={() => navigate(`${path}/edit`)}>
+            <Icon name="edit" size={26} /> להשלים את המתכון
+          </button>
+        )}
 
         <div className="recipe-actions no-print">
           <button
@@ -104,16 +115,19 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
         </section>
       )}
 
-      {recipe.steps.length > 0 && (
+      {steps.length > 0 && (
         <section>
           <h2 className="section-title">איך מכינים</h2>
           <ol className="steps panel">
-            {recipe.steps.map((step, i) => (
+            {steps.map((step, i) => (
               <li key={i}>
                 <span className="step-num" aria-hidden="true">
                   {i + 1}
                 </span>
-                <p>{keepNumbers(step)}</p>
+                <div>
+                  {step.section && step.section !== steps[i - 1]?.section && <h3>{step.section}</h3>}
+                  <p>{keepNumbers(step.text)}</p>
+                </div>
               </li>
             ))}
           </ol>
