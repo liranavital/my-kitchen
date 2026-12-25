@@ -45,6 +45,12 @@
 .recipe-paper .hint {
   margin-top: 4px;
 }
+.buy-group {
+  margin: 22px 0 4px;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
 .recipe-ahead {
   width: fit-content;
   margin-top: 12px;

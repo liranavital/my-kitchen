@@ -34,9 +34,10 @@ interface Props {
   onSaveNotes: (notes: string) => Promise<void>;
   onDelete: () => Promise<void>;
   onAddToShopping: (lines: string[]) => void;
+  isListed: (line: string) => boolean;
 }
 
-export default function RecipeView({ recipe, servings, onServingsChange, onToggleFavorite, onSaveNotes, onDelete, onAddToShopping }: Props) {
+export default function RecipeView({ recipe, servings, onServingsChange, onToggleFavorite, onSaveNotes, onDelete, onAddToShopping, isListed }: Props) {
   const toast = useToast();
   const [sheet, setSheet] = useState<'shopping' | 'share' | 'delete' | null>(null);
   const close = () => setSheet(null);
@@ -180,6 +181,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
         <AddToShopping
           lines={scaleIngredients(recipe.ingredients, factor)}
           ready={savedTicks(recipe.id, recipe.ingredients)}
+          isListed={isListed}
           onClose={close}
           onAdd={(lines) => {
             onAddToShopping(lines);

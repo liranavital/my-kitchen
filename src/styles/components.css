@@ -783,6 +783,8 @@ html:has(.sheet-foot) .toast {
 .ingredients:not(.buy) .ing input:checked ~ .ing-text,
 .buy .ing input:not(:checked) ~ .ing-text {
   color: var(--label-3);
+}
+.ingredients:not(.buy) .ing input:checked ~ .ing-text {
   text-decoration: line-through;
 }
 

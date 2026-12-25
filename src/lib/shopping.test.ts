@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COLLECTION } from '../data/recipes';
-import { addToList, aisleOf, groupByAisle, isBuyable, itemLabel, mergeLines, reviveList, shoppingShareText } from './shopping';
+import { addToList, aisleOf, groupByAisle, isBuyable, isListed, itemLabel, mergeLines, reviveList, shoppingShareText } from './shopping';
 import { splitIngredient } from './ingredientName';
 import { scaleIngredient } from './scale';
 
@@ -242,5 +242,17 @@ describe('חיבור כמויות', () => {
     expect(lines.filter(isBuyable)).toHaveLength(added);
     // נוספו שתיים, גם אם הרשימה עצמה לא התארכה
     expect(mergeLines(list, ['3 ביצים', 'כפית מלח'])).toMatchObject({ added: 2, list: { length: 3 } });
+  });
+});
+
+describe('isListed', () => {
+  const list = addToList(addToList([], ['4 ביצים', '1 בצל'], 'שקשוקה'), ['2 גזרים'], 'מרק');
+  it('מצרך שכבר נוסף מאותו מתכון, גם אם מספר המנות השתנה', () => {
+    expect(isListed(list, '8 ביצים', 'שקשוקה')).toBe(true);
+    expect(isListed(list, '2 בצלים קצוצים', 'שקשוקה')).toBe(true);
+  });
+  it('לא כשהוא הגיע ממתכון אחר, או כשהוא כבר בסל', () => {
+    expect(isListed(list, '1 גזר', 'שקשוקה')).toBe(false);
+    expect(isListed(list.map((i) => ({ ...i, checked: true })), '4 ביצים', 'שקשוקה')).toBe(false);
   });
 });

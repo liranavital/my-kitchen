@@ -139,6 +139,10 @@ export function mergeLines(list: ShoppingItem[], lines: string[], recipeTitle?: 
   return { list: result, added: buyable.length };
 }
 
+/** המתכון הזה כבר תרם את המצרך לרשימה. הוספה שנייה הייתה מכפילה את הכמות */
+export const isListed = (list: ShoppingItem[], line: string, recipeTitle: string): boolean =>
+  toBuy(line).some(({ name }) => list.some((i) => !i.checked && i.from.includes(recipeTitle) && nameKey(i.name) === nameKey(name)));
+
 export const addToList = (list: ShoppingItem[], lines: string[], recipeTitle?: string): ShoppingItem[] => mergeLines(list, lines, recipeTitle).list;
 
 /** הרשימה כפי שנשמרה בטלפון. פריט פגום מתוקן, ולא מפיל את המסך */

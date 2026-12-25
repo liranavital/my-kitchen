@@ -6,6 +6,7 @@ import { useShoppingList } from './hooks/useShoppingList';
 import { TimersProvider } from './hooks/useTimers';
 import { cookingNow } from './lib/cookProgress';
 import { saveServings, savedServings } from './lib/portions';
+import { isListed } from './lib/shopping';
 import Rescue from './components/Rescue';
 import TabBar, { TAB_ROUTES } from './components/TabBar';
 import TimerDock from './components/TimerDock';
@@ -150,6 +151,7 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
           onToggleFavorite={() => toggleFavorite(recipe)}
           onSaveNotes={saveNotes}
           onAddToShopping={(lines) => shopping.addLines(lines, recipe.title)}
+          isListed={(line) => isListed(shopping.items, line, recipe.title)}
           onDelete={() => remove(recipe)}
         />
       );

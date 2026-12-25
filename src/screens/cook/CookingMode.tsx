@@ -159,8 +159,8 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
           {factor !== 1 && hasAmount(step.text, recipe.ingredients) && <p className="hint">הכמות שכתובה בשלב הזה היא ל-{recipe.servings} מנות.</p>}
           {needed.length > 0 && (
             <ul className="cook-needed" aria-label="מה צריך בשלב הזה">
-              {needed.map((line) => (
-                <li key={line}>
+              {needed.map((line, i) => (
+                <li key={i}>
                   <IngredientText line={line} />
                 </li>
               ))}

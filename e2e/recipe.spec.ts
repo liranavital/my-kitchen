@@ -25,17 +25,30 @@ test('הערה אישית נשמרת, גם כשיוצאים מהמסך באמצ�
   await expect(app.getByText('בפעם הבאה בלי סוכר')).toBeVisible();
 });
 
-test('המצרכים עוברים לקניות, בלי מה שכבר יש בבית', async ({ app }) => {
+test('המצרכים עוברים לקניות, בלי מה שיש בבית, ורק פעם אחת', async ({ app }) => {
   await go(app, SHAKSHUKA);
   await app.getByRole('button', { name: 'לקניות' }).click();
   const sheet = app.getByRole('dialog', { name: 'מה צריך לקנות?' });
-  await sheet.getByText('שמן זית').click();
+  // שמן ותבלינים בדרך כלל יש: הם שם, אבל לא מסומנים. כמון נגמר, ובצל דווקא יש
+  await expect(sheet.getByRole('heading', { name: 'בדרך כלל יש בבית' })).toBeVisible();
+  await expect(sheet.getByRole('checkbox', { name: 'שמן זית' })).not.toBeChecked();
+  await sheet.getByText('כמון').click();
+  await sheet.getByText('בצל').click();
   await sheet.getByRole('button', { name: /להוסיף לרשימה/ }).click();
   await expect(sheet).toBeHidden();
   await app.getByRole('button', { name: 'לרשימה' }).click();
   await expect(app.getByRole('heading', { level: 1 })).toHaveText('קניות');
   await expect(app.getByRole('main')).toContainText('כמון');
+  await expect(app.getByRole('main')).toContainText('6 ביצים');
   await expect(app.getByRole('main')).not.toContainText('שמן זית');
+  await expect(app.getByRole('main')).not.toContainText('בצל');
+
+  // בפעם השנייה מה שכבר ברשימה לא מסומן, אחרת היו נכנסות 12 ביצים
+  await go(app, SHAKSHUKA);
+  await app.getByRole('button', { name: 'לקניות' }).click();
+  await expect(sheet.getByRole('heading', { name: 'כבר ברשימת הקניות' })).toBeVisible();
+  await expect(sheet.getByRole('checkbox', { name: 'ביצים' })).not.toBeChecked();
+  await expect(sheet.getByRole('checkbox', { name: 'בצל' })).toBeChecked();
 });
 
 test('לב מוסיף לאהובים ומוריד', async ({ app }) => {
