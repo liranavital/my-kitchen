@@ -1,5 +1,5 @@
 /** מנות וזמנים שכתובים ליד מתכון: "זמן הכנה: 20 דקות", ובדפים רבים התווית במקום אחד והערך במקום אחר */
-import { minutesOf, servingsOf } from './fields';
+import { minutesOf, servingsOf, splitTotal } from './fields';
 import type { Line } from './pageLines';
 
 export interface Details {
@@ -24,7 +24,11 @@ const TIME = /^(?:כ-?\s*)?(?:\d{1,2}:\d\d(?!\d)|\d[\d\s.,:/½¼¾–-]*\s*(?:ד
 const VALUE = /^(?:ל?-?כ?-?\d|שעה|שעתיים|חצי|רבע|שלושת)/;
 const LONGEST = 90;
 /** "2 כפות אבקת" לפני "אפייה" הוא לא זמן */
-const fits = (kind: Kind, value: string) => (kind === 'other' ? value.length < 25 : kind === 'servings' ? VALUE.test(value) && !/דק|שע/.test(value) : TIME.test(value));
+function fits(kind: Kind, value: string): boolean {
+  if (kind === 'other') return value.length < 25;
+  if (kind === 'servings') return VALUE.test(value) && !/דק|שע/.test(value);
+  return TIME.test(value);
+}
 
 /** "20 דקות זמן הכנה" או "זמן הכנה: 20 דקות | זמן אפייה: 40 דקות | 6 מנות" */
 function inLine(text: string): [Kind, string][] {
@@ -56,8 +60,8 @@ export const isDetail = (text: string): boolean => {
 export function detailsIn(lines: Line[]): Details {
   const found = new Map<Kind, number>();
   const put = (kind: Kind, value: string) => {
-    if (kind === 'other' || found.has(kind)) return;
-    const n = !fits(kind, value) ? null : kind === 'servings' ? servingsOf(value) : minutesOf(value);
+    if (kind === 'other' || found.has(kind) || !fits(kind, value)) return;
+    const n = kind === 'servings' ? servingsOf(value) : minutesOf(value);
     if (n) found.set(kind, n);
   };
   const short = lines.map((l) => l.text).filter((t) => t.length <= LONGEST);
@@ -78,10 +82,6 @@ export function detailsIn(lines: Line[]): Details {
     const bare = parts.filter((t) => t.length < 25 && ONLY_TIME.test(t));
     if (bare.length === 1) put('total', bare[0]);
   }
-  const [prep, cook, total] = [found.get('prep'), found.get('cook'), found.get('total')];
-  return {
-    servings: found.get('servings'),
-    prepMinutes: prep ?? (total && cook ? (total > cook ? total - cook : undefined) : total),
-    cookMinutes: cook ?? (total && prep && total > prep ? total - prep : undefined),
-  };
+  const { prepMinutes, cookMinutes } = splitTotal(found.get('prep') ?? null, found.get('cook') ?? null, found.get('total') ?? null);
+  return { servings: found.get('servings'), prepMinutes: prepMinutes ?? undefined, cookMinutes: cookMinutes ?? undefined };
 }

@@ -127,11 +127,12 @@ const PRESSED_INTO = '(?<!(?:שמנ|חלב|קמח|חומצ|קרמ) ה?)';
 /** כמו normalize, ו"עגבנייה" כמו "עגבניה". פסיק ונקודה נשארים כ-|, כי "אבקת אפייה, סוכר" הם שני מצרכים */
 export const spell = (text: string): string => normalize(text.replace(/[,.;:!?()]/g, ' | ')).replace(/([יו])\1/g, '$1').replace(/תפוא(?![א-ת])/g, 'תפוחי אדמה');
 
+/** במה הסיומת של המילה יכולה להתחלף. | בסוף: גם בלי סיומת */
+const SWAPS: Record<string, string> = { ה: 'ה|ת|ות|ימ', ות: 'ות|ה|ת|', ימ: 'ימ|ה|ת|ות|', '': 'ימ|ות|' };
 /** המילה ביחיד וברבים, ולא כל מה שמתחיל כמוה: "שמן" הוא לא "שמנת", ו"חלב" הוא לא "חלבונים" */
 function forms(word: string): string {
   const [, stem, ending] = word.length > 3 ? word.match(/^(.+?)(ות|ימ|ה)?$/)! : ['', word, undefined];
-  const endings = ending === 'ה' ? 'ה|ת|ות|ימ' : ending === 'ות' ? 'ות|ה|ת|' : ending === 'ימ' ? 'ימ|ה|ת|ות|' : 'ימ|ות|';
-  return `${stem}(?:${endings})`;
+  return `${stem}(?:${SWAPS[ending ?? '']})`;
 }
 const special = (name: string): string | undefined => {
   const found = EXCEPTIONS.find(([re]) => re.test(name));
@@ -159,9 +160,13 @@ function patternsFor(name: string, qualifiers: string[]): (RegExp | null)[] {
   const [first, second] = words;
   const head = typed.split(/\s+/)[0];
   // "הרוטב" הוא בדרך כלל מה שבסיר, ולא רוטב הסויה
-  const alone = second && (head === 'רוטב' && SECOND_ALONE.test(typed) ? '' : CONSTRUCT.get(head));
-  const full = alone !== undefined && second ? `${head === 'תפוחי' ? 'תפוחי?' : spell(head)} ה?${forms(second)}` : '';
-  const main = !first ? '' : full ? (second !== 'אדמה' && alone && (special(spell(alone)) ?? spell(alone))) || '' : (special(words.join(' ')) ?? forms(first));
+  const alone = head === 'רוטב' && SECOND_ALONE.test(typed) ? '' : CONSTRUCT.get(head);
+  let full = '';
+  let main = '';
+  if (second && alone !== undefined) {
+    full = `${head === 'תפוחי' ? 'תפוחי?' : spell(head)} ה?${forms(second)}`;
+    if (alone && second !== 'אדמה') main = special(spell(alone)) ?? spell(alone);
+  } else if (first) main = special(words.join(' ')) ?? forms(first);
   const more = qualifiers.map(spell).filter((w) => /^[א-ת]{2,}$/.test(w)).map(forms);
   const other = [second && SECOND_ALONE.test(typed) && (special(second) ?? forms(second)), ...OTHER_NAMES.filter(([re]) => re.test(words.join(' '))).map(([, word]) => word)].filter(Boolean).join('|');
   const before = (word = '') => (POWDER.test(word) ? '' : PART_OF_OTHER) + (PRESSED.test(word) ? PRESSED_INTO : '');

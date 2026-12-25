@@ -13,10 +13,13 @@ const OVERNIGHT = /(?:^|\s)(?:ב?משך |כל |ל|ב)?ה?לילה(?=$|[\s,.)])|(
 
 /** "טועמים אחרי 4 ימים", "משאירים יומיים בחלון" */
 const DAYS = /(?:^|\s)(?:אחרי |כ-?)?(?:(\d{1,2})(?:-\d{1,2})? ימים|(יומיים)|(שבוע)|(שבועיים))(?=$|[\s,.)])/;
-const daysIn = (sentence: string): number => {
-  const m = sentence.match(DAYS);
-  return !m ? 0 : m[1] ? Number(m[1]) : m[2] ? 2 : m[3] ? 7 : 14;
-};
+function daysIn(sentence: string): number {
+  const [, days, twoDays, week, twoWeeks] = sentence.match(DAYS) ?? [];
+  if (days) return Number(days);
+  if (twoDays) return 2;
+  if (week) return 7;
+  return twoWeeks ? 14 : 0;
+}
 
 /** כמה דקות של צינון זה לא משהו שצריך לתכנן */
 const WORTH_SAYING = 20 * 60;

@@ -233,18 +233,26 @@ function inOrder(parts: string[]): string {
 
 const MOST_CELLS = 6;
 const MOST_WORDS = 14;
+
+/** שורה אחת שנחתכה לתאים ("קמח" ולידו "2 כוסות"), ולא כמה שורות שרק עומדות יחד */
+function isSplit(row: RawLine[]): boolean {
+  const texts = row.map((l) => l.text);
+  const cells = new Set(row.map((l) => l.cell)).size;
+  if (row.length < 2 || row.length > MOST_CELLS || cells !== row.length) return false;
+  if (row.some((l) => l.level > 0 && l.level < 7)) return false;
+  if (texts.join(' ').split(' ').length > MOST_WORDS || texts.some((t) => /[.:?]$/.test(t))) return false;
+  // "1" ולידו "קוצצים את הבצל": זה המספר של השלב, ולא כמות
+  if (texts.some((t) => VERB_START.test(t)) && texts.some((t) => NUMBER.test(t))) return false;
+  return row[0].sure || texts.some((t) => isBareAmount(t) || VAGUE.test(t)) || isPair(texts);
+}
+
 function joinRows(lines: RawLine[]): Line[] {
   const out: Line[] = [];
   for (let i = 0; i < lines.length; ) {
     let end = i + 1;
     while (end < lines.length && lines[end].row === lines[i].row && lines[i].row !== -1) end++;
     const row = lines.slice(i, end);
-    const texts = row.map((l) => l.text);
-    const cells = new Set(row.map((l) => l.cell)).size;
-    const joined =
-      row.length > 1 && row.length <= MOST_CELLS && cells === row.length && row.every((l) => l.level === 0 || l.level === 7) && texts.join(' ').split(' ').length <= MOST_WORDS &&
-      !texts.some((t) => /[.:?]$/.test(t)) && !(texts.some((t) => VERB_START.test(t)) && texts.some((t) => NUMBER.test(t))) && (row[0].sure || texts.some((t) => isBareAmount(t) || VAGUE.test(t)) || isPair(texts));
-    if (joined) out.push({ text: joinCells(texts), level: 0, link: false, numbered: false });
+    if (isSplit(row)) out.push({ text: joinCells(row.map((l) => l.text)), level: 0, link: false, numbered: false });
     else for (const { text, level, link, numbered } of row) out.push({ text, level, link, numbered });
     i = end;
   }

@@ -40,12 +40,11 @@ export function extractPage(html: string, url: URL): PageContent {
   const best = bestOf(candidates, title) ?? candidates.find((r) => ingredientsOf(r).length > 0 || stepsOf(r.recipeInstructions).length > 0);
   const images = [...list(best?.image).flatMap((v) => imageUrls(v, byId)), meta('og:image'), meta('twitter:image')];
   const tidy = best && toRecipe(best, title, names);
-  return {
-    recipe: tidy && isFull(best) ? { ...tidy, ingredients: withGroups(tidy.ingredients, pageLines(openPage(html), { strict: false })) } : (withText(html, title, names, tidy) ?? fromData(html, title, names) ?? tidy ?? null),
-    title,
-    site,
-    images: [...new Set(images.filter(Boolean))],
-  };
+  const recipe =
+    tidy && isFull(best)
+      ? { ...tidy, ingredients: withGroups(tidy.ingredients, pageLines(openPage(html), { strict: false })) }
+      : (withText(html, title, names, tidy) ?? fromData(html, title, names) ?? tidy ?? null);
+  return { recipe, title, site, images: [...new Set(images.filter(Boolean))] };
 }
 
 type Recipe = NonNullable<PageContent['recipe']>;
@@ -54,8 +53,14 @@ const isFull = (r: Node) => ingredientsOf(r).length > 0 && stepsOf(r.recipeInstr
 /** בדף יש לפעמים כמה מתכונים מלאים. שלנו הוא זה שעל שמו הדף, ואם אין כזה, הראשון */
 function bestOf(recipes: Node[], title: string): Node | undefined {
   const full = recipes.filter(isFull);
+  const page = nameKey(title);
   const name = (r: Node) => nameKey(textLine(textOf(r.name)));
-  return full.find((r) => name(r) && name(r) === nameKey(title)) ?? full.find((r) => name(r).length > 3 && nameKey(title).includes(name(r))) ?? full.find((r) => nameKey(title).length > 3 && name(r).includes(nameKey(title))) ?? full[0];
+  return (
+    full.find((r) => name(r) && name(r) === page) ??
+    full.find((r) => name(r).length > 3 && page.includes(name(r))) ??
+    full.find((r) => page.length > 3 && name(r).includes(page)) ??
+    full[0]
+  );
 }
 
 const limit = (lines: string[], many: number, long: number) => lines.slice(0, many).map((l) => l.slice(0, long));

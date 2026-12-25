@@ -141,7 +141,8 @@ interface Section {
   lines: Line[];
 }
 
-function readAt(lines: Line[], from: number): (FoundRecipe & { end: number }) | null {
+/** מהכותרת "מצרכים" והלאה: אילו שורות הן רשימה, אילו הכנה ואילו הערות, ואיפה הדף עובר לנושא אחר */
+function sectionsAt(lines: Line[], from: number): { sections: Section[]; notes: string[]; headed: boolean; end: number } | null {
   const sections: Section[] = [{ kind: 'list', lines: [] }];
   const notes: string[] = [];
   let into: 'list' | 'steps' | 'notes' | 'aside' = 'list';
@@ -223,6 +224,14 @@ function readAt(lines: Line[], from: number): (FoundRecipe & { end: number }) | 
     }
   }
 
+  return { sections, notes, headed, end: i };
+}
+
+/** המתכון שמתחיל בכותרת הזו, או null כשאין מתחתיה מתכון של ממש */
+function readAt(lines: Line[], from: number): (FoundRecipe & { end: number }) | null {
+  const read = sectionsAt(lines, from);
+  if (!read) return null;
+  const { sections, notes, headed, end } = read;
   const listed = sections.filter((s) => s.kind === 'list').map((s) => s.lines);
   const cooking = sections.filter((s) => s.kind === 'steps').map((s) => withoutTail(s.lines));
   // תוכן עניינים, או פסקה שמספרת על המצרכים: לא רשימה
@@ -233,7 +242,7 @@ function readAt(lines: Line[], from: number): (FoundRecipe & { end: number }) | 
 
   const { detail } = listHeading(lines[from].text);
   const lists = listed.map(readList);
-  const details = detailsIn([...(detail ? [{ ...lines[from], text: detail }] : []), ...lines.slice(detailsFrom(lines, from), from), ...listed.flat(), ...lines.slice(from, i).filter((l) => isDetail(l.text) && !isBareTime(l.text))]);
+  const details = detailsIn([...(detail ? [{ ...lines[from], text: detail }] : []), ...lines.slice(detailsFrom(lines, from), from), ...listed.flat(), ...lines.slice(from, end).filter((l) => isDetail(l.text) && !isBareTime(l.text))]);
   // "מצרכים (ל-15 לביבות)"
   if (!details.servings && /^ל?-?\s*(?:כ-?)?\d+(?:\s*[-–]\s*\d+)? [א-ת]{3,}$/.test(detail)) details.servings = servingsOf(detail) ?? undefined;
   const steps = cooking.flatMap(readSteps);
@@ -245,7 +254,7 @@ function readAt(lines: Line[], from: number): (FoundRecipe & { end: number }) | 
     ...details,
     above: lines.slice(Math.max(0, from - 60), from).filter((l) => l.level && !l.link && l.text.length <= 120).map((l) => l.text).reverse(),
     another: false,
-    end: i,
+    end,
   };
 }
 

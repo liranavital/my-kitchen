@@ -72,8 +72,9 @@ function teaspoons(x: number): Measured {
 
 /** משקל ונפח במאזניים או בכוס מדידה: גרמים שלמים, ומעל 50 בקפיצות של 5 */
 function small(x: number, kind: 'gram' | 'ml'): Measured {
-  const n = x > 50 ? Math.round(x / 5) * 5 : x >= 10 ? Math.round(x) : (simplest(x, [WHOLE, HALVES]) ?? nearest(x, QUARTERS));
-  return exact({ n, kind });
+  if (x > 50) return exact({ n: Math.round(x / 5) * 5, kind });
+  if (x >= 10) return exact({ n: Math.round(x), kind });
+  return exact({ n: simplest(x, [WHOLE, HALVES]) ?? nearest(x, QUARTERS), kind });
 }
 
 function big(amount: number, kind: 'kilo' | 'liter'): Measured {

@@ -84,25 +84,41 @@ export function slip(typed: string, word: string): number {
   while (start < typed.length && typed[start] === word[start]) start++;
   let end = 0;
   while (end < Math.min(typed.length, word.length) - start && typed.at(-1 - end) === word.at(-1 - end)) end++;
+  // מה ששונה, אחרי שמורידים את ההתחלה ואת הסוף המשותפים
   const a = typed.slice(start, typed.length - end);
   const b = word.slice(start, word.length - end);
-  const cost = a.length + b.length < 2 ? 1 : a.length === 1 && b.length === 1 ? (alike(a, b) ? 1 : 2) : a.length === 2 && a === b[1] + b[0] ? 1 : Infinity;
-  // במילה של ארבע אותיות טעות באות הראשונה היא כבר מילה אחרת, אלא אם היא נשמעת אותו דבר
-  return cost === 2 && typed.length < 5 && start === 0 ? Infinity : cost;
+  const oneMissing = a.length + b.length < 2;
+  const swapped = a.length === 2 && a === b[1] + b[0];
+  if (oneMissing || swapped) return 1;
+  if (a.length !== 1 || b.length !== 1) return Infinity;
+  if (alike(a, b)) return 1;
+  // במילה של ארבע אותיות טעות באות הראשונה היא כבר מילה אחרת
+  return typed.length < 5 && start === 0 ? Infinity : 2;
 }
 
 /** היחיד והרבים: "קצצה" היא "קציצות". בשורש של שלוש אותיות רק אות חסרה, כי "פיתה" היא לא "פיצות" */
-const rootSlip = (typed: string, word: string): number =>
-  typed.at(-1) !== word.at(-1) || typed.endsWith('y') || Math.min(typed.length, word.length) < 4 || (typed.length < 5 && typed.length === word.length) ? Infinity : slip(typed.slice(0, -1), word.slice(0, -1));
+function rootSlip(typed: string, word: string): number {
+  // האות האחרונה היא הקבוצה מ-ENDINGS, והיא חייבת להיות זהה
+  const sameGroup = typed.at(-1) === word.at(-1) && !typed.endsWith('y');
+  const tooShort = Math.min(typed.length, word.length) < 4 || (typed.length < 5 && typed.length === word.length);
+  return sameGroup && !tooShort ? slip(typed.slice(0, -1), word.slice(0, -1)) : Infinity;
+}
 
 /**
  * כמה רחוקה המילה השלמה ממה שנכתב. רק למילים של ארבע אותיות ויותר.
  * מילה של שלוש, כשיש לידה מילה נוספת ("עגת שוקולד"), יכולה רק להיות חסרה אות באמצע.
  */
-export const slipTo = (typed: Word, word: Word, alone = true): number =>
-  typed.text.length === 3 && !alone
-    ? word.text.length === 4 && word.text[0] === typed.text[0] && word.text[3] === typed.text[2] && slip(typed.text, word.text) === 1 ? 1 : Infinity
-    : typed.text.length < 4 || word.text.length < 3 ? Infinity : Math.min(...word.bare.map((w) => slip(typed.text, w)), ...typed.forms.flatMap((f) => word.forms.map((g) => rootSlip(f, g))));
+export function slipTo(typed: Word, word: Word, alone = true): number {
+  const [a, b] = [typed.text, word.text];
+  if (a.length === 3 && !alone) {
+    const sameEnds = b.length === 4 && a[0] === b[0] && a[2] === b[3];
+    return sameEnds && slip(a, b) === 1 ? 1 : Infinity;
+  }
+  if (a.length < 4 || b.length < 3) return Infinity;
+  const whole = word.bare.map((w) => slip(a, w));
+  const roots = typed.forms.flatMap((f) => word.forms.map((g) => rootSlip(f, g)));
+  return Math.min(...whole, ...roots);
+}
 
 /** כמה רחוקה ההתחלה של המילה, בזמן שעוד מקלידים: "שקול" בדרך ל"שוקולד" */
 export function slipToStart(typed: Word, word: Word): number {
