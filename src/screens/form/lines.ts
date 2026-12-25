@@ -2,15 +2,21 @@
 export interface Line {
   id: number;
   text: string;
+  /** כותרת של חלק ("לבצק"). הנקודתיים נוספות לבד, והיא לא צריכה לדעת עליהן */
+  header?: boolean;
 }
 
 let nextId = 1;
-export const newLine = (text = ''): Line => ({ id: nextId++, text });
+export const newLine = (text = '', header = false): Line => ({ id: nextId++, text, ...(header && { header }) });
 
 /** תמיד יש לפחות שורה ריקה אחת, כדי שיהיה איפה להתחיל לכתוב */
-export const toLines = (texts: string[] = []): Line[] => (texts.length ? texts.map(newLine) : [newLine()]);
+export const toLines = (texts: string[] = []): Line[] => (texts.length ? texts.map((text) => newLine(text)) : [newLine()]);
 
-export const fromLines = (lines: Line[]): string[] => lines.map((l) => l.text.replace(/\s+/g, ' ').trim()).filter(Boolean);
+export const fromLines = (lines: Line[]): string[] => 
+  lines
+    .map((l) => l.text.replace(/\s+/g, ' ').trim())
+    .map((text, i) => (lines[i].header && text ? `${text.replace(/[\s:]+$/, '')}:` : text))
+    .filter(Boolean);
 
 /** טקסט של כמה שורות שהודבק לשורה אחת: מפצל, ומוריד תבליטים ומספור */
 export function splitPasted(text: string): string[] {

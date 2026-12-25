@@ -10,6 +10,10 @@ describe('עורך השורות', () => {
     expect(fromLines([newLine('  2  כוסות קמח '), newLine('  '), newLine('מלח')])).toEqual(['2 כוסות קמח', 'מלח']);
   });
 
+  it('כותרת מקבלת נקודתיים לבד, וכותרת ריקה לא נשמרת', () => {
+    expect(fromLines([newLine('לבצק', true), newLine('קמח'), newLine('לרוטב :', true), newLine(' ', true)])).toEqual(['לבצק:', 'קמח', 'לרוטב:']);
+  });
+
   it('splits pasted text into rows, without bullets or numbering, and keeps amounts', () => {
     expect(splitPasted('• 2 כוסות קמח\n- 3 ביצים\r\n\n1. מערבבים\n2) אופים')).toEqual(['2 כוסות קמח', '3 ביצים', 'מערבבים', 'אופים']);
     expect(splitPasted('🥚 2 ביצים\n✅ כוס קמח')).toEqual(['2 ביצים', 'כוס קמח']);

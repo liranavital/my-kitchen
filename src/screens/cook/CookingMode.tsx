@@ -73,6 +73,14 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
   leaving.current = () => finished && onDone();
   useEffect(() => () => leaving.current(), []);
 
+  /** לחיצה כפולה מהרגל על "הבא" דילגה על שלב שלם. מיד אחרי מעבר הכפתורים נחים רגע */
+  const [resting, setResting] = useState(false);
+  useEffect(() => {
+    setResting(true);
+    const timer = window.setTimeout(() => setResting(false), 350);
+    return () => window.clearTimeout(timer);
+  }, [index]);
+
   const read = useCallback((i: number) => speak(i < steps.length ? steps[i].text : 'סיימנו! בתאבון!'), [steps]);
   const goTo = (i: number) => {
     const next = Math.max(0, Math.min(steps.length, i));
@@ -225,7 +233,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
             </button>
           )}
         </div>
-        <div className="cook-nav">
+        <div className={`cook-nav ${resting ? 'resting' : ''}`}>
           <button className="btn btn-ghost" onClick={() => goTo(index - 1)} disabled={index === 0}>
             הקודם
           </button>

@@ -58,7 +58,7 @@ describe('פירוט הזמן', () => {
     expect(timeParts({ prepMinutes: 30, cookMinutes: 30 }, { minutes: 120, days: 0 })).toBe('30 דקות עבודה, 30 דקות על האש או בתנור, ועוד שעתיים המתנה');
     expect(timeParts({ prepMinutes: 10, cookMinutes: 25 }, { minutes: 0, days: 0 })).toBe('10 דקות עבודה, ועוד 25 דקות על האש או בתנור');
     expect(timeParts({ prepMinutes: 15, cookMinutes: 0 }, { minutes: 60, days: 0 })).toBe('15 דקות עבודה, ועוד שעה המתנה');
-    expect(timeParts({ prepMinutes: 0, cookMinutes: 0 }, { minutes: 60, days: 0 })).toBe('ועוד שעה המתנה');
+    expect(timeParts({ prepMinutes: 0, cookMinutes: 0 }, { minutes: 60, days: 0 })).toBe('שעה המתנה');
     expect(timeParts({ prepMinutes: 15, cookMinutes: 0 }, { minutes: 60, days: 4 })).toBe('15 דקות עבודה, ועוד 4 ימים המתנה');
     expect(timeParts({ prepMinutes: 15, cookMinutes: 0 }, { minutes: 0, days: 2 })).toBe('15 דקות עבודה, ועוד יומיים המתנה');
   });

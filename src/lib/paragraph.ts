@@ -163,7 +163,8 @@ export function splitAmounts(text: string): string[] {
   for (let i = 1; i < words.length; i++) {
     const [word, before, item] = [words[i], words[i - 1], items.at(-1)!];
     depth += (before.match(/\(/g)?.length ?? 0) - (before.match(/\)/g)?.length ?? 0);
-    const named = item.some((w, k) => !inAmount(item, k) && !LOOSE.test(w));
+    // "1 כוס + 2 כפות סוכר": עד הסוכר עוד לא נאמר של מה
+    const named = item.some((w, k) => w !== '+' && !inAmount(item, k) && !LOOSE.test(w));
     // "כף מיונז ובצל סגול" הם שניים. "מלח ופלפל" בלי שום כמות הם שורה אחת
     const bare = item.some(isAmount) ? withoutAnd(word) : word;
     const alone = ALONE.has(plain(bare)) && !joinsNext(before) && !CONNECTORS.has(before);

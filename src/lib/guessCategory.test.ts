@@ -40,6 +40,15 @@ describe('guessCategories', () => {
     for (const name of names) expect(guessCategories(name)?.[0], name).toBe(id);
   });
 
+  it.each([
+    ['כדורי קוקוס', 'desserts'],
+    ['כדורי תמרים ואגוזים', 'desserts'],
+    ['כדורי בשר ברוטב', 'mains'],
+    ['מופלטה', 'desserts'],
+    ['סיגרים מרוקאים', 'baking'],
+  ])('%s', (title, category) => {
+    expect(guessCategories(title)?.[0]).toBe(category);
+  });
   it('looks at the ingredients only when the name does not help', () => {
     expect(guessCategories('המתכון של רותי', ['1 ק"ג כרעי עוף', 'מלח'])).toEqual(['mains']);
     expect(guessCategories('הפתעה', ['2 כוסות קמח', 'כוס סוכר', '100 גרם שוקולד'])).toEqual(['desserts']);

@@ -35,10 +35,12 @@ export default function RecipeCard({ recipe, onToggleFavorite }: { recipe: Recip
 
 export function RecipeGrid({ recipes, onToggleFavorite }: { recipes: Recipe[]; onToggleFavorite: (r: Recipe) => void }) {
   return (
-    <div className="recipe-grid">
-      {recipes.map((r) => (
-        <RecipeCard key={r.id} recipe={r} onToggleFavorite={() => onToggleFavorite(r)} />
-      ))}
+    <div className="recipe-shelf">
+      <div className="recipe-grid">
+        {recipes.map((r) => (
+          <RecipeCard key={r.id} recipe={r} onToggleFavorite={() => onToggleFavorite(r)} />
+        ))}
+      </div>
     </div>
   );
 }

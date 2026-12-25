@@ -3,8 +3,8 @@
  * ולא מוציאה אותה מהמסך עם כל מה שסימנה.
  */
 interface Layer {
-  /** מנסה לסגור. false: עכשיו אסור לסגור, והחלון נשאר */
-  onBack: () => boolean;
+  /** מנסה לסגור. false: עכשיו אסור לסגור, והחלון נשאר. leaving: לא חזרה, אלא יציאה למסך אחר */
+  onBack: (leaving: boolean) => boolean;
 }
 
 const layers: Layer[] = [];
@@ -30,7 +30,7 @@ function settle() {
 function onPop() {
   returning = false;
   while (layers.length > stops()) {
-    if (!layers[layers.length - 1].onBack()) {
+    if (!layers[layers.length - 1].onBack(afterwards.length > 0)) {
       addStop();
       break;
     }

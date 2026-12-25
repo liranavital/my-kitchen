@@ -29,8 +29,8 @@ export default function LinesEditor({ lines, onChange, item, placeholder, addLab
     flushSync(() => onChange(next));
     if (focusId !== undefined) fields.current.get(focusId)?.focus();
   };
-  const add = (afterId: number | null, text = '') => {
-    const line = newLine(text);
+  const add = (afterId: number | null, asHeader = false) => {
+    const line = newLine('', asHeader);
     change(insertAfter(lines, afterId, line), line.id);
   };
 
@@ -47,7 +47,7 @@ export default function LinesEditor({ lines, onChange, item, placeholder, addLab
     <div className="lines">
       <ul>
         {lines.map((line, i) => {
-          const header = isHeaderLine(line.text);
+          const header = line.header || isHeaderLine(line.text);
           if (!header) number++;
           return (
             <li key={line.id} className={header ? 'line line-header' : 'line'}>
@@ -59,9 +59,9 @@ export default function LinesEditor({ lines, onChange, item, placeholder, addLab
                 )}
                 <GrowingField
                   ref={(el) => void (el ? fields.current.set(line.id, el) : fields.current.delete(line.id))}
-                  aria-label={`${item} ${i + 1}`}
+                  aria-label={line.header ? 'כותרת' : `${item} ${i + 1}`}
                   value={line.text}
-                  placeholder={i === 0 ? placeholder : undefined}
+                  placeholder={line.header ? 'למשל: לבצק' : i === 0 ? placeholder : undefined}
                   onText={(value) => {
                     // מקלדות מסוימות לא שולחות Enter אלא ירידת שורה, וככה גם מגיע טקסט שהודבק
                     if (!value.includes('\n')) return onChange(replaceLine(lines, line.id, [value]));
@@ -109,7 +109,7 @@ export default function LinesEditor({ lines, onChange, item, placeholder, addLab
       </button>
       <div className="lines-more">
         {!numbered && (
-          <button type="button" className="link-btn" onClick={() => add(null, 'לרוטב:')}>
+          <button type="button" className="link-btn" onClick={() => add(null, true)}>
             להוסיף כותרת, כמו "לבצק" או "לרוטב"
           </button>
         )}

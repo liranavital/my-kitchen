@@ -3,7 +3,7 @@
  * העיקרון: שורה שלא ברור לאן היא שייכת נכנסת למקום הסביר, ואף פעם לא נזרקת.
  */
 import { dishNameIn, isChatter, isIngredientOnly, isPlainName, isTalk, nicknameIn, STARTS_WITH_LAMED, withoutFor, withoutHello } from './dishName';
-import { AFTER_EMOJI, keepNotes, hasMeasure, hasVerb, isAmount, isVerb, amountInName, quantityIn, splitAmounts, splitNamedList, splitParagraph, splitSteps, VERB_START, VERBS, withoutTake, withoutTakeAtEnd } from './paragraph';
+import { AFTER_EMOJI, keepNotes, hasMeasure, hasVerb, inAmount, isAmount, isVerb, amountInName, quantityIn, splitAmounts, splitNamedList, splitParagraph, splitSteps, VERB_START, VERBS, withoutTake, withoutTakeAtEnd } from './paragraph';
 import { isHeaderLine } from './scale';
 import { isPantryBasic } from './pantry';
 import { aisleOf } from './shopping';
@@ -97,7 +97,7 @@ export function mergeStepHeaders(steps: string[]): string[] {
 
 /* ---------- זיהוי ---------- */
 
-const INGREDIENT_HEADINGS = /^(?:ה?מצרכים|ה?מרכיבים|ה?רכיבים|ה?חומרים|מה (?:ש)?צריך|מה צריכים|צריך|קניות)(?:\s+(?:שצריך|למתכון))?/;
+const INGREDIENT_HEADINGS = /^(?:ה?מצרכים|ה?מרכיבים|ה?רכיבים|ה?חומרים|רשימת ה?(?:מצרכים|מרכיבים|קניות)|מה (?:ש)?צריך|מה צריכים|צריך|קניות)(?:\s+(?:שצריך|למתכון))?/;
 /** "מצרכים לבצק:", "מצרכים לעוגת תפוחים: 5 תפוחים" */
 const INGREDIENTS_FOR = new RegExp(`${INGREDIENT_HEADINGS.source}\\s+(?!למתכון)(ל[א-ת]{2,}[א-ת ]{0,40}?)\\s*(?:$|[-–:]\\s*(.*)$)`);
 const STEP_HEADINGS =
@@ -180,9 +180,10 @@ function isFoodList(text: string): boolean {
 
 /** "3 ביצים, כוס סוכר, 2 כוסות קמח" בשורה אחת, גם בלי פסיקים. "2 כוסות קמח, מנופה" נשאר כמו שהוא */
 const splitInlineList = keepNotes((line) => {
-  // "500 גרם סולת + 300 מ"ל מים + מלח" הם שלושה. "ביצה + חלמון" הם שורה אחת
+  // "500 גרם סולת + 300 מ"ל מים + מלח" הם שלושה. "ביצה + חלמון" הם שורה אחת, וגם "1 כוס + 2 כפות סוכר"
   const sums = line.split(/\s+\+\s+/);
-  const plus = sums.length > 2 || (sums.length === 2 && sums.every(hasMeasure));
+  const named = sums.every((p) => !p.split(' ').every((_, i, all) => inAmount(all, i)));
+  const plus = named && (sums.length > 2 || (sums.length === 2 && sums.every(hasMeasure)));
   const parts = line.split(plus ? /\s*[,،;/]\s+|\s+\+\s+/ : /\s*[,،;/]\s+/).filter(Boolean);
   const real = parts.filter((p) => looksLikeIngredient(p) || splitAmounts(p).length > 1).length;
   // "קילו סולת, מים, שמן": מילים קצרות בין פסיקים הן רשימה גם כשרק לאחת יש כמות
@@ -302,7 +303,7 @@ interface Line {
 const HEADING_INSIDE = /\s+(?=(?:ה?מצרכים|ה?מרכיבים|ה?חומרים|אופן ה?הכנה|הוראות ה?הכנה|הוראות|ה?הכנה|טיפ)\s*:)/;
 /** בהכתבה קולית אין נקודתיים: "מצרכים 2 כוסות אורז הכנה לשים הכול בסיר" */
 const SPOKEN_HEADINGS = new RegExp(`(^|\\s)(ה?(?:מצרכים|מרכיבים|חומרים)(?=\\s+(?:\\d|חצי|רבע|שתי|שלוש|כוס|כף|חבילת))|(?:אופן )?ה?הכנה(?=\\s+(?:${VERBS})(?![א-ת])))`, 'g');
-const HEADING_OPENS = /(?:זמן|אופן|הוראות|שלבי|דרך|תהליך|מהלך)$/;
+const HEADING_OPENS = /(?:זמן|רשימת|אופן|הוראות|שלבי|דרך|תהליך|מהלך)$/;
 function splitHeadings(text: string): string[] {
   const parts: string[] = [];
   // "זמן הכנה: 20 דקות" לא נחתך לפני "הכנה:"

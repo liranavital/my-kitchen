@@ -12,6 +12,7 @@ import { navigate } from '../../hooks/useHashRoute';
 import { useNow } from '../../hooks/useNow';
 import { useSessionState } from '../../hooks/useSessionState';
 import { categoryArt } from '../../lib/art';
+import { openLayer } from '../../lib/layers';
 import { isHers } from '../../lib/backup';
 import { cookingNow } from '../../lib/cookProgress';
 import { draftName, unfinishedRecipes, type StoredDraft } from '../../lib/drafts';
@@ -45,6 +46,14 @@ export function forgetSearch() {
 export default function Home({ recipes, onToggleFavorite, onRestore, onAdd }: Props) {
   const [query, setQuery] = useSessionState(QUERY, '');
   const searching = query.trim() !== '';
+  // חזרה של הטלפון סוגרת קודם את החיפוש, ולא את האפליקציה. מי שנכנסה למתכון תמצא את החיפוש כשתחזור
+  useEffect(() => {
+    if (!searching) return;
+    return openLayer((leaving) => {
+      if (!leaving) setQuery('');
+      return true;
+    });
+  }, [searching]);
   const all = useMemo(() => searchRecipes(recipes), [recipes]);
 
   const now = useNow();

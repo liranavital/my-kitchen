@@ -24,6 +24,7 @@ import { timeLabel, timeParts, waitingOf } from '../../lib/waiting';
 import AddToShopping from './AddToShopping';
 import EditWaiting from './EditWaiting';
 import PastVersions from './PastVersions';
+import PhotoSheet from './PhotoSheet';
 import ShareSheet from './ShareSheet';
 import Words from '../../components/Words';
 import './recipe.css';
@@ -43,7 +44,7 @@ interface Props {
 
 export default function RecipeView({ recipe, servings, onServingsChange, onToggleFavorite, onSaveNotes, onDelete, onAddToShopping, isListed, isChanged }: Props) {
   const toast = useToast();
-  const [sheet, setSheet] = useState<'shopping' | 'share' | 'delete' | null>(null);
+  const [sheet, setSheet] = useState<'shopping' | 'share' | 'delete' | 'photo' | null>(null);
   const close = () => setSheet(null);
   /** קודם הפתק נסגר ושומר את מה שכתוב בו, ורק אז המתכון יורד. כך גם ההערה חוזרת אם מחזירים אותו */
   const [leaving, setLeaving] = useState(false);
@@ -71,7 +72,16 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
         </button>
       </BackHeader>
       <EditWaiting recipe={recipe} />
-      <RecipeImage recipe={recipe} className="recipe-hero" />
+      {recipe.image ? (
+        <button className="recipe-photo" onClick={() => setSheet('photo')}>
+          <RecipeImage recipe={recipe} className="recipe-hero" />
+          <span className="recipe-photo-label no-print">
+            <Icon name="search" size={20} /> לראות את כל התמונה
+          </span>
+        </button>
+      ) : (
+        <RecipeImage recipe={recipe} className="recipe-hero" />
+      )}
 
       <div className="recipe-paper">
         <h1>{recipe.title}</h1>
@@ -190,6 +200,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
         </button>
       </footer>
 
+      {sheet === 'photo' && recipe.image && <PhotoSheet image={recipe.image} title={recipe.title} onClose={close} />}
       {sheet === 'share' && <ShareSheet recipe={recipe} servings={servings} onClose={close} />}
       {sheet === 'shopping' && (
         <AddToShopping

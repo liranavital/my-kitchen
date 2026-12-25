@@ -6,6 +6,36 @@
   height: min(17rem, 40vh);
   view-transition-name: recipe-art;
 }
+/* התמונה שלה נפתחת בגדול. המילים יושבות מעל קצה הדף, שלא יכסה אותן */
+.recipe-photo {
+  position: relative;
+  display: block;
+  width: calc(100% + var(--gap) * 2);
+  margin: 0 calc(var(--gap) * -1);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.recipe-photo .recipe-hero {
+  width: 100%;
+  margin: 0;
+}
+.recipe-photo-label {
+  position: absolute;
+  bottom: 36px;
+  inset-inline-start: var(--gap);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--accent-text);
+  font-size: var(--text-s);
+  font-weight: 700;
+  box-shadow: var(--shadow-btn);
+}
 /* שהאיור לא יתחבא מתחת לדף */
 .recipe-hero.placeholder {
   grid-template-rows: minmax(0, 1fr);

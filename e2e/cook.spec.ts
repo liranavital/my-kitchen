@@ -212,3 +212,33 @@ test('טיימר שנעצר בטעות חוזר, והזמן שלו לא נעצר
   await app.getByRole('button', { name: 'להחזיר' }).click();
   await expect(dock).toContainText(/4:\d\d/);
 });
+
+test('לחיצה כפולה על "הבא" לא מדלגת על שלב', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka/cook');
+  await expect(app.locator('.cook-count')).toContainText('שלב 1');
+  // שתי נגיעות של ממש, בלי להמתין שהכפתור יתפנה
+  const box = (await app.getByRole('button', { name: 'הבא' }).boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await app.waitForTimeout(500);
+  await app.mouse.click(x, y);
+  await app.waitForTimeout(120);
+  await app.mouse.click(x, y);
+  await app.waitForTimeout(500);
+  await expect(app.locator('.cook-count')).toContainText('שלב 2');
+  await app.mouse.click(x, y);
+  await expect(app.locator('.cook-count')).toContainText('שלב 3');
+});
+
+test('חזרה של הטלפון בזמן צלצול עוצרת את הצלצול, ונשארת באותו מסך', async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
+  await page.goto('/#/recipe/seed-shakshuka/cook');
+  await page.getByRole('button', { name: 'טיימר', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: '10 דקות', exact: true }).click();
+  await page.clock.runFor(10 * 60_000 + 2000);
+  const alert = page.getByRole('alertdialog', { name: 'הזמן נגמר' });
+  await expect(alert).toBeVisible();
+  await page.goBack();
+  await expect(alert).toBeHidden();
+  await expect(page.locator('.cook-text')).toBeVisible();
+});

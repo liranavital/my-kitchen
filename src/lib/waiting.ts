@@ -65,7 +65,7 @@ export function timeParts({ prepMinutes, cookMinutes }: Pick<Recipe, 'prepMinute
   ].filter((part) => part !== false);
   if (parts.length === 1 && wait === '') return '';
   const last = parts.pop();
-  return last ? [...parts, `ועוד ${last}`].join(', ') : '';
+  return last && parts.length > 0 ? [...parts, `ועוד ${last}`].join(', ') : (last ?? '');
 }
 
 /** מסך הבית מצייר את כל הספר, והשלבים כמעט לא משתנים */

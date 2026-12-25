@@ -86,3 +86,33 @@ test('רענון של הדף כשחלון פתוח', async ({ app }) => {
   await app.goBack();
   await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
 });
+
+test('חזרה של הטלפון מלשונית מגיעה לספר, ולא יוצאת מהאפליקציה', async ({ app }) => {
+  const tabs = app.getByRole('navigation', { name: 'ניווט ראשי' });
+  const book = app.getByRole('heading', { name: 'כל המתכונים' });
+  const stations = await app.evaluate(() => history.length);
+  await tabs.getByRole('button', { name: 'קניות' }).click();
+  await tabs.getByRole('button', { name: 'מה לבשל?' }).click();
+  await expect(app).toHaveURL(/#\/what$/);
+  await app.goBack();
+  await expect(book).toBeVisible();
+  // ומי שחוזרת לספר בלשונית לא משאירה אחריה חזרות מיותרות
+  await tabs.getByRole('button', { name: 'קניות' }).click();
+  await tabs.getByRole('button', { name: 'מתכונים' }).click();
+  await expect(book).toBeVisible();
+  await expect.poll(() => app.evaluate(() => (history.state as { d?: number } | null)?.d ?? 0)).toBe(0);
+  expect(await app.evaluate(() => history.length)).toBeLessThanOrEqual(stations + 1);
+});
+
+test('חזרה של הטלפון סוגרת קודם את החיפוש. ממתכון חוזרים אל התוצאות', async ({ app }) => {
+  const search = app.getByRole('searchbox');
+  await search.fill('שקשוקה');
+  await app.locator('.recipe-card').first().getByRole('button').first().click();
+  await expect(app.getByRole('heading', { level: 1 })).toContainText('שקשוקה');
+  await app.goBack();
+  await expect(search).toHaveValue('שקשוקה');
+  await expect(app.locator('.recipe-card').first()).toBeVisible();
+  await app.goBack();
+  await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+  await expect(search).toHaveValue('');
+});

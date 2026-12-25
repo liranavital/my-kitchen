@@ -22,10 +22,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setVisible(false), action ? 9000 : 4500);
   }, []);
-  const passing = toast?.action?.passing;
+  // הודעה בלי "להחזיר" שייכת למסך שבו נאמרה. המעבר שהיא עצמה מספרת עליו ("המתכון נשמר") קורה מיד, ולא סוגר אותה
+  const passing = !toast?.action || toast.action.passing;
   useEffect(() => {
-    if (passing) return onLeaveScreen(() => setVisible(false));
-  }, [passing]);
+    if (!visible || !passing) return;
+    const since = Date.now();
+    return onLeaveScreen(() => (toast?.action || Date.now() - since > 900) && setVisible(false));
+  }, [toast, visible, passing]);
   return (
     <ToastContext.Provider value={show}>
       {children}

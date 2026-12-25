@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { navigate, type Route } from '../hooks/useHashRoute';
 import { useTimers } from '../hooks/useTimers';
 import { formatClock, remainingSeconds, type KitchenTimer } from '../lib/timers';
+import { openLayer } from '../lib/layers';
 import Icon from './Icon';
 import Portal from './Portal';
 import Sheet from './Sheet';
@@ -127,6 +128,17 @@ function TimerName({ timer }: { timer: KitchenTimer }) {
 /** באייפון אין רטט לאתרים, לכן ההתראה ממלאת את כל המסך ואי אפשר לפספס אותה */
 function TimeIsUp({ timers, onStop, onMore, onBack }: { timers: KitchenTimer[]; onStop: () => void; onMore: () => void; onBack?: () => void }) {
   const stop = useRef<HTMLButtonElement>(null);
+  const latest = useRef(onStop);
+  latest.current = onStop;
+  // חזרה של הטלפון עוצרת את הצלצול. בלי זה המסך שמאחור היה מתחלף, והצלצול ממשיך
+  useEffect(
+    () =>
+      openLayer(() => {
+        latest.current();
+        return true;
+      }),
+    [],
+  );
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     // ההתראה מכסה את הכול, ולכן גם המקלדת וקורא המסך לא מגיעים למה שמאחוריה

@@ -95,7 +95,14 @@ export function useHashRoute(): Route {
     };
     const onNav = () => apply(pending);
     // בהחלקה מהקצה בספארי הדפדפן כבר מנפיש את החזרה – אז בלי אנימציה נוספת משלנו
-    const onPop = (e: Event) => apply((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition ? 'none' : 'back');
+    const onPop = (e: Event) => {
+      if (goingHome) {
+        // המעבר הביתה הוא כמו לחיצה על לשונית, גם אם הדפדפן חוזר בשבילו אחורה
+        if (isHome()) apply('tab');
+        return arriveHome();
+      }
+      apply((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition ? 'none' : 'back');
+    };
     const unwatch = watchLayers();
     window.addEventListener('hashchange', onPop);
     window.addEventListener('popstate', onPop);
@@ -127,10 +134,39 @@ function depth(): number {
   return (history.state as { d?: number } | null)?.d ?? 0;
 }
 
+/** בדרך הביתה, דרך כל התחנות שנוספו */
+let goingHome = false;
+const isHome = () => parseHash(location.hash).name === 'home';
+
+function replaceWith(hash: string) {
+  pending = 'tab';
+  history.replaceState({ d: depth() }, '', hash);
+  window.dispatchEvent(new Event(ROUTE_EVENT));
+}
+
+/** הספר הוא תמיד התחנה הראשונה. לכן מכל לשונית חזרה של הטלפון מגיעה אליו, ורק ממנו יוצאים מהאפליקציה */
+function goHome() {
+  goingHome = true;
+  history.go(-depth());
+  // הדפדפן לא תמיד זוכר את התחנות (למשל אחרי ששחזר את החלון). אז פשוט עוברים
+  window.setTimeout(arriveHome, 400);
+}
+function arriveHome() {
+  if (goingHome && !isHome()) replaceWith('#/');
+  goingHome = false;
+}
+
 /** replace=true: בלי להוסיף להיסטוריה (מעבר בין לשוניות, או אחרי שמירה) */
 export function navigate(path: string, replace = false) {
   withoutLayers(() => {
     const hash = `#${path}`;
+    if (replace && path === '/' && depth() > 0) return goHome();
+    if (replace && path !== '/' && isHome() && depth() === 0) {
+      pending = 'tab';
+      history.pushState({ d: 1 }, '', hash);
+      window.dispatchEvent(new Event(ROUTE_EVENT));
+      return;
+    }
     pending = replace ? 'tab' : 'forward';
     if (replace) history.replaceState({ d: depth() }, '', hash);
     else history.pushState({ d: depth() + 1 }, '', hash);

@@ -2,8 +2,8 @@ import { useState } from 'react';
 import Sheet from '../../components/Sheet';
 import { formatMinutes } from '../../lib/timers';
 
-const QUICK = [5, 10, 15, 20, 30, 45, 60];
-/** שתי שורות מלאות של שלושה */
+/** שתי שורות מלאות של שלושה. 45 נכנס רק כשאחד מהאחרים כבר כתוב בשלב */
+const QUICK = [5, 10, 15, 20, 30, 60, 45];
 const SHOWN = 6;
 
 /** stepMinutes: הזמנים שכתובים בשלב שעל המסך. זמן הבישול של כל המתכון רק היה מבלבל כאן */
@@ -18,7 +18,7 @@ export default function TimerSheet({ stepMinutes, onStart, onClose }: { stepMinu
         </button>
       ))}
       <div className="timer-quick">
-        {QUICK.filter((m) => !stepMinutes.includes(m)).slice(-SHOWN).map((m) => (
+        {QUICK.filter((m) => !stepMinutes.includes(m)).slice(0, SHOWN).sort((a, b) => a - b).map((m) => (
           <button key={m} className="btn btn-ghost" onClick={() => onStart(m)}>
             {formatMinutes(m)}
           </button>

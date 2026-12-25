@@ -1,0 +1,16 @@
+/* גוללים לכל הכיוונים, וגם שתי אצבעות מגדילות */
+.photo-full {
+  overflow: auto;
+  max-height: 62vh;
+  border-radius: var(--r-md);
+  touch-action: pan-x pan-y pinch-zoom;
+}
+.photo-full img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.photo-full img.big {
+  width: 230%;
+  max-width: none;
+}

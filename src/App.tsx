@@ -101,13 +101,7 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
   );
   const toggleFavorite = useCallback((r: Recipe) => void quickSave(r.id, (now) => ({ ...now, favorite: !now.favorite })), [quickSave]);
 
-  const remove = async ({ id }: Recipe) => {
-    try {
-      await book.remove(id);
-    } catch {
-      return toast('לא הצלחתי להוציא את המתכון. אפשר לנסות שוב.');
-    }
-    navigate('/', true);
+  const leftTheBook = (id: string) =>
     toast('המתכון יצא מהספר', {
       label: 'להחזיר',
       onClick: () =>
@@ -116,6 +110,14 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
           () => toast('לא הצלחתי להחזיר אותו. הוא מחכה לך בהגדרות.'),
         ),
     });
+  const remove = async ({ id }: Recipe) => {
+    try {
+      await book.remove(id);
+    } catch {
+      return toast('לא הצלחתי להוציא את המתכון. אפשר לנסות שוב.');
+    }
+    navigate('/', true);
+    leftTheBook(id);
   };
 
   /**
@@ -139,7 +141,7 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
         if (location.hash === `#${path}`) goBack();
         else if (location.hash.startsWith(`#${path}/`)) navigate('/', true);
         book.remove(recipe.id).then(
-          () => toast('המתכון יצא מהספר'),
+          () => leftTheBook(recipe.id),
           () => toast('לא הצלחתי להוציא את המתכון. אפשר לנסות שוב.'),
         );
       },

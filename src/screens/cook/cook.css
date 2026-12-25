@@ -146,6 +146,9 @@
   gap: 12px;
   margin-top: 8px;
 }
+.cook-nav.resting {
+  pointer-events: none;
+}
 .cook-nav .btn {
   min-height: 76px;
   padding-inline: 8px;

@@ -90,6 +90,28 @@ test('תמונה שמוסיפים נשמרת עם המתכון', async ({ app })
   await expect(app.locator('img.recipe-hero')).toBeVisible();
   await app.reload();
   await expect(app.locator('img.recipe-hero')).toHaveAttribute('src', /^data:image\/jpeg/);
+  // בראש המתכון רואים רק פס מהתמונה. אם זה דף מהמחברת, צריך לראות את כולו
+  await app.getByRole('button', { name: 'לראות את כל התמונה' }).click();
+  const whole = app.getByRole('dialog').getByRole('img');
+  await expect(whole).toBeVisible();
+  const before = (await whole.boundingBox())!.width;
+  await app.getByRole('button', { name: 'להגדיל' }).click();
+  await expect.poll(async () => (await whole.boundingBox())!.width).toBeGreaterThan(before * 2);
+  await app.goBack();
+  await expect(app.getByRole('dialog')).toHaveCount(0);
+});
+
+test('כותרת בין המצרכים: כותבים רק את המילה, והנקודתיים נוספות לבד', async ({ app }) => {
+  await go(app, '/recipe/seed-rice/edit');
+  await app.getByRole('button', { name: /^להוסיף כותרת/ }).click();
+  await expect(app.getByLabel('כותרת', { exact: true })).toBeFocused();
+  await app.keyboard.type('לרוטב');
+  await app.keyboard.press('Enter');
+  await app.keyboard.type('2 כפות טחינה');
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await expect(app.locator('.recipe-needs')).toContainText('לרוטב');
+  await expect(app.locator('.recipe-needs')).toContainText('2 כפות טחינה');
+  await expect(app.locator('.recipe-needs .ing').filter({ hasText: 'לרוטב' })).toHaveCount(0);
 });
 
 test('שורה שיצאה בטעות חוזרת למקום שלה', async ({ app }) => {

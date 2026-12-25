@@ -425,6 +425,28 @@ textarea.input {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.6rem), 1fr));
   gap: 14px;
 }
+/* מתכון אחד בשורה, כי האותיות גדולות: התמונה ליד השם, אחרת כל מתכון ממלא מסך שלם */
+.recipe-shelf {
+  container-type: inline-size;
+}
+@container (width < calc(19.2rem + 14px)) {
+  .recipe-grid .card-open {
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 7rem;
+  }
+  .recipe-grid .recipe-img {
+    flex-shrink: 0;
+    width: 34%;
+    aspect-ratio: auto;
+  }
+  .recipe-grid .card-text {
+    flex: 1;
+    min-width: 0;
+    align-self: center;
+    padding-inline-end: calc(var(--tap) + 14px);
+  }
+}
 .recipe-card {
   position: relative;
   display: flex;
