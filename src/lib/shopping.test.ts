@@ -107,6 +107,11 @@ describe('שמות נקיים ומחלקות נכונות', () => {
       ['כרישה', 'produce'],
       ['זיתים', 'pantry'],
       ['בוטנים', 'pantry'],
+      ['גריסי פנינה', 'pantry'],
+      ['לוביה קפואה', 'pantry'],
+      ['מצות', 'pantry'],
+      ['יין אדום מתוק', 'pantry'],
+      ['מרגרינה', 'dairy'],
     ];
     for (const [name, aisle] of aisles) expect(aisleOf(name), name).toBe(aisle);
   });
