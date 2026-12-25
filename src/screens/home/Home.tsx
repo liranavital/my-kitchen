@@ -37,7 +37,15 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
 
   return (
     <div className="page">
-      <KitchenHeader title={`${greetingFor(today)}, ${PROFILE.name}`} sub={`${weekday}, ${hebrewDateLabel(today)}`} scene={<KitchenWindow now={today} />}>
+      <KitchenHeader
+        title={
+          <>
+            <span className="greeting">{greetingFor(today)},</span> {PROFILE.name}
+          </>
+        }
+        sub={`${weekday}, ${hebrewDateLabel(today)}`}
+        scene={<KitchenWindow now={today} />}
+      >
         <button className="settings-btn" onClick={() => navigate('/settings')}>
           <Icon name="gear" size={20} /> הגדרות
         </button>

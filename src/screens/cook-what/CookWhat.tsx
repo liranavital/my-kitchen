@@ -170,7 +170,7 @@ function MatchRow({ match, onAddMissing }: { match: PantryMatch; onAddMissing: (
         className="row-action"
         onClick={() => {
           onAddMissing(missingLines, recipe.title);
-          toast('מה שחסר נוסף לרשימת הקניות', { label: 'לרשימה', onClick: () => navigate('/shopping') });
+          toast('מה שחסר נוסף לרשימת הקניות', { label: 'לרשימה', passing: true, onClick: () => navigate('/shopping') });
         }}
       >
         <Icon name="cart" size={22} /> להוסיף לקניות את מה שחסר

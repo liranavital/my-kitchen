@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
  * ראש המסכים הראשיים: קיר המטבח, מדף עץ ומפה משובצת. אותו מבנה בכל המסכים,
  * ורק החפץ שעומד על המדף מתחלף. children = מה שמתחת לכותרת (למשל כפתור).
  */
-export default function KitchenHeader({ title, sub, scene, children }: { title: string; sub?: ReactNode; scene: ReactNode; children?: ReactNode }) {
+export default function KitchenHeader({ title, sub, scene, children }: { title: ReactNode; sub?: ReactNode; scene: ReactNode; children?: ReactNode }) {
   return (
     <header className="kitchen-head">
       <div className="kitchen-wall">

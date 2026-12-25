@@ -40,3 +40,14 @@ test('הרשימה נשלחת בוואטסאפ, בלי מה שכבר נקנה', 
   expect(text).toContain('חלב');
   expect(text).not.toContain('לחם');
 });
+
+test('ההודעה "נוספו לרשימה" לא מכסה את "הבא" במצב הבישול', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka');
+  await app.getByRole('button', { name: 'לקניות' }).click();
+  await app.getByRole('button', { name: /להוסיף לרשימה/ }).click();
+  await expect(app.locator('.toast.show')).toBeVisible();
+  await app.getByRole('button', { name: 'מתחילים לבשל' }).click();
+  await expect(app.locator('.toast.show')).toHaveCount(0);
+  await app.getByRole('button', { name: 'הבא' }).click();
+  await expect(app.getByText('שלב 2 מתוך')).toBeVisible();
+});

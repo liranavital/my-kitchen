@@ -1,3 +1,8 @@
+/* אם אין מקום לשורה אחת, השם יורד לשורה הבאה. "שבת שלום" לא נשבר באמצע */
+.greeting {
+  display: inline-block;
+}
+
 .kitchen-window {
   width: 9.4rem;
   max-width: 40vw;

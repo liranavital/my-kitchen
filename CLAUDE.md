@@ -17,18 +17,22 @@ npm run test:e2e    # בדיקות מסך (Playwright), על הגרסה הבנו
 src/types.ts          מודל הנתונים (Recipe, RecipeDraft)
 src/lib/              לוגיקה טהורה, בלי React. לכל קובץ יש קובץ בדיקות לידו
   recipe.ts           normalizeRecipe: השער היחיד לכל מתכון שמגיע מבחוץ
-  storage.ts          שמירה בטלפון; backup.ts עותקים; drafts.ts טיוטות
-  webImport.ts        הבאת מתכון מאתר, צד הטלפון
+  db.ts, storage.ts   שמירה בטלפון. snapshots.ts עותק יומי, backup.ts עותק לשליחה, drafts.ts מתכון באמצע כתיבה
+  scale.ts            כמויות בעברית: פענוח, חישוב מחדש וניסוח. shopping.ts, pantry.ts ו-stepIngredients.ts נשענים עליו
+  webImport.ts, pasted.ts, smartPaste.ts, shareLink.ts    כל דרכי ההבאה של מתכון
   recipeSearch/       הממשק RecipeSearch והמימושים שלו
-  recommend.ts        "מה נבשל היום?"
+  recommend.ts        "מה לבשל?". season.ts עונות, hebcal.ts חגים, sky.ts זריחה ושקיעה
+  art.ts              איזה איור מתאים למתכון
+src/hooks/            useRecipes (הספר), useTimers, useShoppingList, useHashRoute
 src/screens/<מסך>/    כל מסך בתיקייה משלו, עם קובץ CSS משלו
 src/components/       רכיבים משותפים לכמה מסכים
 src/styles/           tokens (צבעים וגדלים), base, components
-src/data/             פרופיל, מתכוני דוגמה, משפטי היום
-src/test/fixtures.ts  מתכונים קבועים לבדיקות. לא להשתמש במתכוני הדוגמה בבדיקות
+src/data/             פרופיל, מתכוני האפליקציה, משפטי היום
+src/test/fixtures.ts  מתכונים קבועים לבדיקות. לא להשתמש במתכוני האפליקציה בבדיקות
 server/               לוגיקת שרת טהורה, נבדקת ב-Vitest
 functions/api/        מעטפת דקה ל-Cloudflare Pages Functions
-e2e/                  בדיקות Playwright
+e2e/                  בדיקות Playwright. audit.ts בודק ניגודיות, חיתוך וגודל כפתורים בכל מסך
+scripts/              אייקונים (npm run icons) וצילומי מסך לדוח (npm run screenshots)
 ```
 
 מסלולים (`src/hooks/useHashRoute.ts`): `/`, `/category/:id`, `/what`, `/add`, `/shopping`, `/settings`, `/recipe/:id`, `/recipe/:id/cook`, `/recipe/:id/edit`, `/new/:draftId`, `/import/:data`.
@@ -36,7 +40,8 @@ e2e/                  בדיקות Playwright
 ## כללי עיצוב
 
 - עברית מלאה, מימין לשמאל. פנייה לאמא בלשון נקבה, חמה וקצרה.
-- אין מילים טכניות על המסך: לא "גיבוי", "קובץ", "ייצוא", "סנכרון", "שגיאה", "לוח". אומרים "עותק של הספר", "לשלוח", "לא הצלחתי".
+- אין מילים טכניות על המסך: לא "גיבוי", "קובץ", "ייצוא", "סנכרון", "שגיאה", "לוח", "טיוטה". אומרים "עותק של הספר", "לשלוח", "לא הצלחתי", "מתכון שהתחלת".
+- מתכון "יורד מהספר" ואפשר "להחזיר" אותו. לא "נמחק" ולא "ביטול".
 - לכל כפתור יש מילה, לא רק סימן. היוצא מהכלל: לב על כרטיס, חזרה, וסגירה, ולהם יש `aria-label`.
 - גודל טקסט רגיל: 19 פיקסלים. שום טקסט לא קטן מ-15. הכול ב-`rem`, כדי שגודל הטקסט שהיא בוחרת ישפיע על הכול.
 - כפתור ראשי בגובה 60 לפחות, כל דבר שלוחצים עליו 48 לפחות.

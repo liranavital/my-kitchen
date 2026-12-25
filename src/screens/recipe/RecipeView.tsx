@@ -173,7 +173,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
           onAdd={(lines) => {
             onAddToShopping(lines);
             close();
-            toast(lines.length === 1 ? 'נוסף לרשימת הקניות' : `${lines.length} דברים נוספו לרשימת הקניות`, { label: 'לרשימה', onClick: () => navigate('/shopping') });
+            toast(lines.length === 1 ? 'נוסף לרשימת הקניות' : `${lines.length} דברים נוספו לרשימת הקניות`, { label: 'לרשימה', passing: true, onClick: () => navigate('/shopping') });
           }}
         />
       )}

@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "icons": "node scripts/generate-icons.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
     "preview:functions": "npm run build && wrangler pages dev dist",
     "check": "npm test && npm run build && tsc -p tsconfig.e2e.json",
     "test:e2e": "playwright test"

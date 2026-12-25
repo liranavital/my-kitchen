@@ -107,6 +107,16 @@ export function useHashRoute(): Route {
   return route;
 }
 
+/** לרכיבים שרק צריכים לדעת שעברו מסך. מחזיר פונקציה שמפסיקה להקשיב */
+export function onLeaveScreen(leave: () => void): () => void {
+  window.addEventListener(ROUTE_EVENT, leave);
+  window.addEventListener('popstate', leave);
+  return () => {
+    window.removeEventListener(ROUTE_EVENT, leave);
+    window.removeEventListener('popstate', leave);
+  };
+}
+
 function depth(): number {
   return (history.state as { d?: number } | null)?.d ?? 0;
 }
