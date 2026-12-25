@@ -101,7 +101,7 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
     case 'what':
       return <CookWhat recipes={recipes} onAddMissing={shopping.addLines} />;
     case 'add':
-      return <AddRecipe />;
+      return <AddRecipe recipes={recipes} />;
     case 'shopping':
       return <ShoppingList list={shopping} />;
     case 'settings':

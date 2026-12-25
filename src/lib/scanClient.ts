@@ -1,5 +1,5 @@
-/** צד הדפדפן של סריקת מתכון: הקטנת התמונות, שליחה ל-/api/scan ותרגום שגיאות לעברית */
-import type { CategoryId } from '../types';
+/** צד הטלפון של צילום מתכון: הקטנת התמונות, שליחה ל-/api/scan והסבר פשוט כשלא מצליח */
+import type { CategoryId, RecipeDraft } from '../types';
 
 export interface ScannedRecipe {
   readable: boolean;
@@ -15,27 +15,47 @@ export interface ScannedRecipe {
   uncertain: string[];
 }
 
+/** מה שנקרא מהצילום, מוכן לבדיקה בטופס */
+export const scanToDraft = (r: ScannedRecipe, image?: string): RecipeDraft => ({
+  title: r.title,
+  categories: [r.category],
+  ingredients: r.ingredients,
+  steps: r.steps,
+  notes: r.notes,
+  uncertain: r.uncertain,
+  image,
+  from: r.from ?? undefined,
+  servings: r.servings ?? undefined,
+  prepMinutes: r.prepMinutes ?? undefined,
+  cookMinutes: r.cookMinutes ?? undefined,
+});
+
 const CODE_KEY = 'mk:familyCode';
 export const getFamilyCode = () => localStorage.getItem(CODE_KEY) ?? '';
 export const setFamilyCode = (code: string) => localStorage.setItem(CODE_KEY, code.trim());
 
+const NOT_NOW = 'הצילום לא זמין כרגע. אפשר לכתוב את המתכון, או לנסות שוב מאוחר יותר.';
+const NOT_READABLE = 'לא הצלחתי לקרוא את התמונה. כדאי לצלם קרוב יותר, באור טוב וישר מלמעלה.';
+
+/** מה שהיא רואה. תקלות שרק מפתח יכול לתקן (מפתח, חיוב, הגדרות) נראות לה אותו דבר, והפרט נכתב ליומן של הדפדפן */
 export const SCAN_ERRORS: Record<string, string> = {
-  offline: 'הסריקה צריכה חיבור לאינטרנט 📶',
-  not_configured: 'סריקת כתב יד עוד לא הופעלה באתר. צריך להוסיף מפתח Claude בהגדרות של Cloudflare (ההוראות ב-README).',
-  bad_key: 'מפתח ה-Claude שהוגדר באתר לא תקין. כדאי לבדוק אותו בהגדרות של Cloudflare.',
-  no_credit: 'נגמר הקרדיט בחשבון Claude שמפעיל את הסריקה. אפשר להטעין אותו ב-Console של Anthropic.',
-  bad_code: 'הקוד המשפחתי לא נכון',
-  too_large: 'התמונות גדולות מדי. נסו פחות תמונות.',
-  bad_request: 'לא הצלחתי לקרוא את הקובץ. נסו לצלם שוב.',
-  unreadable: 'לא מצאתי מתכון בתמונה 🤔 נסו לצלם קרוב יותר, באור טוב וישר מלמעלה.',
-  refused: 'לא הצלחתי לסרוק את התמונה הזו. נסו תמונה אחרת.',
-  busy: 'יש עומס כרגע. נסו שוב בעוד רגע.',
-  failed: 'משהו השתבש בסריקה. נסו שוב.',
+  offline: 'כדי לקרוא צילום צריך אינטרנט. אפשר לנסות שוב כשהוא יחזור.',
+  not_configured: NOT_NOW,
+  bad_key: NOT_NOW,
+  no_credit: NOT_NOW,
+  bad_code: 'מילת הקוד לא מתאימה. אפשר לבדוק אותה ולנסות שוב.',
+  too_large: 'יש כאן יותר מדי תמונות בבת אחת. אפשר להסיר אחת ולנסות שוב.',
+  bad_request: NOT_READABLE,
+  unreadable: NOT_READABLE,
+  refused: 'לא הצלחתי לקרוא את התמונה הזו. אפשר לנסות תמונה אחרת.',
+  busy: 'יש עומס כרגע. אפשר לנסות שוב עוד רגע.',
+  failed: 'לא הצלחתי לקרוא את הצילום. אפשר לנסות שוב.',
 };
 
 export class ScanError extends Error {
   constructor(public code: string) {
     super(SCAN_ERRORS[code] ?? SCAN_ERRORS.failed);
+    console.warn('[צילום מתכון]', code);
   }
 }
 
@@ -56,7 +76,7 @@ export function prepareImage(file: File, maxSize = 1400, quality = 0.8): Promise
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error('לא הצלחתי לפתוח את התמונה'));
+      reject(new Error('לא הצלחתי לפתוח את התמונה. אפשר לנסות תמונה אחרת.'));
     };
     img.src = url;
   });

@@ -1,0 +1,36 @@
+.how-to {
+  display: grid;
+  gap: 14px;
+  counter-reset: step;
+}
+.how-to li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  counter-increment: step;
+}
+.how-to li::before {
+  content: counter(step);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+.how-to li.done::before {
+  background: var(--olive-soft);
+  color: var(--olive-text);
+}
+.how-to li > div {
+  flex: 1;
+  min-width: 0;
+}
+.how-to .btn {
+  width: 100%;
+  min-height: 60px;
+}

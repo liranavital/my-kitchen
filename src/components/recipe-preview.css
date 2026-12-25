@@ -1,0 +1,61 @@
+.preview {
+  overflow: hidden;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-1);
+}
+.preview-img {
+  aspect-ratio: 16 / 9;
+  grid-template-rows: 100%; /* האיור נכנס כולו, ולא נחתך למטה */
+}
+.preview-body {
+  padding: 16px 18px 22px;
+}
+.preview-kicker {
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+.preview h2 {
+  font-size: var(--text-xl);
+}
+.preview .hint {
+  margin-top: 4px;
+}
+.preview h3 {
+  margin: 24px 0 8px;
+  font-size: var(--text-l);
+}
+.preview-list li {
+  padding: 8px 0;
+  border-bottom: 1.5px dashed var(--separator);
+}
+.preview-list li:last-child {
+  border-bottom: 0;
+}
+.preview-list .preview-part {
+  padding-top: 16px;
+  color: var(--olive-text);
+  font-weight: 700;
+}
+.preview-steps {
+  display: grid;
+  gap: 12px;
+  counter-reset: step;
+}
+.preview-steps li {
+  position: relative;
+  padding-inline-start: 2.1rem;
+  counter-increment: step;
+}
+.preview-steps li::before {
+  content: counter(step);
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  font-size: var(--text-l);
+  font-weight: 900;
+  line-height: 1.3;
+}

@@ -19,17 +19,15 @@ export class ImportFailure extends Error {
   }
 }
 
-const COPY_INSTEAD = 'אפשר להעתיק את המתכון מהדף ולהדביק כאן.';
-
-/** מה אומרים לה, ומה עושים עכשיו. retry: יש טעם לנסות שוב את אותו קישור */
-export const IMPORT_HELP: Record<ImportErrorCode, { title: string; text: string; retry: boolean }> = {
+/** מה אומרים לה, ומה עושים עכשיו. retry: יש טעם לנסות שוב את אותו קישור. copy: אפשר להעתיק את המתכון מהדף ביד */
+export const IMPORT_HELP: Record<ImportErrorCode, { title: string; text: string; retry?: boolean; copy?: boolean }> = {
   offline: { title: 'אין כרגע אינטרנט', text: 'הקישור נשאר כאן. כשהאינטרנט יחזור, לוחצים "לנסות שוב".', retry: true },
-  timeout: { title: 'האתר לא עונה כרגע', text: `אפשר לנסות שוב עוד רגע. ${COPY_INSTEAD}`, retry: true },
-  failed: { title: 'לא הצלחתי להביא את המתכון', text: `אפשר לנסות שוב. ${COPY_INSTEAD}`, retry: true },
-  blocked: { title: 'האתר הזה לא נותן לי לקרוא', text: COPY_INSTEAD, retry: false },
-  no_recipe: { title: 'לא מצאתי מתכון מסודר בדף', text: COPY_INSTEAD, retry: false },
-  not_found: { title: 'הדף הזה לא נמצא', text: 'אולי הקישור נחתך בדרך. כדאי להעתיק אותו שוב מהאתר ולהדביק כאן.', retry: false },
-  bad_url: { title: 'זה לא קישור של אתר', text: 'כדאי להעתיק שוב את הקישור מהאתר ולהדביק כאן.', retry: false },
+  timeout: { title: 'האתר לא עונה כרגע', text: 'אפשר לנסות שוב עוד רגע, או להעתיק את המתכון מהדף:', retry: true, copy: true },
+  failed: { title: 'לא הצלחתי להביא את המתכון', text: 'אפשר לנסות שוב, או להעתיק את המתכון מהדף:', retry: true, copy: true },
+  blocked: { title: 'האתר הזה לא נותן לי לקרוא', text: 'אפשר להעתיק את המתכון מהדף ולהדביק כאן:', copy: true },
+  no_recipe: { title: 'לא מצאתי מתכון מסודר בדף', text: 'אפשר להעתיק את המתכון מהדף ולהדביק כאן:', copy: true },
+  not_found: { title: 'הדף הזה לא נמצא', text: 'אולי הקישור נחתך בדרך. כדאי להעתיק אותו שוב מהאתר ולהדביק כאן.' },
+  bad_url: { title: 'זה לא קישור של אתר', text: 'כדאי להעתיק שוב את הקישור מהאתר ולהדביק כאן.' },
 };
 
 export interface ImportOptions {

@@ -1,0 +1,177 @@
+import { useEffect, useRef, useState } from 'react';
+import type { RecipeDraft } from '../../types';
+import HowTo from '../../components/HowTo';
+import Sheet from '../../components/Sheet';
+import { navigate } from '../../hooks/useHashRoute';
+import { useSessionState } from '../../hooks/useSessionState';
+import { understandPaste, withPageDetails } from '../../lib/pasted';
+import { normalizeSource } from '../../lib/recipe';
+import { IMPORT_HELP, importFromLink, ImportFailure, type ImportErrorCode } from '../../lib/webImport';
+import Waiting from './Waiting';
+
+interface Failure {
+  code: ImportErrorCode;
+  url: string;
+  /** מה שכן נקרא מהדף. מצטרף לטקסט שהיא תדביק */
+  page: RecipeDraft;
+}
+
+const CAN_READ_CLIPBOARD = typeof navigator !== 'undefined' && !!navigator.clipboard?.readText;
+
+/**
+ * תיבה אחת לכל מה ששלחו לה: קישור, הודעה או מתכון מהמשפחה.
+ * מה שהודבק נשמר עד שהמתכון נפתח בטופס, גם אם היא יוצאת לאתר וחוזרת.
+ */
+export default function PasteBox({ incoming, onDraft, onClose }: { incoming: string; onDraft: (d: RecipeDraft) => void; onClose: () => void }) {
+  const [text, setText] = useSessionState('mk:paste', '');
+  const [failure, setFailure] = useSessionState<Failure | null>('mk:pasteFailure', null);
+  const [loading, setLoading] = useState('');
+  const [tip, setTip] = useState('');
+  const request = useRef<AbortController>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  const finish = (draft: RecipeDraft) => {
+    setText('');
+    setFailure(null);
+    onDraft(draft);
+  };
+
+  const work = async (value: string, lastFailure = failure) => {
+    setText(value);
+    setTip('');
+    let found = understandPaste(value);
+    // היא הדביקה את המתכון ליד הקישור שלא נפתח: עכשיו הטקסט הוא העיקר
+    if (found.kind === 'link' && found.url === lastFailure?.url) {
+      const rest = understandPaste(value.replace(/(?:https?:\/\/|www\.)\S+/gi, ' '));
+      if (rest.kind === 'text') found = rest;
+    }
+    if (found.kind === 'empty') return;
+    if (found.kind === 'text') return finish(withPageDetails(found.draft, lastFailure?.page));
+    if (found.kind === 'shared') {
+      setText('');
+      return navigate(`/import/${found.data}`);
+    }
+    await bring(found.url);
+  };
+
+  const bring = async (url: string) => {
+    request.current?.abort();
+    const current = new AbortController();
+    request.current = current;
+    setFailure(null);
+    setLoading(new URL(url).hostname.replace(/^www\./, ''));
+    try {
+      finish(await importFromLink(url, { signal: current.signal }));
+    } catch (err) {
+      if (err instanceof ImportFailure) setFailure({ code: err.code, url, page: { source: normalizeSource({ url }), ...err.partial } });
+    } finally {
+      // ביטול ואז ניסיון חדש: הניסיון הישן לא נוגע במסך
+      if (request.current === current) setLoading('');
+    }
+  };
+
+  useEffect(() => {
+    if (incoming) void work(incoming, null);
+    return () => request.current?.abort();
+  }, []);
+
+  const paste = async () => {
+    try {
+      const copied = await navigator.clipboard.readText();
+      if (copied.trim()) return void (await work(copied));
+      setTip('אין מה להדביק. קודם מעתיקים את הקישור או את ההודעה, ואז חוזרים לכאן.');
+    } catch {
+      // הטלפון לא הרשה. מדביקים ביד, באותו מקום
+      setTip('לוחצים לחיצה ארוכה בתוך המסגרת, ואז "הדבקה".');
+      box.current?.focus();
+    }
+  };
+
+  if (loading)
+    return (
+      <Sheet title="קישור או הודעה" onClose={onClose} tall>
+        <Waiting title="המתכון בדרך אלייך" slow={`האתר ${loading} קצת איטי. עוד רגע.`}>
+          <button className="btn btn-ghost" onClick={() => request.current?.abort()}>
+            ביטול
+          </button>
+        </Waiting>
+      </Sheet>
+    );
+
+  const help = failure && IMPORT_HELP[failure.code];
+  const filled = text.trim() !== '';
+  const pasteButton = (primary: boolean) =>
+    CAN_READ_CLIPBOARD && (
+      <button className={`btn btn-xl ${primary ? 'btn-primary' : 'btn-ghost'}`} onClick={paste}>
+        להדביק
+      </button>
+    );
+
+  // כפתור ראשי אחד: לנסות שוב כשיש טעם, אחרת להמשיך עם מה שכתוב בתיבה (אם זה לא אותו קישור שכבר נכשל)
+  const foot = help?.retry ? (
+    <button className="btn btn-primary btn-xl" onClick={() => bring(failure!.url)}>
+      לנסות שוב
+    </button>
+  ) : (
+    filled &&
+    text.trim() !== failure?.url && (
+      <button className="btn btn-primary btn-xl" onClick={() => work(text)}>
+        להמשיך
+      </button>
+    )
+  );
+
+  return (
+    <Sheet title="קישור או הודעה" onClose={onClose} tall foot={foot}>
+      {failure && help ? (
+        <div className="paste-failure" role="alert">
+          <h3>{help.title}</h3>
+          <p>{help.text}</p>
+          {help.copy ? (
+            <HowTo
+              steps={[
+                <a className={`btn ${foot ? 'btn-ghost' : 'btn-primary'}`} href={failure.url} target="_blank" rel="noopener noreferrer">
+                  לפתוח את הדף
+                </a>,
+                'מעתיקים שם את המצרכים ואת ההכנה',
+                pasteButton(false) || 'חוזרים לכאן ומדביקים למטה',
+              ]}
+            />
+          ) : (
+            failure.code !== 'offline' && pasteButton(!foot)
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="paste-intro">מעתיקים קישור של מתכון או הודעה ששלחו לך, ומדביקים כאן. את השאר אני אסדר.</p>
+          {pasteButton(!filled)}
+        </>
+      )}
+      {tip && (
+        <p className="paste-tip" role="status">
+          {tip}
+        </p>
+      )}
+      <label className="field paste-field">
+        <span>{failure ? 'מה שהדבקת' : CAN_READ_CLIPBOARD ? 'או לכתוב כאן' : 'להדביק כאן'}</span>
+        <textarea ref={box} rows={failure ? 4 : 7} value={text} onChange={(e) => setText(e.target.value)} placeholder="קישור, או מצרכים והכנה" />
+      </label>
+      {filled && (
+        <button
+          className="link-btn"
+          onClick={() => {
+            setText('');
+            setFailure(null);
+          }}
+        >
+          לנקות ולהתחיל מחדש
+        </button>
+      )}
+      {failure && (
+        <button className="link-btn" onClick={() => finish(failure.page)}>
+          לכתוב את המתכון בעצמי
+        </button>
+      )}
+    </Sheet>
+  );
+}
