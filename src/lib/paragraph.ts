@@ -265,7 +265,9 @@ export function splitParagraph(text: string): string[] {
     // "איך עושים קוסקוס אמיתי?" ו"אמרה שאת מכינה דגים אז הנה שלנו -" הם לא תחילת ההכנה
     if (sentence.endsWith('?') || (/[:–-]$/.test(sentence) && !VERB_START.test(sentence))) return [sentence];
     const words = sentence.split(' ');
-    let verb = words.findIndex((w) => isVerb(w) || isVerb(withoutAnd(w)));
+    // "5 ביצים להפריד, 250 גרם גבינה": הפועל מתאר את הביצים, והרשימה נמשכת
+    const describes = (i: number) => i > 1 && /[^,.]$/.test(words[i - 1]) && words[i].endsWith(',') && startsAmount(words, i + 1);
+    let verb = words.findIndex((w, i) => (isVerb(w) || isVerb(withoutAnd(w))) && !describes(i));
     const lead = verb > 0 && `${words.slice(Math.max(0, verb - 5), verb).join(' ')} `.match(LEAD)?.[0].trim().replace(/^,\s*/, '');
     if (lead) verb -= lead.split(' ').length;
     if (cooking || verb === 0) {
