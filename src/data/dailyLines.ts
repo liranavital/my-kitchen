@@ -67,7 +67,7 @@ export function contextLine(now: Date, recipes: Recipe[]): string | null {
   const line = hanukkahLine(moment) ?? holidayLine(moment);
   if (line) return line;
   if (shabbat) return friday ? 'השבת נכנסה. שבת שלום ונעימה 🕯️' : 'שבת של מנוחה וטעמים טובים 🤍';
-  if (friday) return isPassover(now) ? 'ערב שבת היום. שיהיה יום נעים 🕯️' : 'ערב שבת היום. זמן טוב לחלה 🕯️';
+  if (friday) return isPassover(now) ? 'היום ערב שבת. שיהיה יום נעים 🕯️' : 'היום ערב שבת. זמן טוב לחלה 🕯️';
   return cookedYesterday(now, recipes);
 }
 

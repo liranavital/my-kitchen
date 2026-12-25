@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { clearPortion, savedServings, savedTicks, saveServings, saveTicks } from './portions';
+
+function memory(initial?: string) {
+  const m = new Map<string, string>(initial === undefined ? [] : [['mk:portions', initial]]);
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
+}
+const HOUR = 3_600_000;
+const LINES = ['2 ביצים', 'לקישוט:', '1 בצל', '2 ביצים'];
+
+describe('כמה מנות', () => {
+  it('נשמר מהקנייה ועד הבישול, לכל מתכון בנפרד', () => {
+    const s = memory();
+    saveServings('a', 8, 0, s);
+    saveServings('b', 3, 0, s);
+    saveServings('a', 9, HOUR, s);
+    expect(savedServings(2 * 24 * HOUR, s)).toEqual({ a: 9, b: 3 });
+    expect(savedServings(4 * 24 * HOUR + 2 * HOUR, s)).toEqual({});
+  });
+});
+
+describe('מה כבר הוצא', () => {
+  it('נשמר לאותו יום, גם כששורה חוזרת פעמיים', () => {
+    const s = memory();
+    saveTicks('a', LINES, new Set([0, 2]), 0, s);
+    expect([...savedTicks('a', LINES, HOUR, s)]).toEqual([0, 2]);
+    expect(savedTicks('b', LINES, HOUR, s).size).toBe(0);
+    expect(savedTicks('a', LINES, 15 * HOUR, s).size).toBe(0);
+  });
+  it('שורה שהשתנתה כבר לא מסומנת', () => {
+    const s = memory();
+    saveTicks('a', LINES, new Set([0, 2]), 0, s);
+    expect([...savedTicks('a', ['3 ביצים', ...LINES.slice(1)], HOUR, s)]).toEqual([2]);
+  });
+  it('שינוי במנות לא מאריך את חיי הסימונים', () => {
+    const s = memory();
+    saveTicks('a', LINES, new Set([0]), 0, s);
+    saveServings('a', 8, 13 * HOUR, s);
+    expect(savedTicks('a', LINES, 15 * HOUR, s).size).toBe(0);
+  });
+});
+
+it('בסוף הבישול מתחילים מהתחלה', () => {
+  const s = memory();
+  saveServings('a', 8, 0, s);
+  saveTicks('a', LINES, new Set([0]), 0, s);
+  clearPortion('a', 1, s);
+  expect(savedServings(2, s)).toEqual({});
+  expect(savedTicks('a', LINES, 2, s).size).toBe(0);
+});
+
+it('זיכרון פגום או טלפון מלא לא מפילים כלום', () => {
+  for (const bad of ['', '{', '5', 'null', '[1]', '{"a":null}', '{"a":{"at":"x"}}', '{"a":{"at":1,"servings":"8","ticks":5}}']) {
+    expect(savedServings(2, memory(bad)), bad).toEqual({});
+    expect(savedTicks('a', LINES, 2, memory(bad)).size, bad).toBe(0);
+  }
+  const full = { getItem: () => null, setItem: () => { throw new Error('quota'); } };
+  expect(() => saveServings('a', 8, 0, full)).not.toThrow();
+});

@@ -1,5 +1,5 @@
 import type { Recipe } from '../types';
-import { formatMinutes } from '../lib/timers';
+import { timeLabel } from '../lib/waiting';
 import { navigate } from '../hooks/useHashRoute';
 import FavButton from './FavButton';
 import RecipeImage from './RecipeImage';
@@ -18,14 +18,14 @@ export const totalMinutes = (r: Pick<Recipe, 'prepMinutes' | 'cookMinutes'>) => 
 
 /** כרטיס מתכון: כל הכרטיס נלחץ, והלב הוא כפתור נפרד מעליו */
 export default function RecipeCard({ recipe, onToggleFavorite }: { recipe: Recipe; onToggleFavorite: () => void }) {
-  const total = totalMinutes(recipe);
+  const time = timeLabel(recipe);
   return (
     <article className="recipe-card">
       <button className="card-open" onClick={(e) => openRecipe(recipe, e.currentTarget)}>
         <RecipeImage recipe={recipe} />
         <span className="card-text">
           <span className="card-title">{recipe.title}</span>
-          {total > 0 && <span className="card-meta">{formatMinutes(total)}</span>}
+          {time && <span className="card-meta">{time}</span>}
         </span>
       </button>
       <FavButton on={recipe.favorite} title={recipe.title} onToggle={onToggleFavorite} />

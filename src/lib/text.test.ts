@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepNumbers } from './text';
+import { forTime, keepNumbers } from './text';
 
 describe('keepNumbers', () => {
   it('ties a range and its unit together', () => {
@@ -9,4 +9,8 @@ describe('keepNumbers', () => {
   it('leaves other text as is', () => {
     expect(keepNumbers('מערבבים היטב - ומגישים')).toBe('מערבבים היטב - ומגישים');
   });
+});
+
+it('forTime: מקף רק לפני מספר', () => {
+  expect(['20 דקות', 'שעה וחצי', 'חצי שעה'].map(forTime)).toEqual(['ל-20 דקות', 'לשעה וחצי', 'לחצי שעה']);
 });

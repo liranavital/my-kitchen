@@ -4,17 +4,17 @@ import { IngredientText } from '../../components/IngredientList';
 import Sheet from '../../components/Sheet';
 import { isBuyable } from '../../lib/shopping';
 
-/** הכול מסומן מראש, ואמא מורידה את מה שכבר יש בבית */
-export default function AddToShopping({ lines, onAdd, onClose }: { lines: string[]; onAdd: (lines: string[]) => void; onClose: () => void }) {
-  const items = lines.filter(isBuyable);
-  const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
+/** הכול מסומן מראש, חוץ ממה שכבר הוציאה על השיש. אמא מורידה את מה שעוד יש בבית */
+export default function AddToShopping({ lines, ready, onAdd, onClose }: { lines: string[]; /** המקומות ב-lines של מה שכבר הוצא */ ready: ReadonlySet<number>; onAdd: (lines: string[]) => void; onClose: () => void }) {
+  const items = lines.flatMap((line, at) => (isBuyable(line) ? [{ line, at }] : []));
+  const [skipped, setSkipped] = useState(ready);
   const toggle = (i: number) =>
     setSkipped((prev) => {
       const next = new Set(prev);
       if (!next.delete(i)) next.add(i);
       return next;
     });
-  const picked = items.filter((_, i) => !skipped.has(i));
+  const picked = items.filter(({ at }) => !skipped.has(at)).map(({ line }) => line);
   return (
     <Sheet
       title="מה צריך לקנות?"
@@ -28,10 +28,10 @@ export default function AddToShopping({ lines, onAdd, onClose }: { lines: string
     >
       <p className="hint">יש משהו בבית? לחיצה עליו מורידה אותו.</p>
       <ul className="ingredients buy">
-        {items.map((line, i) => (
-          <li key={i}>
+        {items.map(({ line, at }) => (
+          <li key={at}>
             <label className="ing">
-              <input type="checkbox" checked={!skipped.has(i)} onChange={() => toggle(i)} />
+              <input type="checkbox" checked={!skipped.has(at)} onChange={() => toggle(at)} />
               <span className="ing-check" aria-hidden="true" />
               <span className="ing-text">
                 <IngredientText line={line} />

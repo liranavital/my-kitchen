@@ -29,6 +29,11 @@ export default function ServingsControl({ base, value, onChange }: { base: numbe
           </button>
         ))}
       </div>
+      {value !== base && (
+        <p className="hint center">
+          הכמויות כאן ל-{formatQuantity(value)} מנות. במתכון כתוב {formatQuantity(base)}.
+        </p>
+      )}
     </div>
   );
 }

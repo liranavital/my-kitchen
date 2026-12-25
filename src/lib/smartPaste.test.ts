@@ -163,7 +163,7 @@ describe('real life WhatsApp messages', () => {
 
   it('reads back every recipe that the app itself sends as text', () => {
     for (const recipe of FIXTURES) {
-      const r = parseRecipeText(recipeToShareText({ ...recipe, createdAt: 1, updatedAt: 1, source: { url: 'https://example.com/a', site: 'example.com' } }));
+      const r = parseRecipeText(recipeToShareText({ ...recipe, createdAt: 1, updatedAt: 1, source: { url: 'https://example.com/a', site: 'example.com' } }, recipe.servings, true));
       expect(r.title).toBe(recipe.title);
       expect(r.ingredients).toEqual(recipe.ingredients);
       expect(r.steps).toEqual(recipe.steps);

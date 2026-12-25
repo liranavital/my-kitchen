@@ -14,7 +14,7 @@ test('שלב אחרי שלב עד הסוף, והבישול נרשם פעם אח�
   await app.getByRole('button', { name: 'חזרה לשלב האחרון' }).click();
   await app.getByRole('button', { name: 'סיימתי!' }).click();
   await app.getByRole('button', { name: 'חזרה למתכון' }).click();
-  await expect(app.getByText('בושל פעם אחת')).toBeVisible();
+  await expect(app.getByText('בישלת אותו פעם אחת')).toBeVisible();
 });
 
 test('בישול שנקטע ממשיך מאותו שלב, גם אחרי שהאפליקציה נסגרה', async ({ app }) => {
@@ -129,4 +129,71 @@ test('בסוף הבישול מצלמים את מה שיצא, והתמונה נש
   await app.reload();
   await go(app, '/recipe/seed-shakshuka');
   await expect(app.locator('img.recipe-hero')).toHaveAttribute('src', /^data:image/);
+});
+
+test('מספר המנות והסימונים נשמרים מהקנייה ועד הבישול', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka');
+  await app.getByRole('button', { name: 'כפול' }).click();
+  await expect(app.getByText('הכמויות כאן ל-8 מנות. במתכון כתוב 4.')).toBeVisible();
+  await app.locator('.ingredients .ing').first().click();
+  await app.evaluate(() => sessionStorage.clear());
+  await app.reload();
+  await expect(app.getByText('הכמויות כאן ל-8 מנות')).toBeVisible();
+  await expect(app.locator('.ingredients .ing input').first()).toBeChecked();
+  // אותם סימונים גם במסך הבישול
+  await app.getByRole('button', { name: 'מתחילים לבשל' }).click();
+  await expect(app.getByRole('status').filter({ hasText: 'שלב' })).toHaveText('שלב 1 מתוך 6 · 8 מנות');
+  await app.getByRole('button', { name: 'מצרכים' }).click();
+  await expect(app.getByRole('dialog').locator('.ing input').first()).toBeChecked();
+  await app.getByRole('dialog').getByRole('button', { name: 'סגירה' }).click();
+  // ובסוף הבישול הכול חוזר להתחלה
+  for (let i = 0; i < 5; i++) await app.getByRole('button', { name: 'הבא' }).click();
+  await app.getByRole('button', { name: 'סיימתי!' }).click();
+  await app.reload();
+  await go(app, '/recipe/seed-shakshuka');
+  await expect(app.locator('.ingredients .ing input').first()).not.toBeChecked();
+  await expect(app.getByText('הכמויות כאן ל-')).toBeHidden();
+});
+
+test('שני טיימרים: גם השני מצלצל, גם כשאף אחת לא עצרה את הראשון', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mk:welcomed', '2');
+    // הצלצול עצמו: סופרים כמה פעמים הטלפון רטט
+    const w = window as unknown as { rings: number };
+    w.rings = 0;
+    navigator.vibrate = () => !!++w.rings;
+  });
+  const rings = () => page.evaluate(() => (window as unknown as { rings: number }).rings);
+  await page.clock.install({ time: new Date('2026-12-22T10:00:00+02:00') });
+  await page.goto(`/#${COOK}`);
+  const extra = async (minutes: string) => {
+    await page.getByRole('button', { name: 'טיימר', exact: true }).click();
+    await page.getByRole('dialog').getByRole('button', { name: minutes, exact: true }).click();
+    await page.clock.runFor(1000);
+  };
+  await extra('10 דקות');
+  await extra('15 דקות');
+  await page.clock.fastForward(10 * 60_000);
+  await page.clock.runFor(5000);
+  expect(await rings()).toBeGreaterThan(1);
+  // אף אחת לא לחצה. אחרי דקה וחצי הראשון נרגע
+  await page.clock.fastForward(100_000);
+  const quiet = await rings();
+  await page.clock.runFor(5000);
+  expect(await rings()).toBe(quiet);
+  await page.clock.fastForward(200_000);
+  await page.clock.runFor(5000);
+  expect(await rings()).toBeGreaterThan(quiet + 1);
+});
+
+test('טיימר שנעצר בטעות חוזר, והזמן שלו לא נעצר', async ({ app }) => {
+  await go(app, COOK);
+  await app.getByRole('button', { name: 'טיימר ל-5 דקות' }).click();
+  await expect(app.getByText('משאירים את הספר פתוח')).toBeVisible();
+  const dock = app.getByRole('region', { name: 'טיימרים' });
+  await dock.getByRole('button').click();
+  await app.getByRole('button', { name: 'לא צריך יותר את הטיימר' }).click();
+  await expect(dock).toBeHidden();
+  await app.getByRole('button', { name: 'להחזיר' }).click();
+  await expect(dock).toContainText(/4:\d\d/);
 });

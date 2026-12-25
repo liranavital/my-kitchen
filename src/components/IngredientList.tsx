@@ -1,15 +1,16 @@
 import { useState } from 'react';
+import { savedTicks, saveTicks } from '../lib/portions';
 import { isHeaderLine, parseIngredient, scaleIngredients } from '../lib/scale';
 
-/** רשימת המצרכים לפי מספר המנות. לחיצה על שורה מסמנת שכבר הוצאתי אותה */
-export default function IngredientList({ ingredients, factor }: { ingredients: string[]; factor: number }) {
-  const [checked, setChecked] = useState<ReadonlySet<number>>(new Set());
-  const toggle = (i: number) =>
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(i)) next.add(i);
-      return next;
-    });
+/** רשימת המצרכים לפי מספר המנות. לחיצה על שורה מסמנת שכבר הוצאתי אותה, והסימון נשאר לאורך הבישול */
+export default function IngredientList({ recipeId, ingredients, factor }: { recipeId: string; ingredients: string[]; factor: number }) {
+  const [checked, setChecked] = useState<ReadonlySet<number>>(() => savedTicks(recipeId, ingredients));
+  const toggle = (i: number) => {
+    const next = new Set(checked);
+    if (!next.delete(i)) next.add(i);
+    setChecked(next);
+    saveTicks(recipeId, ingredients, next);
+  };
   return (
     <ul className="ingredients">
       {scaleIngredients(ingredients, factor).map((line, i) =>

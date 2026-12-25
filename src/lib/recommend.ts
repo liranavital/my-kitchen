@@ -9,6 +9,7 @@ import { offerable } from './passover';
 import { recipesForOccasion } from './search';
 import { offSeason, seasonalReason } from './season';
 import { shabbatOver } from './sky';
+import { readyIn } from './waiting';
 
 export interface Suggestion {
   recipe: Recipe;
@@ -87,8 +88,8 @@ function rank(book: Recipe[], now: Date, have: string[], limit: number, offered:
     const daysSince = recipe.lastCooked ? (now.getTime() - recipe.lastCooked) / DAY : null;
     if (daysSince !== null && daysSince > 45) reasons.push([1.2, 'מזמן לא הכנת אותו']);
 
-    const total = recipe.prepMinutes + recipe.cookMinutes;
-    if (total > 0 && total <= 30) reasons.push([0.8, `מוכן תוך ${total} דקות`]);
+    const ready = readyIn(recipe);
+    if (ready && ready <= 30) reasons.push([0.8, `מוכן תוך ${ready} דקות`]);
     // "מה לבשל" הוא קודם כול ארוחה
     if (recipe.categories.some((c) => c === 'mains' || c === 'soups')) reasons.push([1, '']);
 

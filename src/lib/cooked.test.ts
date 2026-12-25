@@ -32,7 +32,7 @@ describe('timeAgo', () => {
 describe('cookedSummary', () => {
   it('summarises the cooking log', () => {
     expect(cookedSummary(undefined, undefined, now)).toBe('');
-    expect(cookedSummary(1, daysAgo(1), now)).toBe('בושל פעם אחת · לאחרונה אתמול');
-    expect(cookedSummary(4, now, now)).toBe('בושל 4 פעמים · לאחרונה היום');
+    expect(cookedSummary(1, daysAgo(1), now)).toBe('בישלת אותו פעם אחת, אתמול');
+    expect(cookedSummary(4, now, now)).toBe('בישלת אותו 4 פעמים. בפעם האחרונה היום');
   });
 });

@@ -108,7 +108,7 @@ export const FIRST_RECIPES: BookRecipe[] = [
     emoji: '🥖',
     prepMinutes: 30,
     cookMinutes: 30,
-    servings: 2,
+    servings: 12,
     favorite: false,
     ingredients: [
       'לבצק:',

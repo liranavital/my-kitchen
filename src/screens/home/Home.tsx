@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, type Recipe } from '../../types';
 import Icon from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
-import { openRecipe, RecipeGrid, totalMinutes } from '../../components/RecipeCard';
+import { openRecipe, RecipeGrid } from '../../components/RecipeCard';
 import RecipeImage from '../../components/RecipeImage';
 import SearchBox from '../../components/SearchBox';
 import { contextLine, lineOfTheDay } from '../../data/dailyLines';
@@ -17,8 +17,8 @@ import { draftName, unfinishedRecipes, type StoredDraft } from '../../lib/drafts
 import { hebrewDateLabel, isQuietDay } from '../../lib/hebcal';
 import { suggestForToday } from '../../lib/recommend';
 import { searchRecipes } from '../../lib/search';
-import { formatMinutes } from '../../lib/timers';
 import { greetingFor, hanukkahCandlesTonight, skySlot } from '../../lib/sky';
+import { timeLabel } from '../../lib/waiting';
 import CopyReminder from './CopyReminder';
 import KitchenWindow from './KitchenWindow';
 import SearchResults from './SearchResults';
@@ -30,8 +30,18 @@ interface Props {
   onRestore: (id: string) => Promise<void>;
 }
 
+const QUERY = 'mk:query';
+/** החיפוש נשאר כשנכנסים למתכון וחוזרים, ונסגר כשלוחצים על "מתכונים" */
+export function forgetSearch() {
+  try {
+    sessionStorage.removeItem(QUERY);
+  } catch {
+    /* הזיכרון חסום, ואז גם אין חיפוש שנשמר */
+  }
+}
+
 export default function Home({ recipes, onToggleFavorite, onRestore }: Props) {
-  const [query, setQuery] = useSessionState('mk:query', '');
+  const [query, setQuery] = useSessionState(QUERY, '');
   const searching = query.trim() !== '';
   const all = useMemo(() => searchRecipes(recipes), [recipes]);
 
@@ -125,7 +135,7 @@ export default function Home({ recipes, onToggleFavorite, onRestore }: Props) {
               <span className="today-text">
                 <span className="today-kicker">הצעה להיום</span>
                 <span className="today-title">{suggestion.recipe.title}</span>
-                <span className="today-reason">{suggestion.reason || formatMinutes(totalMinutes(suggestion.recipe))}</span>
+                <span className="today-reason">{suggestion.reason || timeLabel(suggestion.recipe)}</span>
               </span>
             </button>
           )}

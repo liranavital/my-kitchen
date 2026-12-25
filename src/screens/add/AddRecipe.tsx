@@ -105,8 +105,8 @@ function Unfinished() {
             <button className="unfinished-open" onClick={() => navigate(`/new/${d.id}`)}>
               <span className="unfinished-kicker">להמשיך:</span> {draftName(d)}
             </button>
-            <button className="round-btn" aria-label={`להסיר את ${draftName(d)}`} onClick={() => remove(d)}>
-              <Icon name="trash" size={24} />
+            <button className="link-btn" aria-label={`להסיר את ${draftName(d)}`} onClick={() => remove(d)}>
+              להסיר
             </button>
           </li>
         ))}

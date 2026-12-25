@@ -51,9 +51,13 @@ export function waitingOf(steps: string[]): Waiting {
   return { minutes: Math.round(seconds / 60 / round) * round, overnight, days };
 }
 
+const daysText = (days: number) => (days === 1 ? 'יום' : days === 2 ? 'יומיים' : `${days} ימים`);
+
+const waitText = ({ minutes, days }: Pick<Waiting, 'minutes' | 'days'>) => (days > 0 ? daysText(days) : formatMinutes(minutes));
+
 /** "30 דקות עבודה, 30 דקות על האש או בתנור, ועוד שעתיים המתנה". ריק כשהזמן הכולל כבר אומר הכול */
 export function timeParts({ prepMinutes, cookMinutes }: Pick<Recipe, 'prepMinutes' | 'cookMinutes'>, { minutes, days }: Pick<Waiting, 'minutes' | 'days'>): string {
-  const wait = days > 0 ? (days === 1 ? 'יום' : days === 2 ? 'יומיים' : `${days} ימים`) : formatMinutes(minutes);
+  const wait = waitText({ minutes, days });
   const parts = [
     prepMinutes > 0 && `${formatMinutes(prepMinutes)} עבודה`,
     cookMinutes > 0 && `${formatMinutes(cookMinutes)} על האש או בתנור`,
@@ -62,4 +66,41 @@ export function timeParts({ prepMinutes, cookMinutes }: Pick<Recipe, 'prepMinute
   if (parts.length === 1 && wait === '') return '';
   const last = parts.pop();
   return last ? [...parts, `ועוד ${last}`].join(', ') : '';
+}
+
+/** מסך הבית מצייר את כל הספר, והשלבים כמעט לא משתנים */
+const known = new WeakMap<string[], Waiting>();
+const waitingFor = (steps: string[]): Waiting => {
+  let waiting = known.get(steps);
+  if (!waiting) known.set(steps, (waiting = waitingOf(steps)));
+  return waiting;
+};
+
+type Timed = Pick<Recipe, 'prepMinutes' | 'cookMinutes' | 'steps'>;
+const handsOn = (r: Timed) => (r.prepMinutes || 0) + (r.cookMinutes || 0);
+
+/** אפשר לאכול תוך כך וכך דקות, או null כשצריך לחכות */
+export function readyIn(recipe: Timed): number | null {
+  const { minutes, overnight, days } = waitingFor(recipe.steps);
+  return minutes || overnight || days ? null : handsOn(recipe);
+}
+
+/** הזמן שכתוב על כרטיס, כולל ההמתנה: חלה היא "כ-3 שעות" ולא "שעה", אחרת היא מתחילה מאוחר מדי */
+export function timeLabel(recipe: Timed): string {
+  const { minutes, overnight, days } = waitingFor(recipe.steps);
+  if (days) return `מוכן אחרי ${daysText(days)}`;
+  if (overnight) return 'מתחילים ערב קודם';
+  if (!minutes) return formatMinutes(handsOn(recipe));
+  // זה ממילא בערך. "כ-5 שעות ו-25 דקות" נשמע כמו הבטחה
+  const sum = handsOn(recipe) + minutes;
+  const step = sum < 60 ? 5 : sum < 180 ? 15 : 30;
+  const whole = formatMinutes(Math.round(sum / step) * step);
+  return /^\d/.test(whole) ? `כ-${whole}` : `כ${whole}`;
+}
+
+/** לשליחה: העבודה וההמתנה בנפרד, כדי שמתכון שחוזר לספר לא יספור את ההמתנה פעמיים */
+export function sharedTime(recipe: Timed): string {
+  const time = formatMinutes(handsOn(recipe));
+  const wait = waitText(waitingFor(recipe.steps));
+  return time && wait ? `${time} · המתנה: ${wait}` : time;
 }

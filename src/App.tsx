@@ -5,6 +5,7 @@ import { useRecipes } from './hooks/useRecipes';
 import { useShoppingList } from './hooks/useShoppingList';
 import { TimersProvider } from './hooks/useTimers';
 import { cookingNow } from './lib/cookProgress';
+import { saveServings, savedServings } from './lib/portions';
 import Rescue from './components/Rescue';
 import TabBar, { TAB_ROUTES } from './components/TabBar';
 import TimerDock from './components/TimerDock';
@@ -14,7 +15,7 @@ import CookingMode from './screens/cook/CookingMode';
 import CookWhat from './screens/cook-what/CookWhat';
 import EditRecipe from './screens/form/EditRecipe';
 import CategoryPage from './screens/home/CategoryPage';
-import Home from './screens/home/Home';
+import Home, { forgetSearch } from './screens/home/Home';
 import ImportRecipe from './screens/import/ImportRecipe';
 import RecipeView from './screens/recipe/RecipeView';
 import Settings from './screens/settings/Settings';
@@ -39,6 +40,13 @@ function Kitchen() {
   const shopping = useShoppingList();
   const [showWelcome, setShowWelcome] = useState(() => !hasWelcomed());
 
+  // חיפוש ישן שנשאר פתוח נראה כאילו כל המתכונים נעלמו
+  const [visit, setVisit] = useState(0);
+  const closeSearch = () => {
+    forgetSearch();
+    setVisit((n) => n + 1);
+  };
+
   const withTabs = TAB_ROUTES.has(route.name);
   useEffect(() => {
     document.documentElement.classList.toggle('has-tabbar', withTabs);
@@ -50,28 +58,33 @@ function Kitchen() {
     <>
       <main className="app">
         {book.recipes ? (
-          <Screen route={route} book={book} recipes={book.recipes} shopping={shopping} />
+          <Screen route={route} visit={visit} book={book} recipes={book.recipes} shopping={shopping} />
         ) : (
           book.failed && <CannotOpen onRetry={book.retry} />
         )}
       </main>
       <TimerDock route={route} />
-      {withTabs && <TabBar route={route} shoppingCount={shopping.items.filter((i) => !i.checked).length} />}
+      {withTabs && <TabBar route={route} shoppingCount={shopping.items.filter((i) => !i.checked).length} onHome={closeSearch} />}
     </>
   );
 }
 
 interface ScreenProps {
   route: Route;
+  /** מתחלף כשלוחצים על "מתכונים" */
+  visit: number;
   recipes: Recipe[];
   book: ReturnType<typeof useRecipes>;
   shopping: ReturnType<typeof useShoppingList>;
 }
 
-function Screen({ route, recipes, book, shopping }: ScreenProps) {
+function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
   const toast = useToast();
   /** מספר המנות שנבחר לכל מתכון: משותף לדף המתכון ולמצב הבישול */
-  const [servingsById, setServingsById] = useState<Record<string, number>>(() => Object.fromEntries(cookingNow().flatMap((p) => (p.servings ? [[p.recipeId, p.servings]] : []))));
+  const [servingsById, setServingsById] = useState<Record<string, number>>(() => ({
+    ...savedServings(),
+    ...Object.fromEntries(cookingNow().flatMap((p) => (p.servings ? [[p.recipeId, p.servings]] : []))),
+  }));
 
   const { save, update } = book;
   const quickSave = useCallback(
@@ -99,7 +112,7 @@ function Screen({ route, recipes, book, shopping }: ScreenProps) {
 
   switch (route.name) {
     case 'home':
-      return <Home recipes={recipes} onToggleFavorite={toggleFavorite} onRestore={book.restore} />;
+      return <Home key={visit} recipes={recipes} onToggleFavorite={toggleFavorite} onRestore={book.restore} />;
     case 'category':
       return <CategoryPage category={route.category} recipes={recipes} onToggleFavorite={toggleFavorite} />;
     case 'what':
@@ -120,7 +133,10 @@ function Screen({ route, recipes, book, shopping }: ScreenProps) {
   if (!recipe) return <NotFound />;
   const servings = servingsById[recipe.id] ?? recipe.servings;
   const saveNotes = (notes: string) => update(recipe.id, (now) => ({ ...now, notes, updatedAt: Date.now() }));
-  const setServings = (n: number) => setServingsById((m) => ({ ...m, [recipe.id]: n }));
+  const setServings = (n: number) => {
+    setServingsById((m) => ({ ...m, [recipe.id]: n }));
+    saveServings(recipe.id, n);
+  };
 
   // key: מעבר ממתכון למתכון (דרך טיימר) הוא מסך חדש. אחרת השלב וההערה של האחד היו עוברים לשני
   switch (route.name) {

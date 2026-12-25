@@ -30,7 +30,7 @@ test('חיפוש לפי מצרך מוצא מתכון, וניקוי מחזיר א
   await app.getByRole('searchbox').fill('עגבניות');
   await expect(app.getByRole('status').filter({ hasText: 'מצאתי' })).toBeVisible();
   expect(await app.locator('.recipe-card').count()).toBeGreaterThan(0);
-  await app.getByRole('button', { name: 'למחוק' }).click();
+  await app.getByRole('button', { name: 'לנקות' }).click();
   await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
 });
 

@@ -6,13 +6,15 @@ import { keepNumbers } from '../lib/text';
 import Icon from './Icon';
 import Portal from './Portal';
 import Sheet from './Sheet';
+import { useToast } from './Toast';
 import './timers.css';
 
 const cookPath = (id: string) => `/recipe/${encodeURIComponent(id)}/cook`;
 
 /** הטיימרים שרצים, בתחתית כל מסך. לחיצה על טיימר פותחת את מה שאפשר לעשות איתו */
 export default function TimerDock({ route }: { route: Route }) {
-  const { timers, now, togglePause, addMinutes, remove, stopRinging } = useTimers();
+  const { timers, now, togglePause, addMinutes, remove, putBack, stopRinging } = useTimers();
+  const toast = useToast();
   const [openId, setOpenId] = useState<string | null>(null);
   const ringing = timers.filter((t) => t.ringing);
   const running = timers.filter((t) => !t.ringing);
@@ -64,7 +66,7 @@ export default function TimerDock({ route }: { route: Route }) {
             </button>
           </div>
           <button className="btn btn-block" onClick={() => togglePause(open.id)}>
-            {open.pausedRemaining !== null ? 'להמשיך את הטיימר' : 'לעשות הפסקה'}
+            {open.pausedRemaining !== null ? 'להמשיך את הטיימר' : 'לעצור לרגע'}
           </button>
           {open.recipeId && !isOpenNow(open.recipeId) && (
             <button
@@ -82,9 +84,10 @@ export default function TimerDock({ route }: { route: Route }) {
             onClick={() => {
               setOpenId(null);
               remove(open.id);
+              toast('הטיימר נעצר', { label: 'להחזיר', onClick: () => putBack(open) });
             }}
           >
-            לעצור את הטיימר
+            לא צריך יותר את הטיימר
           </button>
         </Sheet>
       )}

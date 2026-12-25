@@ -34,7 +34,7 @@ export default function TimerSheet({ stepMinutes, onStart, onClose }: { stepMinu
           להפעיל
         </button>
       </form>
-      <p className="hint">כדי שהצלצול יישמע, משאירים את האפליקציה פתוחה.</p>
+      <p className="hint">משאירים את הספר פתוח, כדי לשמוע את הצלצול.</p>
     </Sheet>
   );
 }

@@ -26,8 +26,15 @@ test.describe('מתכון לאחות', () => {
     const text = await messageIn(app, 'בוואטסאפ');
     expect(text).toContain('*מצרכים:*');
     expect(text).toContain('• 6 כפות שמן זית');
-    expect(text).toContain('טיפ ממני');
     expect(text).not.toMatch(/https?:|#\/import/);
+  });
+
+  test('ההערות שלה נשלחות רק אם היא מסמנת', async ({ app }) => {
+    await go(app, SHAKSHUKA);
+    await openShare(app);
+    expect(await messageIn(app, 'בוואטסאפ')).not.toContain('טיפ ממני');
+    await app.getByRole('dialog').getByText('לשלוח גם את ההערות שלי').click();
+    expect(await messageIn(app, 'בוואטסאפ')).toContain('טיפ ממני');
   });
 
   test('גם בדרך אחרת נשלח רק המתכון', async ({ app }) => {

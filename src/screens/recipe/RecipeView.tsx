@@ -14,12 +14,14 @@ import { navigate } from '../../hooks/useHashRoute';
 import { petalPopFrom } from '../../lib/celebrate';
 import { cookedSummary } from '../../lib/cooked';
 import { OCCASIONS } from '../../lib/hebcal';
-import { scaleIngredients } from '../../lib/scale';
 import { getCookProgress } from '../../lib/cookProgress';
+import { savedTicks } from '../../lib/portions';
+import { scaleIngredients } from '../../lib/scale';
+import { hasAmount } from '../../lib/stepAmounts';
 import { cookSteps } from '../../lib/steps';
 import { keepNumbers } from '../../lib/text';
 import { formatMinutes } from '../../lib/timers';
-import { timeParts, waitingOf } from '../../lib/waiting';
+import { timeLabel, timeParts, waitingOf } from '../../lib/waiting';
 import AddToShopping from './AddToShopping';
 import ShareSheet from './ShareSheet';
 import './recipe.css';
@@ -49,6 +51,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
   const steps = cookSteps(recipe.steps);
   const waiting = waitingOf(recipe.steps);
   const parts = timeParts(recipe, waiting);
+  const fixedAmounts = factor !== 1 && recipe.steps.some((s) => hasAmount(s, recipe.ingredients));
   const progress = getCookProgress(recipe.id);
   const resumeAt = progress && progress.step < steps.length ? progress.step : 0;
   const path = `/recipe/${encodeURIComponent(recipe.id)}`;
@@ -68,7 +71,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
         <p className="recipe-meta">
           {total > 0 && (
             <span>
-              <Icon name="timer" size={22} /> {formatMinutes(total)}
+              <Icon name="timer" size={22} /> {waiting.minutes ? timeLabel(recipe) : formatMinutes(total)}
             </span>
           )}
           <span>
@@ -115,7 +118,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
           <h2 className="section-title">מצרכים</h2>
           <div className="panel">
             <ServingsControl base={recipe.servings} value={servings} onChange={onServingsChange} />
-            <IngredientList ingredients={recipe.ingredients} factor={factor} />
+            <IngredientList recipeId={recipe.id} ingredients={recipe.ingredients} factor={factor} />
           </div>
         </section>
       )}
@@ -123,6 +126,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
       {steps.length > 0 && (
         <section className="recipe-steps">
           <h2 className="section-title">איך מכינים</h2>
+          {fixedAmounts && <p className="recipe-ahead">כמויות שכתובות כאן, בתוך ההכנה, הן ל-{recipe.servings} מנות.</p>}
           <ol className="steps panel">
             {steps.map((step, i) => (
               <li key={i}>
@@ -175,6 +179,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
       {sheet === 'shopping' && (
         <AddToShopping
           lines={scaleIngredients(recipe.ingredients, factor)}
+          ready={savedTicks(recipe.id, recipe.ingredients)}
           onClose={close}
           onAdd={(lines) => {
             onAddToShopping(lines);
@@ -186,7 +191,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
       {sheet === 'delete' && (
         <Sheet title="להוציא מהספר?" onClose={close}>
           <p>
-            "{recipe.title}" ייצא מהספר. אפשר להחזיר אותו בכל רגע, דרך "הגדרות".
+            "{recipe.title}" ייצא מהספר. אפשר להחזיר אותו במשך חודשיים, דרך "הגדרות".
           </p>
           <button className="btn btn-danger btn-block" onClick={() => setLeaving(true)}>
             כן, להוציא

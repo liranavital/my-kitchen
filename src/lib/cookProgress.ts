@@ -7,12 +7,15 @@ export interface CookProgress {
   step: number;
   /** כמה מנות היא בחרה. בלי זה הכמויות היו חוזרות באמצע הבישול למה שכתוב במתכון */
   servings?: number;
+  /** בצק שנח לילה במקרר, או חמין. ממשיכים אותו גם למחרת */
+  slow?: boolean;
   at: number;
 }
 
 const KEY = 'mk:cooking';
 /** אחרי כמה שעות זה כבר בישול חדש */
 const FRESH_MS = 6 * 60 * 60 * 1000;
+const SLOW_FRESH_MS = 24 * 60 * 60 * 1000;
 
 function valid(p: Partial<CookProgress> | null): p is CookProgress {
   return !!p && typeof p.recipeId === 'string' && Number.isInteger(p.step) && p.step! >= 1 && typeof p.at === 'number';
@@ -24,7 +27,7 @@ export function cookingNow(now = Date.now(), storage: Pick<Storage, 'getItem'> =
     const saved: unknown = JSON.parse(storage.getItem(KEY) ?? '[]');
     // עד גרסה 2.0 נשמר מתכון אחד בלבד
     const list = (Array.isArray(saved) ? saved : [saved]) as (Partial<CookProgress> | null)[];
-    return list.filter(valid).filter((p) => now - p.at < FRESH_MS);
+    return list.filter(valid).filter((p) => now - p.at < (p.slow ? SLOW_FRESH_MS : FRESH_MS));
   } catch {
     return [];
   }

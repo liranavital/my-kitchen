@@ -19,5 +19,5 @@ export function timeAgo(ts: number, now = Date.now()): string {
 export function cookedSummary(count?: number, last?: number, now = Date.now()): string {
   if (!count || !last) return '';
   const times = count === 1 ? 'פעם אחת' : count === 2 ? 'פעמיים' : `${count} פעמים`;
-  return `בושל ${times} · לאחרונה ${timeAgo(last, now)}`;
+  return count === 1 ? `בישלת אותו פעם אחת, ${timeAgo(last, now)}` : `בישלת אותו ${times}. בפעם האחרונה ${timeAgo(last, now)}`;
 }

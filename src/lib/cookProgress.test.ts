@@ -25,6 +25,12 @@ describe('cook progress', () => {
     setCookProgress({ recipeId: 'r1', step: 0 }, 0, s);
     expect(getCookProgress('r1', 10, s)).toBeNull();
   });
+  it('a dough that rests overnight is still there in the morning', () => {
+    const s = memory();
+    setCookProgress({ recipeId: 'dough', step: 3, slow: true }, 0, s);
+    expect(getCookProgress('dough', 12 * HOUR, s)?.step).toBe(3);
+    expect(getCookProgress('dough', 25 * HOUR, s)).toBeNull();
+  });
   it('two dishes at once: each keeps its own place, the last one touched comes first', () => {
     const s = memory();
     setCookProgress({ recipeId: 'soup', step: 2 }, 1, s);

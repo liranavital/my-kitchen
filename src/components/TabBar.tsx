@@ -11,7 +11,7 @@ const TABS: { path: string; route: Route['name']; label: string; icon: IconName 
 export const TAB_ROUTES = new Set(TABS.map((t) => t.route));
 
 /** ארבע הלשוניות בתחתית: כל האפליקציה במרחק לחיצה */
-export default function TabBar({ route, shoppingCount }: { route: Route; shoppingCount: number }) {
+export default function TabBar({ route, shoppingCount, onHome }: { route: Route; shoppingCount: number; /** "מתכונים" מחזיר תמיד לספר כולו */ onHome: () => void }) {
   return (
     <nav className="tab-bar" aria-label="ניווט ראשי">
       {TABS.map((t) => {
@@ -21,7 +21,11 @@ export default function TabBar({ route, shoppingCount }: { route: Route; shoppin
             key={t.path}
             className={`tab ${active ? 'active' : ''}`}
             aria-current={active ? 'page' : undefined}
-            onClick={() => (active ? window.scrollTo({ top: 0, behavior: 'smooth' }) : navigate(t.path, true))}
+            onClick={() => {
+              if (t.route === 'home') onHome();
+              if (active) window.scrollTo({ top: 0, behavior: 'smooth' });
+              else navigate(t.path, true);
+            }}
           >
             <span className="tab-icon">
               <Icon name={t.icon} size={28} />

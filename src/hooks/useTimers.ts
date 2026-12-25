@@ -1,4 +1,5 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ringsAt } from '../lib/ringing';
 import { formatClock, remainingSeconds, reviveTimers, type KitchenTimer } from '../lib/timers';
 import { useWakeLock } from './useWakeLock';
 
@@ -96,25 +97,28 @@ function useTimersState() {
     return () => window.removeEventListener('pointerup', unlockAudio);
   }, [waiting]);
 
-  // צלצול חוזר כל עוד יש טיימר שמצלצל
-  const anyRinging = timers.some((t) => t.ringing);
+  // כל טיימר שנגמר מתחיל צלצול חדש, גם אם קודם צלצל אחר ואף אחת לא הייתה ליד הטלפון
+  const ringing = timers
+    .filter((t) => t.ringing)
+    .map((t) => t.id)
+    .join();
   useEffect(() => {
-    if (!anyRinging) return;
+    if (!ringing) return;
     setAudioSession('playback');
     audioCtx?.resume().catch(() => undefined);
+    const since = Date.now();
     const ring = () => {
+      if (!ringsAt(Date.now() - since)) return;
       chime();
       navigator.vibrate?.([300, 150, 300]);
     };
     ring();
     const id = window.setInterval(ring, 1600);
-    const stop = window.setTimeout(() => window.clearInterval(id), 90_000);
     return () => {
       window.clearInterval(id);
-      window.clearTimeout(stop);
       setAudioSession('auto');
     };
-  }, [anyRinging]);
+  }, [ringing]);
 
   const start = useCallback(({ seconds, ...about }: { label: string; seconds: number; detail?: string; about?: string; recipeId?: string }) => {
     unlockAudio();
@@ -150,6 +154,8 @@ function useTimersState() {
   }, []);
 
   const remove = useCallback((id: string) => setTimers((list) => list.filter((t) => t.id !== id)), []);
+  /** נעצר בטעות? הוא חוזר עם הזמן שעבר בינתיים, כי הסיר לא הפסיק להתבשל */
+  const putBack = useCallback((timer: KitchenTimer) => setTimers((list) => (list.some((t) => t.id === timer.id) ? list : [...list, timer])), []);
   const stopRinging = useCallback(() => setTimers((list) => list.filter((t) => !t.ringing)), []);
 
   // הזמן שנותר מופיע גם בכותרת הלשונית
@@ -163,7 +169,7 @@ function useTimersState() {
     } else document.title = base;
   }, [timers, now]);
 
-  return { timers, now, start, togglePause, addMinutes, remove, stopRinging };
+  return { timers, now, start, togglePause, addMinutes, remove, putBack, stopRinging };
 }
 
 export type TimersApi = ReturnType<typeof useTimersState>;

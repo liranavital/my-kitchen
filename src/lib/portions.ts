@@ -1,0 +1,63 @@
+/**
+ * מה שהיא קבעה למתכון לקראת הבישול: כמה מנות, ואילו מצרכים כבר הוציאה.
+ * נשמר בטלפון. אחרת מי שבחרה 8 מנות וקנתה לפיהן הייתה חוזרת מהסופר לכמויות של 4.
+ */
+interface Portion {
+  servings?: number;
+  /** "3:2 ביצים": מקום ברשימה ומה שכתוב בו, כי אותה שורה יכולה לחזור פעמיים */
+  ticks?: string[];
+  at: number;
+  ticksAt?: number;
+}
+
+const KEY = 'mk:portions';
+const HOUR = 60 * 60 * 1000;
+/** קונים ביום רביעי ומבשלים ביום שישי */
+const KEEP_SERVINGS = 4 * 24 * HOUR;
+/** מה שהוצא מהמקרר שייך לבישול של היום */
+const KEEP_TICKS = 14 * HOUR;
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+function read(storage: Store, now: number): Record<string, Portion> {
+  try {
+    const saved: unknown = JSON.parse(storage.getItem(KEY) ?? '{}');
+    if (!saved || typeof saved !== 'object') return {};
+    return Object.fromEntries(Object.entries(saved as Record<string, Partial<Portion> | null>).filter((e): e is [string, Portion] => typeof e[1]?.at === 'number' && now - e[1].at < KEEP_SERVINGS));
+  } catch {
+    return {};
+  }
+}
+
+function write(id: string, change: Partial<Portion>, now: number, storage: Store) {
+  try {
+    const all = read(storage, now);
+    storage.setItem(KEY, JSON.stringify({ ...all, [id]: { ...all[id], ...change, at: now } }));
+  } catch {
+    /* הבחירה עדיין על המסך, רק לא תיזכר אחרי סגירה */
+  }
+}
+
+/** כמה מנות נבחרו לכל מתכון */
+export function savedServings(now = Date.now(), storage: Store = localStorage): Record<string, number> {
+  return Object.fromEntries(Object.entries(read(storage, now)).flatMap(([id, p]) => (typeof p.servings === 'number' && p.servings > 0 ? [[id, p.servings]] : [])));
+}
+
+export const saveServings = (id: string, servings: number, now = Date.now(), storage: Store = localStorage) => write(id, { servings }, now, storage);
+
+const tickOf = (line: string, i: number) => `${i}:${line}`;
+
+/** המקומות ברשימה שסומנו. שורה שהשתנתה מאז היא כבר לא אותו מצרך */
+export function savedTicks(id: string, ingredients: string[], now = Date.now(), storage: Store = localStorage): Set<number> {
+  const { ticks, ticksAt = 0 } = read(storage, now)[id] ?? {};
+  if (!Array.isArray(ticks) || now - ticksAt >= KEEP_TICKS) return new Set();
+  return new Set(ingredients.flatMap((line, i) => (ticks.includes(tickOf(line, i)) ? [i] : [])));
+}
+
+export const saveTicks = (id: string, ingredients: string[], ticked: ReadonlySet<number>, now = Date.now(), storage: Store = localStorage) =>
+  write(id, { ticks: ingredients.map(tickOf).filter((_, i) => ticked.has(i)), ticksAt: now }, now, storage);
+
+/** הבישול נגמר, ובפעם הבאה מתחילים מהתחלה */
+export function clearPortion(id: string, now = Date.now(), storage: Store = localStorage) {
+  write(id, { servings: undefined, ticks: undefined }, now, storage);
+}

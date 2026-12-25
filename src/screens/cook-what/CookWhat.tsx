@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Recipe } from '../../types';
 import Icon from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
-import { totalMinutes } from '../../components/RecipeCard';
 import RecipeRow from '../../components/RecipeRow';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
@@ -13,7 +12,7 @@ import { cookFromHome, homeItems, type HomeItem, type HomeMatch } from '../../li
 import { isQuietDay, isYomKippur } from '../../lib/hebcal';
 import { isPassover, offerable } from '../../lib/passover';
 import { suggestForToday } from '../../lib/recommend';
-import { formatMinutes } from '../../lib/timers';
+import { timeLabel } from '../../lib/waiting';
 import IngredientPicker, { IngredientChips } from './IngredientPicker';
 import './cook-what.css';
 
@@ -21,10 +20,13 @@ const HAVE_KEY = 'mk:fridge';
 const IDEAS = 3;
 const MATCHES = 8;
 
+/** מה שסימנה לפני כמה ימים כבר נאכל. בלי זה "יש לך את כל המצרכים" היה הופך לשקר */
+const HAVE_FOR = 16 * 60 * 60 * 1000;
+
 function savedHave(): string[] {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(HAVE_KEY) ?? '[]');
-    return Array.isArray(v) ? v.filter((k) => typeof k === 'string') : [];
+    const { at, keys } = JSON.parse(localStorage.getItem(HAVE_KEY) ?? '{}') as { at?: unknown; keys?: unknown };
+    return typeof at === 'number' && Date.now() - at < HAVE_FOR && Array.isArray(keys) ? keys.filter((k) => typeof k === 'string') : [];
   } catch {
     return [];
   }
@@ -34,13 +36,15 @@ function savedHave(): string[] {
 export default function CookWhat({ recipes, onAddMissing }: { recipes: Recipe[]; onAddMissing: (lines: string[], title: string) => void }) {
   const [view, setView] = useSessionState<'today' | 'home'>('mk:whatView', 'today');
   const [have, setHave] = useState(savedHave);
-  useEffect(() => {
+  const mark = (update: (have: string[]) => string[]) => {
+    const next = update(have);
+    setHave(next);
     try {
-      localStorage.setItem(HAVE_KEY, JSON.stringify(have));
+      localStorage.setItem(HAVE_KEY, JSON.stringify({ at: Date.now(), keys: next }));
     } catch {
       /* לא נורא: רק לא ייזכר לפעם הבאה */
     }
-  }, [have]);
+  };
 
   const now = useNow();
   const kippur = isYomKippur(now);
@@ -82,7 +86,7 @@ export default function CookWhat({ recipes, onAddMissing }: { recipes: Recipe[];
           {view === 'today' ? (
             <TodayIdeas recipes={recipes} have={keys} today={today} />
           ) : (
-            <FromHome recipes={offered} items={items} marked={marked} have={keys} onHave={setHave} onAddMissing={onAddMissing} />
+            <FromHome recipes={offered} items={items} marked={marked} have={keys} onHave={mark} onAddMissing={onAddMissing} />
           )}
           {isPassover(today) && offered.length < recipes.length && <p className="hint what-passover">בפסח מופיעים כאן רק מתכונים בלי חמץ. כל השאר מחכים בספר.</p>}
         </>
@@ -101,7 +105,7 @@ function TodayIdeas({ recipes, have, today }: { recipes: Recipe[]; have: string[
     <>
       <ul className="rows">
         {all.slice(start, start + IDEAS).map((s) => (
-          <RecipeRow key={s.recipe.id} recipe={s.recipe} note={s.reason || formatMinutes(totalMinutes(s.recipe))} />
+          <RecipeRow key={s.recipe.id} recipe={s.recipe} note={s.reason || timeLabel(s.recipe)} />
         ))}
       </ul>
       {pages > 1 && (

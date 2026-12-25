@@ -9,13 +9,16 @@ import { useTimers } from '../../hooks/useTimers';
 import { speak, speechRecognitionSupported, speechSynthesisSupported, stopSpeaking, useVoiceCommands } from '../../hooks/useVoice';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { clearCookProgress, getCookProgress, setCookProgress } from '../../lib/cookProgress';
-import { scaleIngredients } from '../../lib/scale';
+import { clearPortion } from '../../lib/portions';
+import { formatQuantity, scaleIngredients } from '../../lib/scale';
+import { hasAmount } from '../../lib/stepAmounts';
 import { ingredientsForStep } from '../../lib/stepIngredients';
 import { cookSteps } from '../../lib/steps';
-import { keepNumbers } from '../../lib/text';
+import { forTime, keepNumbers } from '../../lib/text';
 import { timerAbout } from '../../lib/timerAbout';
 import { detectDurations, formatMinutes, type DetectedDuration } from '../../lib/timers';
 import type { VoiceCommand } from '../../lib/voice';
+import { waitingOf } from '../../lib/waiting';
 import CookFinish from './CookFinish';
 import TimerSheet from './TimerSheet';
 import './cook.css';
@@ -54,7 +57,12 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
   const durations = useMemo(() => (step ? detectDurations(step.text) : []), [step]);
   const needed = useMemo(() => (step ? ingredientsForStep(step.text, ingredients) : []), [step, ingredients]);
 
-  useEffect(() => (finished ? clearCookProgress(recipe.id) : setCookProgress({ recipeId: recipe.id, step: index, servings })), [recipe.id, index, servings, finished]);
+  const slow = useMemo(() => waitingOf(recipe.steps).overnight || recipe.cookMinutes >= 5 * 60, [recipe]);
+  useEffect(() => {
+    if (!finished) return setCookProgress({ recipeId: recipe.id, step: index, servings, slow });
+    clearCookProgress(recipe.id);
+    clearPortion(recipe.id);
+  }, [recipe.id, index, servings, slow, finished]);
   useEffect(() => stopSpeaking, []);
 
   const read = useCallback((i: number) => speak(i < steps.length ? steps[i].text : 'סיימנו! בתאבון!'), [steps]);
@@ -134,6 +142,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
         </button>
         <p className="cook-count" role="status">
           שלב <strong>{index + 1}</strong> מתוך {steps.length}
+          {factor !== 1 && ` · ${formatQuantity(servings)} מנות`}
         </p>
       </header>
       <div className="cook-progress" aria-hidden="true">
@@ -147,18 +156,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
         <article className={`turn-${direction}`} aria-live="polite">
           {step.section && <h2>{step.section}</h2>}
           <p className={`cook-text ${step.text.length > 170 ? 'long' : ''}`}>{keepNumbers(step.text)}</p>
-          {durations.map((d) => {
-            const running = timers.timers.some((t) => t.recipeId === recipe.id && t.label === timerName(d) && !t.ringing);
-            return running ? (
-              <p key={d.index} className="cook-running">
-                <Icon name="check" /> הטיימר פועל
-              </p>
-            ) : (
-              <button key={d.index} className="btn btn-gold btn-xl" onClick={() => startStepTimer(d)}>
-                <Icon name="timer" size={28} /> טיימר ל-{timeText(d)}
-              </button>
-            );
-          })}
+          {factor !== 1 && hasAmount(step.text, recipe.ingredients) && <p className="hint">הכמות שכתובה בשלב הזה היא ל-{recipe.servings} מנות.</p>}
           {needed.length > 0 && (
             <ul className="cook-needed" aria-label="מה צריך בשלב הזה">
               {needed.map((line) => (
@@ -168,6 +166,22 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
               ))}
             </ul>
           )}
+          {durations.map((d) => {
+            const running = timers.timers.some((t) => t.recipeId === recipe.id && t.label === timerName(d) && !t.ringing);
+            return running ? (
+              <p key={d.index} className="cook-running">
+                <Icon name="check" />
+                <span>
+                  הטיימר פועל
+                  <small>משאירים את הספר פתוח, כדי לשמוע את הצלצול</small>
+                </span>
+              </p>
+            ) : (
+              <button key={d.index} className="btn btn-gold btn-xl" onClick={() => startStepTimer(d)}>
+                <Icon name="timer" size={28} /> טיימר {forTime(timeText(d))}
+              </button>
+            );
+          })}
           {index === 0 && <p className="hint">{wake.locked ? 'המסך יישאר דלוק עד הסוף.' : wake.supported ? '' : 'בטלפון הזה המסך עלול לכבות. נגיעה קטנה מדי פעם תשאיר אותו דלוק.'}</p>}
           {voiceOn ? (
             <p className="hint">
@@ -213,8 +227,8 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
       </footer>
 
       {sheet === 'ingredients' && (
-        <Sheet title={`מצרכים ל-${servings} מנות`} tall onClose={() => setSheet(null)}>
-          <IngredientList ingredients={recipe.ingredients} factor={factor} />
+        <Sheet title={`מצרכים ל-${formatQuantity(servings)} מנות`} tall onClose={() => setSheet(null)}>
+          <IngredientList recipeId={recipe.id} ingredients={recipe.ingredients} factor={factor} />
         </Sheet>
       )}
       {sheet === 'timer' && (
@@ -222,7 +236,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
           stepMinutes={[...new Set(durations.map((d) => Math.round(d.seconds / 60)))].filter((m) => m > 0)}
           onClose={() => setSheet(null)}
           onStart={(minutes) => {
-            startTimer(minutes * 60, `טיימר ל-${formatMinutes(minutes)}`);
+            startTimer(minutes * 60, `טיימר ${forTime(formatMinutes(minutes))}`);
             setSheet(null);
           }}
         />

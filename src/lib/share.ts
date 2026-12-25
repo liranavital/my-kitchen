@@ -1,16 +1,17 @@
+import { PROFILE } from '../data/profile';
 import type { Recipe } from '../types';
 import { isHeaderLine, scaleIngredients } from './scale';
-import { formatMinutes } from './timers';
+import { sharedTime } from './waiting';
 
 /** טקסט מעוצב לשיתוף ב-WhatsApp (כוכביות = הדגשה ב-WhatsApp) */
-export function recipeToShareText(recipe: Recipe, servings = recipe.servings): string {
+export function recipeToShareText(recipe: Recipe, servings = recipe.servings, withNotes = false): string {
   const factor = recipe.servings > 0 ? servings / recipe.servings : 1;
   const lines: string[] = [];
   lines.push(`*${recipe.title}* ${recipe.emoji ?? ''}`.trim());
   const meta: string[] = [];
   if (servings) meta.push(`🍽️ ${servings} מנות`);
-  const total = (recipe.prepMinutes || 0) + (recipe.cookMinutes || 0);
-  if (total) meta.push(`⏱️ ${formatMinutes(total)}`);
+  const time = sharedTime(recipe);
+  if (time) meta.push(`⏱️ ${time}`);
   if (meta.length) lines.push(meta.join(' · '));
   lines.push('');
   if (recipe.ingredients.length) {
@@ -25,7 +26,7 @@ export function recipeToShareText(recipe: Recipe, servings = recipe.servings): s
     recipe.steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`));
     lines.push('');
   }
-  if (recipe.notes.trim()) {
+  if (withNotes && recipe.notes.trim()) {
     lines.push(`💛 *טיפ ממני:* ${recipe.notes.trim()}`);
     lines.push('');
   }
@@ -33,7 +34,7 @@ export function recipeToShareText(recipe: Recipe, servings = recipe.servings): s
     lines.push(`המתכון המקורי: ${recipe.source.url}`);
     lines.push('');
   }
-  lines.push('נשלח באהבה מ"המטבח של אמא" ❤️');
+  lines.push(`נשלח באהבה מהמטבח של ${PROFILE.name} ❤️`);
   return lines.join('\n');
 }
 

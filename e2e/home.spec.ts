@@ -31,7 +31,7 @@ test('בזמן חיפוש התוצאות עולות לראש המסך, והכו�
   await expect(box).toBeFocused();
   await expect(app.locator('.recipe-card').first()).toBeInViewport({ ratio: 0.9 });
   expect((await box.boundingBox())!.y).toBeLessThan(60);
-  await app.getByRole('button', { name: 'למחוק' }).click();
+  await app.getByRole('button', { name: 'לנקות' }).click();
   await expect(app.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
@@ -73,4 +73,18 @@ test('בדף של סוג מתכון יש גם רעיונות שעוד לא בס�
   await go(app, '/category/favorites');
   await expect(app.getByText('לוחצים על הלב')).toBeVisible();
   await expect(ideas).toHaveCount(0);
+});
+
+test('"מתכונים" מחזיר לספר כולו, גם אם נשאר חיפוש ישן', async ({ app }) => {
+  const tabs = app.getByRole('navigation', { name: 'ניווט ראשי' });
+  await app.getByRole('searchbox').fill('עגבניות');
+  await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeHidden();
+  await tabs.getByRole('button', { name: 'קניות' }).click();
+  await tabs.getByRole('button', { name: 'מתכונים' }).click();
+  await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+  await expect(app.getByRole('searchbox')).toHaveValue('');
+  // וגם כשכבר עומדים בספר
+  await app.getByRole('searchbox').fill('עגבניות');
+  await tabs.getByRole('button', { name: 'מתכונים' }).click();
+  await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { timeParts, waitingOf } from './waiting';
+import { readyIn, sharedTime, timeLabel, timeParts, waitingOf } from './waiting';
 
 const wait = (...steps: string[]) => waitingOf(steps);
 
@@ -66,5 +66,31 @@ describe('פירוט הזמן', () => {
   it('לא חוזר על מה שכבר כתוב בזמן הכולל', () => {
     expect(timeParts({ prepMinutes: 25, cookMinutes: 0 }, { minutes: 0, days: 0 })).toBe('');
     expect(timeParts({ prepMinutes: 0, cookMinutes: 0 }, { minutes: 0, days: 0 })).toBe('');
+  });
+});
+
+describe('הזמן על הכרטיס', () => {
+  const of = (prepMinutes: number, cookMinutes: number, ...steps: string[]) => ({ prepMinutes, cookMinutes, steps });
+  const bread = of(30, 30, 'מתפיחים שעה וחצי', 'מתפיחים עוד 30 דקות');
+
+  it('כולל את ההמתנה, אחרת מתחילים מאוחר מדי', () => {
+    expect(timeLabel(bread)).toBe('כ-3 שעות');
+    expect(timeLabel(of(10, 10, 'משאירים במקרר 40 דקות'))).toBe('כשעה');
+    expect(timeLabel(of(25, 30, 'מתפיחים 4 שעות וחצי'))).toBe('כ-5 שעות וחצי');
+    expect(timeLabel(of(20, 0, 'משאירים במקרר ללילה'))).toBe('מתחילים ערב קודם');
+    expect(timeLabel(of(20, 0, 'משאירים יומיים על השיש'))).toBe('מוכן אחרי יומיים');
+  });
+  it('בלי המתנה זה הזמן שכתוב, ובלי זמן אין מה לכתוב', () => {
+    expect(timeLabel(of(10, 25, 'מבשלים 25 דקות'))).toBe('35 דקות');
+    expect(timeLabel(of(0, 0, 'מערבבים'))).toBe('');
+  });
+  it('בשליחה ההמתנה בנפרד: מתכון שחוזר לספר לא סופר אותה פעמיים', () => {
+    expect(sharedTime(bread)).toBe('שעה · המתנה: שעתיים');
+    expect(sharedTime(of(10, 25, 'מבשלים 25 דקות'))).toBe('35 דקות');
+  });
+  it('"מוכן תוך" רק למה שבאמת אפשר לאכול אז', () => {
+    expect(readyIn(of(10, 10, 'מבשלים 10 דקות'))).toBe(20);
+    expect(readyIn(bread)).toBeNull();
+    expect(readyIn(of(15, 0, 'משאירים במקרר ללילה'))).toBeNull();
   });
 });

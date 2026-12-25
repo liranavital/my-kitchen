@@ -82,6 +82,12 @@
   color: var(--olive-text);
   font-weight: 700;
 }
+.cook-running small {
+  display: block;
+  color: var(--text-2);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
 .cook-step .hint {
   margin-top: 18px;
 }
