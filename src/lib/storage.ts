@@ -2,7 +2,7 @@
  * שמירה מקומית מלאה ב-IndexedDB (עובד אופליין), עם נפילה ל-localStorage אם IndexedDB לא זמין.
  */
 import type { Recipe } from '../types';
-import { SEED_RECIPES } from '../data/seed';
+import { STARTER_RECIPES } from '../data/recipes';
 import { normalizeRecipe } from './recipe';
 
 const DB_NAME = 'my-kitchen';
@@ -100,7 +100,7 @@ const SEED_VERSION = 2;
  * רק אם הם עוד ריקים אצלה. שום דבר שהיא שינתה לא נדרס.
  */
 export function upgradeSeeds(existing: Recipe[]): Recipe[] {
-  const byId = new Map(SEED_RECIPES.map((r) => [r.id, r]));
+  const byId = new Map(STARTER_RECIPES.map((r) => [r.id, r]));
   const changed: Recipe[] = [];
   for (const r of existing) {
     const seed = byId.get(r.id);
@@ -118,7 +118,7 @@ export function upgradeSeeds(existing: Recipe[]): Recipe[] {
 export async function loadRecipes(): Promise<Recipe[]> {
   if (!localStorage.getItem(SEEDED_KEY)) {
     const now = Date.now();
-    await saveRecipes(SEED_RECIPES.map((r, i) => ({ ...r, createdAt: now - i * 1000, updatedAt: now - i * 1000 })));
+    await saveRecipes(STARTER_RECIPES.map((r, i) => ({ ...r, createdAt: now - i * 1000, updatedAt: now - i * 1000 })));
     localStorage.setItem(SEEDED_KEY, '1');
     localStorage.setItem(SEED_VERSION_KEY, String(SEED_VERSION));
     navigator.storage?.persist?.().catch(() => undefined);

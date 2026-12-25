@@ -1,8 +1,7 @@
-import type { Recipe } from '../types';
+import type { BookRecipe } from './index';
 
-type SeedRecipe = Omit<Recipe, 'createdAt' | 'updatedAt'>;
-
-export const SEED_RECIPES: SeedRecipe[] = [
+/** ששת המתכונים הראשונים. המזהים שלהם כבר נמצאים אצל אמא, ולכן אסור לשנות אותם */
+export const FIRST_RECIPES: BookRecipe[] = [
   {
     id: 'seed-shakshuka',
     title: 'שקשוקה של שישי בבוקר',
