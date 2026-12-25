@@ -156,7 +156,7 @@ test('רשימת הקניות פתוחה בשני חלונות: שום דבר ל
 });
 
 test('תקלה במסך אחד: הסבר רגוע ודרך חזרה, ולא דף ריק', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '1'));
+  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
   await page.goto('/#/shopping');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await page.evaluate(() => {

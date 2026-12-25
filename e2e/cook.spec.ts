@@ -79,7 +79,7 @@ test('המסך נשאר דלוק כל עוד מבשלים, ומשתחרר ביצ
 });
 
 test('הצלצול אומר מה מוכן, ומחזיר לבישול בלחיצה אחת', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '1'));
+  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
   await page.clock.install({ time: new Date('2026-12-22T10:00:00+02:00') });
   await page.goto(`/#${COOK}`);
   await page.getByRole('button', { name: 'טיימר ל-5 דקות' }).click();
@@ -101,7 +101,7 @@ test('הטיימר מציע את הזמן של השלב, ולא את הזמן ש
 
 test('"להקריא" מקריא בלחיצה אחת, וממשיך בשלב הבא', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('mk:welcomed', '1');
+    localStorage.setItem('mk:welcomed', '2');
     const said: string[] = [];
     Object.assign(window, { said });
     speechSynthesis.speak = (u) => void said.push(u.text);
