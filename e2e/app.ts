@@ -25,3 +25,9 @@ export async function go(page: Page, path: string) {
     location.hash = p;
   }, path);
 }
+
+/** חלון שנסגר מוריד את התחנה שלו מההיסטוריה רגע אחר כך. מעבר, חזרה או רענון לפני זה היו מתנגשים בו */
+export async function sheetGone(page: Page) {
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => (history.state as { layers?: number } | null)?.layers ?? 0)).toBe(0);
+}

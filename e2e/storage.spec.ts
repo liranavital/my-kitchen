@@ -35,6 +35,7 @@ async function deleteOpenRecipe(page: Page) {
   await page.getByRole('button', { name: 'להוציא מהספר' }).click();
   await page.getByRole('button', { name: 'כן, להוציא' }).click();
   await expect(page.getByText('המתכון יצא מהספר')).toBeVisible();
+  await expect(page).toHaveURL(/#\/$/);
 }
 
 /** כמו טלפון חדש: שום דבר לא נשאר */

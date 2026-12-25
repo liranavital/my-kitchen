@@ -1,4 +1,4 @@
-import { expect, go, test } from './app';
+import { expect, go, sheetGone, test } from './app';
 
 test('כל ארבע הלשוניות נפתחות בלחיצה אחת', async ({ app }) => {
   const tabs = app.getByRole('navigation', { name: 'ניווט ראשי' });
@@ -51,7 +51,7 @@ test('חלון שנסגר בכפתור לא משאיר אחריו חזרה מי�
   for (const name of ['לקניות', 'לשלוח']) {
     await app.getByRole('button', { name, exact: true }).click();
     await app.getByRole('dialog').getByRole('button', { name: 'סגירה' }).click();
-    await expect(app.getByRole('dialog')).toBeHidden();
+    await sheetGone(app);
   }
   await app.goBack();
   await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();

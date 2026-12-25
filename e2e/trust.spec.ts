@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, go, test } from './app';
+import { expect, go, sheetGone, test } from './app';
 import { auditScreen } from './audit';
 
 /** שום דבר שהיא כתבה לא נעלם בלי מילה, טעות שנשמרה אפשר להחזיר, וטלפון חדש מקבל בדיוק את הספר שלה */
@@ -10,11 +10,6 @@ const strip = (page: Page) => page.getByRole('region', { name: 'שינויים �
 const says = (page: Page, text: string | RegExp) => expect(page.getByRole('status').filter({ hasText: text })).toBeVisible();
 const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
 const count = (page: Page) => page.locator('.ing-text');
-/** חלון שנסגר מוריד את התחנה שלו מההיסטוריה רגע אחר כך. go לפני זה היה מתבטל */
-async function sheetGone(page: Page) {
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => (history.state as { layers?: number } | null)?.layers ?? 0)).toBe(0);
-}
 
 type StoredRecipe = Record<string, unknown> & { id: string; title: string };
 const bookOf = (page: Page) =>
