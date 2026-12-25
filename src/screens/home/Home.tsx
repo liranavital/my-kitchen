@@ -23,10 +23,16 @@ import KitchenWindow from './KitchenWindow';
 import SearchResults from './SearchResults';
 import './home.css';
 
-export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[]; onToggleFavorite: (r: Recipe) => void }) {
+interface Props {
+  recipes: Recipe[];
+  onToggleFavorite: (r: Recipe) => void;
+  onRestore: (id: string) => Promise<void>;
+}
+
+export default function Home({ recipes, onToggleFavorite, onRestore }: Props) {
   const [query, setQuery] = useSessionState('mk:query', '');
   const searching = query.trim() !== '';
-  const results = useMemo(() => searchRecipes(recipes, { query }), [recipes, query]);
+  const all = useMemo(() => searchRecipes(recipes), [recipes]);
 
   const now = useNow();
   // מתעדכן רק כשמתחלף היום או חלק היום, לא כל דקה
@@ -42,7 +48,7 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
   const [unfinished, setUnfinished] = useState<StoredDraft>();
   useEffect(() => void unfinishedRecipes().then(([latest]) => setUnfinished(latest)), []);
   // המתכונים שהיא הכניסה קודם. מה שהגיע עם האפליקציה אחריהם
-  const shelf = useMemo(() => [...results.filter(isHers), ...results.filter((r) => !isHers(r))], [results]);
+  const shelf = useMemo(() => [...all.filter(isHers), ...all.filter((r) => !isHers(r))], [all]);
   const quiet = isQuietDay(today);
   const special = quiet ? null : contextLine(today, recipes);
   const weekday = new Intl.DateTimeFormat('he', { weekday: 'long' }).format(today);
@@ -70,7 +76,7 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
       <SearchBox value={query} onChange={setQuery} placeholder="מה מחפשים?" />
 
       {searching ? (
-        <SearchResults query={query} results={results} onToggleFavorite={onToggleFavorite} />
+        <SearchResults query={query} recipes={recipes} onToggleFavorite={onToggleFavorite} onRestore={onRestore} />
       ) : (
         <>
           <nav className="tiles" aria-label="סוגי מתכונים">

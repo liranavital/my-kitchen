@@ -1,0 +1,55 @@
+import type { Page } from '@playwright/test';
+import { expect, go, test } from './app';
+
+const search = (app: Page, query: string) => app.getByRole('searchbox').fill(query);
+const cards = (app: Page) => app.locator('.recipe-card');
+
+test('מילים של יום-יום מוצאות את המתכון', async ({ app }) => {
+  for (const [query, title] of [
+    ['משהו מתוק', 'עוגת שוקולד'],
+    ['עוגות', 'עוגת שוקולד'],
+    ['קציצה', 'קציצות'],
+    ['עוגיה', 'עוגיות'],
+    ['שקשוקא', 'שקשוקה'],
+    ['שקולד', 'שוקולד'],
+    ['קצצות', 'קציצות'],
+  ]) {
+    await search(app, query);
+    await expect(cards(app).first(), query).toContainText(title);
+  }
+  await search(app, 'מתוק');
+  await expect(cards(app).filter({ hasText: /שניצל|שקשוקה|תפוחי אדמה/ })).toHaveCount(0);
+});
+
+test('אין בספר: רעיון מהאפליקציה, שנפתח בנגיעה אחת וממשיך לטופס', async ({ app }) => {
+  await search(app, 'לביבות');
+  await expect(app.getByRole('status').filter({ hasText: 'אין בספר, אבל יש לי רעיון' })).toBeVisible();
+  await expect(app.getByRole('button', { name: 'הוספת מתכון' })).toBeVisible();
+  await app.getByRole('button', { name: /לביבות תפוחי אדמה/ }).click();
+  const sheet = app.getByRole('dialog', { name: 'רעיון למתכון' });
+  await expect(sheet).toContainText('מצרכים');
+  await sheet.getByRole('button', { name: 'להמשיך עם המתכון הזה' }).click();
+  await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('לביבות תפוחי אדמה');
+});
+
+test('מתכון שיצא מהספר: אומרים את זה, ומחזירים אותו מתוך החיפוש', async ({ app }) => {
+  await go(app, '/recipe/seed-schnitzel');
+  await app.getByRole('button', { name: 'להוציא מהספר' }).click();
+  await app.getByRole('button', { name: 'כן, להוציא' }).click();
+  await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+  await search(app, 'שניצל');
+  await expect(app.getByRole('status').filter({ hasText: 'המתכון הזה יצא מהספר' })).toBeVisible();
+  await app.getByRole('button', { name: /להחזיר את שניצל/ }).click();
+  await expect(app.getByText('המתכון חזר לספר')).toBeVisible();
+  await expect(cards(app)).toHaveCount(1);
+  await expect(cards(app)).toContainText('שניצל');
+});
+
+test('שום דבר לא מתאים: הסבר קצר והוספת מתכון', async ({ app }) => {
+  await search(app, 'זזז');
+  await expect(app.getByText('עוד לא מצאתי')).toBeVisible();
+  await search(app, 'זזזזזז');
+  await expect(app.getByText('לא מצאתי בספר מתכון עם "זזזזזז"')).toBeVisible();
+  await app.getByRole('button', { name: 'הוספת מתכון' }).click();
+  await expect(app.getByRole('heading', { name: 'מתכון חדש' })).toBeVisible();
+});

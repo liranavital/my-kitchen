@@ -226,3 +226,17 @@
 .category-list {
   margin-top: 18px;
 }
+
+/* ---------- חיפוש: מתכון שיצא מהספר ---------- */
+.search-removed {
+  display: grid;
+  gap: 14px;
+}
+.search-removed .panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}

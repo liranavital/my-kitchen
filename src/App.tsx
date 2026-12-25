@@ -99,7 +99,7 @@ function Screen({ route, recipes, book, shopping }: ScreenProps) {
 
   switch (route.name) {
     case 'home':
-      return <Home recipes={recipes} onToggleFavorite={toggleFavorite} />;
+      return <Home recipes={recipes} onToggleFavorite={toggleFavorite} onRestore={book.restore} />;
     case 'category':
       return <CategoryPage category={route.category} recipes={recipes} onToggleFavorite={toggleFavorite} />;
     case 'what':
