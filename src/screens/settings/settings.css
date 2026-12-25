@@ -1,138 +1,151 @@
-/* ---------- הספר שלי ---------- */
-.dedication-card {
-  text-align: center;
-  background: radial-gradient(circle at 50% 0%, var(--accent-soft), var(--bg-elev) 70%);
-  border-radius: var(--r-lg);
-  padding: 24px 18px;
-  box-shadow: var(--shadow-1);
+.settings .back-head {
+  margin-bottom: 18px;
 }
-.dedication-card h2 {
-  font-family: var(--font-display);
-  font-size: 1.9rem;
-  color: var(--accent-text);
-  font-weight: 900;
+.settings h2 + .hint {
+  margin-top: 6px;
 }
-.dedication-card p {
-  margin: 6px 0 0;
-  color: var(--olive-text);
+.settings-welcome {
+  display: block;
+  margin: 20px auto 0;
 }
-.stats {
-  display: flex;
-  justify-content: center;
-  gap: 30px;
-  margin-top: 16px;
+
+/* הערה רגועה בתוך כרטיס: תזכורת, או משהו שלא הצליח */
+.copy-note {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--gold-soft);
+  font-size: var(--text-m);
 }
-.stats div {
-  display: flex;
-  flex-direction: column;
-}
-.stats strong {
-  font-family: var(--font-display);
-  font-size: 2rem;
-  color: var(--accent-text);
-  line-height: 1.1;
-}
-.stats span {
-  color: var(--label-2);
-  font-size: 0.88rem;
-}
-.segmented {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--r-sm);
-  background: var(--fill);
-}
-.segmented button {
-  flex: 1;
-  min-height: 50px;
-  border-radius: 9px;
-  border: 0;
-  background: transparent;
-  font-weight: 600;
-  line-height: 1.2;
-}
-.segmented button.active {
-  background: var(--bg-elev);
-  color: var(--accent-text);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-}
-.install-steps {
-  margin: 0;
-  padding-inline-start: 22px;
-}
-.install-steps li {
-  margin-bottom: 6px;
-}
-.footer-love {
-  text-align: center;
-  color: var(--label-2);
-  margin-top: 28px;
-}
-/* ---------- כריכת "הספר שלי" ---------- */
-.book-cover {
-  position: relative;
-  border-radius: 26px 10px 10px 26px;
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 6px),
-    radial-gradient(120% 90% at 30% 0%, #c4663f 0%, #9e4a2f 55%, #7a3520 100%);
-  box-shadow:
-    -4px 0 0 #f3e6d2,
-    -7px 0 0 #e2d2bc,
-    var(--shadow-2);
-  color: #f7e3b0;
-  margin: 4px 7px 0 0;
-}
-.book-spine {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 20px;
-  border-radius: 0 10px 10px 0;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.2));
-}
-.book-inner {
-  margin: 14px 34px 14px 14px;
-  padding: 22px 14px 20px;
-  border: 1.5px solid rgba(232, 196, 106, 0.55);
-  border-radius: 18px;
-  text-align: center;
-}
-.book-bloom {
-  margin: 0 auto 8px;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.25));
-}
-.book-cover h2 {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 1.95rem;
-  color: #f7e3b0;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
-}
-.book-owner {
-  margin: 4px 0 0;
-  font-family: 'Playpen Sans Hebrew', var(--font);
-  font-size: 1.2rem;
-  color: #fbe9cf;
-}
-.book-rule {
+.copy-status {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin: 12px 0 4px;
-  color: #e8c46a;
+  gap: 8px;
+  min-height: 1.6rem;
+  margin: 16px 0 12px;
+  color: var(--label-2);
+  font-weight: 700;
 }
-.book-rule span {
-  width: 48px;
-  height: 1px;
-  background: rgba(232, 196, 106, 0.7);
+.copy-status.done {
+  color: var(--olive-text);
 }
-.book-cover .stats strong {
-  color: #f7e3b0;
+.copy-restore {
+  display: block;
+  margin: 8px auto -8px;
 }
-.book-cover .stats span {
-  color: #f2d8c4;
+
+/* ---------- שורות: מתכונים שנמחקו, עותקים אוטומטיים ---------- */
+.settings-rows {
+  margin-top: 8px;
 }
-.replay-welcome {
-  margin-top: 14px;
+.settings-rows li + li {
+  border-top: 1.5px solid var(--separator);
+}
+.settings-rows strong,
+.settings-rows small {
+  display: block;
+}
+.settings-rows small,
+.restore-plan small {
+  color: var(--label-2);
+  font-size: var(--text-m);
+}
+.deleted-row,
+.restore-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+.deleted-row > span {
+  min-width: 0;
+}
+.deleted-row .btn {
+  flex-shrink: 0;
+}
+.restore-row {
+  width: 100%;
+  min-height: 64px;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+.restore-row .icon {
+  color: var(--accent-text);
+}
+
+/* ---------- גיליון ההחזרה ---------- */
+.sheet-content .btn + .hint {
+  margin-top: 12px;
+}
+.sheet-content > .copy-note {
+  margin: 0 0 16px;
+}
+.restore-title {
+  margin-top: 26px;
+  font-size: var(--text);
+}
+.restore-plan ul {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.restore-plan li {
+  display: flex;
+  gap: 12px;
+}
+.restore-plan li .icon {
+  margin-top: 2px;
+  color: var(--olive-text);
+}
+.restore-plan small {
+  display: block;
+}
+
+/* ---------- מסך הבית ---------- */
+.install-now {
+  margin-top: 16px;
+}
+.install-steps {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+.install-steps li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.install-steps small {
+  display: block;
+  color: var(--label-2);
+  font-size: var(--text-m);
+}
+.install-sign {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
+  border-radius: var(--r-md);
+  background: var(--fill);
+  color: var(--accent-text);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.install-sign i {
+  position: absolute;
+  inset: -0.4rem -0.4rem auto auto;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--olive);
+  color: #fff;
+  font-size: var(--text-s);
+  font-style: normal;
 }

@@ -1,0 +1,59 @@
+.text-size {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.text-size legend {
+  padding: 0;
+  margin-bottom: 14px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.text-size-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.text-size-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 92px;
+  padding: 14px 4px 12px;
+  border: 2px solid var(--separator);
+  border-radius: var(--r-md);
+  background: var(--bg-elev);
+  text-align: center;
+  cursor: pointer;
+}
+.text-size-sample {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.text-size-label {
+  color: var(--label-2);
+  font-size: var(--text-s);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.text-size-option:has(:checked) {
+  border-color: var(--olive);
+  background: var(--olive);
+  color: #fff;
+}
+.text-size-option:has(:checked) .text-size-label {
+  color: #fff;
+}
+.text-size-option:has(:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}

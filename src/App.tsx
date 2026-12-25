@@ -69,13 +69,29 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
   /** מספר המנות שנבחר לכל מתכון: משותף לדף המתכון ולמצב הבישול */
   const [servingsById, setServingsById] = useState<Record<string, number>>({});
 
-  const { upsert } = book;
-  const toggleFavorite = useCallback(
-    (r: Recipe) => {
-      upsert({ ...r, favorite: !r.favorite }).catch(() => toast('לא הצלחתי לשמור. אפשר לנסות שוב.'));
-    },
-    [upsert, toast],
+  const { save, update } = book;
+  const quickSave = useCallback(
+    (id: string, edit: (r: Recipe) => Recipe) => update(id, edit).catch(() => toast('לא הצלחתי לשמור. אפשר לנסות שוב.')),
+    [update, toast],
   );
+  const toggleFavorite = useCallback((r: Recipe) => void quickSave(r.id, (now) => ({ ...now, favorite: !now.favorite })), [quickSave]);
+
+  const remove = async ({ id }: Recipe) => {
+    try {
+      await book.remove(id);
+    } catch {
+      return toast('לא הצלחתי להסיר את המתכון. אפשר לנסות שוב.');
+    }
+    navigate('/', true);
+    toast('המתכון ירד מהספר', {
+      label: 'להחזיר',
+      onClick: () =>
+        book.restore(id).then(
+          () => toast('המתכון חזר לספר'),
+          () => toast('לא הצלחתי להחזיר אותו. הוא מחכה לך בהגדרות.'),
+        ),
+    });
+  };
 
   switch (route.name) {
     case 'home':
@@ -89,17 +105,17 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
     case 'shopping':
       return <ShoppingList list={shopping} />;
     case 'settings':
-      return <Settings recipes={recipes} onImport={book.importMany} onReplayWelcome={onReplayWelcome} />;
+      return <Settings recipes={recipes} damaged={book.damaged} onMerge={book.merge} onRestore={book.restore} onReplayWelcome={onReplayWelcome} />;
     case 'import':
-      return <ImportRecipe data={route.data} recipes={recipes} onImport={upsert} />;
+      return <ImportRecipe data={route.data} recipes={recipes} onImport={save} />;
     case 'new':
-      return <EditRecipe key={route.draftId} draftId={route.draftId} recipes={recipes} onSave={upsert} />;
+      return <EditRecipe key={route.draftId} draftId={route.draftId} recipes={recipes} onSave={save} />;
   }
 
   const recipe = recipes.find((r) => r.id === route.id);
   if (!recipe) return <NotFound />;
   const servings = servingsById[recipe.id] ?? recipe.servings;
-  const saveNotes = (notes: string) => upsert({ ...recipe, notes, updatedAt: Date.now() });
+  const saveNotes = (notes: string) => update(recipe.id, (now) => ({ ...now, notes, updatedAt: Date.now() }));
   const setServings = (n: number) => setServingsById((m) => ({ ...m, [recipe.id]: n }));
 
   switch (route.name) {
@@ -112,14 +128,11 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
           onToggleFavorite={() => toggleFavorite(recipe)}
           onSaveNotes={saveNotes}
           onAddToShopping={(lines) => shopping.addLines(lines, recipe.title)}
-          onDelete={async () => {
-            await book.remove(recipe.id);
-            navigate('/', true);
-          }}
+          onDelete={() => remove(recipe)}
         />
       );
     case 'edit':
-      return <EditRecipe key={recipe.id} recipe={recipe} recipes={recipes} onSave={upsert} />;
+      return <EditRecipe key={recipe.id} recipe={recipe} recipes={recipes} onSave={save} />;
     case 'cook':
       return (
         <CookingMode
@@ -127,7 +140,7 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
           servings={servings}
           cookedTotal={recipes.reduce((n, r) => n + (r.cookedCount ?? 0), 0)}
           onSaveNotes={saveNotes}
-          onCooked={() => upsert({ ...recipe, cookedCount: (recipe.cookedCount ?? 0) + 1, lastCooked: Date.now() })}
+          onCooked={() => update(recipe.id, (now) => ({ ...now, cookedCount: (now.cookedCount ?? 0) + 1, lastCooked: Date.now() }))}
         />
       );
   }
