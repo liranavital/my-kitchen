@@ -152,7 +152,7 @@ const GROUPS: Record<string, State[]> = {
     ['תיבת ההדבקה', async (app) => {
       await go(app, '/add');
       await button(app, 'שלחו לי מתכון').click();
-      await expect(sheet(app, 'קישור או הודעה')).toBeVisible();
+      await expect(sheet(app, 'שלחו לי מתכון')).toBeVisible();
     }],
     ['אתר שחוסם', async (app) => {
       await app.route('**/api/import*', (r) => r.fulfill({ status: 422, json: { error: 'blocked' } }));

@@ -2,9 +2,8 @@
 import type { RecipeDraft } from '../types';
 import { guessCategories } from './guessCategory';
 import { amountsInSteps } from './narrative';
-import { MEASURE, VERB_START } from './paragraph';
+import { MEASURE, quantityIn, VERB_START } from './paragraph';
 import { normalizeSource } from './recipe';
-import { parseIngredient } from './scale';
 import { importDataFromText } from './shareLink';
 import { parseRecipeText, splitRecipes } from './smartPaste';
 import { findLink } from './webImport';
@@ -36,7 +35,7 @@ export function understandPaste(text: string): Pasted {
 
 /** מספיק סימן אחד: כמות, פועל של הכנה, או רשימה של כמה דברים */
 const looksLikeRecipe = (ingredients: string[], steps: string[]) =>
-  ingredients.length >= 3 || ingredients.some((l) => MEASURE.test(l) || parseIngredient(l).qty !== null) || steps.some((s) => VERB_START.test(s));
+  ingredients.length >= 3 || ingredients.some((l) => MEASURE.test(l) || quantityIn(l) !== null) || steps.some((s) => VERB_START.test(s));
 
 function draftFromText(text: string) {
   const { listed, ...parsed } = parseRecipeText(text);

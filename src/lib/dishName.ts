@@ -56,7 +56,8 @@ const isDish = (word: string) => guessCategories(plain(word)) !== undefined;
 function nameFrom(words: string[], from: number): string[] {
   const name: string[] = [];
   for (const word of words.slice(from, from + LONGEST)) {
-    if (name.length > 0 && (AFTER_NAME.test(word) || (/^אי?מא$/.test(word) && name.at(-1) !== 'של') || isTalk(word) || isAmount(word) || isVerb(word) || isVerb(withoutAnd(word)))) break;
+    // אחרי "של" בא תמיד שם: "של אמא", "של מיכל" (מיכל היא גם מידה)
+    if (name.length > 0 && name.at(-1) !== 'של' && (AFTER_NAME.test(word) || /^אי?מא$/.test(word) || isTalk(word) || isAmount(word) || isVerb(word) || isVerb(withoutAnd(word)))) break;
     name.push(word);
   }
   while (DANGLING.test(name.at(-1) ?? '')) name.pop();

@@ -3,8 +3,8 @@
  * העיקרון: שורה שלא ברור לאן היא שייכת נכנסת למקום הסביר, ואף פעם לא נזרקת.
  */
 import { dishNameIn, isChatter, isTalk, withoutHello } from './dishName';
-import { MEASURE, splitAmounts, splitNamedList, splitParagraph, splitSteps, VERB_START, VERBS, withoutTake } from './paragraph';
-import { isHeaderLine, parseIngredient } from './scale';
+import { MEASURE, quantityIn, splitAmounts, splitNamedList, splitParagraph, splitSteps, VERB_START, VERBS, withoutTake } from './paragraph';
+import { isHeaderLine } from './scale';
 
 export interface ParsedRecipeText {
   title: string;
@@ -103,13 +103,13 @@ function headingRest(line: string, re: RegExp): string | null {
 function looksLikeIngredient(line: string): boolean {
   if (VERB_START.test(line) || line.endsWith('?')) return false;
   const words = line.split(' ').length;
-  if (parseIngredient(line).qty !== null && words <= 8) return true;
+  if (words <= 8 && quantityIn(line) !== null) return true;
   if (/לפי הטעם|קורט|קמצוץ|מעט|לקישוט|לטיגון|להברשה/.test(line) && words <= 7) return true;
   return MEASURE.test(line) && words <= 8;
 }
 
 /** שורה ארוכה היא בדרך כלל שלב, חוץ ממצרך מפורט שנפתח בכמות */
-const looksLikeStep = (line: string) => VERB_START.test(line) || (line.split(' ').length > 9 && parseIngredient(line).qty === null);
+const looksLikeStep = (line: string) => VERB_START.test(line) || (line.split(' ').length > 9 && quantityIn(line) === null);
 
 /** "3 ביצים, כוס סוכר, 2 כוסות קמח" בשורה אחת, גם בלי פסיקים. "2 כוסות קמח, מנופה" נשאר כמו שהוא */
 function splitInlineList(line: string): string[] {
@@ -125,7 +125,7 @@ function splitInlineList(line: string): string[] {
 function amountFirst(line: string): string {
   const m = line.match(/^([א-ת][^\d,:]*?)\s*[-–:]\s*(.+)$/);
   if (!m || m[2].split(' ').length > 3) return line;
-  return parseIngredient(m[2]).qty !== null || MEASURE.test(` ${m[2]}`) ? `${m[2]} ${m[1]}` : line;
+  return quantityIn(m[2]) !== null || MEASURE.test(` ${m[2]}`) ? `${m[2]} ${m[1]}` : line;
 }
 
 /* ---------- מנות וזמנים ---------- */
@@ -427,7 +427,7 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
     }
   }
 
-  result.title ||= tidyTitle(nickname) || [...notes, ...farewell].map(nameInside).find(Boolean) || '';
+  result.title ||= tidyTitle(nickname.replace(/\?+$/, '')) || [...notes, ...farewell].map(nameInside).find(Boolean) || '';
   result.ingredients.push(...remembered);
   // כל ההכנה בפסקה אחת: מחלקים למשפטים, כי במצב בישול רואים שלב אחד בכל פעם
   if (result.steps.length === 1 && !lines.some((l) => l.numbered)) {

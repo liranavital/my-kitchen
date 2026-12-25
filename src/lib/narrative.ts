@@ -5,13 +5,12 @@
  */
 import { splitIngredient } from './ingredientName';
 import { normalize } from './normalize';
-import { ALONE, isAmount, isUnit, isVerb, joinsNext, plain, TIME, withoutAnd } from './paragraph';
-import { parseIngredient } from './scale';
+import { ALONE, isAmount, isUnit, isVerb, joinsNext, plain, quantityIn, TIME, withoutAnd } from './paragraph';
 import { matchWord, wordOf } from './words';
 
 /** דברים שסופרים במטבח ולא קונים */
 const NOT_FOOD =
-  /^(?:פעם|פעמים|צד|צדדים|חלק|חלקים|שכבות?|תבני(?:ת|ות)|קער(?:ה|ות)|סיר(?:ים)?|מחבתות?|מגש(?:ים)?|כדור(?:ים)?|עיגול(?:ים)?|ריבועים|משולשים|רצועות|שורות|מנות|אנשים|סועדים|ילדים|ס"מ|סמ|סנטימטר|מ"מ|מילימטר|אחוז(?:ים)?|ימים|יום|ליל(?:ה|ות)|שבוע(?:ות)?|שניות|שלבים|סוגים|עץ|טורבו|חום|כמות|אצבעות|ידיים|נייר|דבר|יותר|פחות|פתוח|רבעים|סוגי?|צלחו?ת|זילוף|מילוי|גדוש(?:ה|ות)|אח[דת]|דק['׳]|min|minutes|hours?)$/;
+  /^(?:פעם|פעמים|צד|צדדים|חלק|חלקים|שכבות?|תבני(?:ת|ות)|קער(?:ה|ות)|סיר(?:ים)?|מחבתות?|מגש(?:ים)?|כדור(?:ים)?|עיגול(?:ים)?|ריבועים|משולשים|רצועות|שורות|מנות|אנשים|סועדים|ילדים|ס"מ|סמ|סנטימטר|מ"מ|מילימטר|אחוז(?:ים)?|ימים|יום|ליל(?:ה|ות)|שבוע(?:ות)?|שניות|שלבים|סוגים|עץ|טורבו|חום|כמות|אצבעות|ידיים|נייר|דבר|יותר|פחות|פתוח|רבעים|סוגי?|צלחו?ת|זילוף|מילוי|גדוש(?:ה|ות)|אח[דת]|דק['׳]?|min|minutes|hours?)$/;
 /** מה שנוצר במטבח, ומספרים שהם מידה של כלי או של תנור */
 const COUNTS_RESULT = /^(?:עושים|קולעים|עושה|יוצרים|מגלגלים|מחלקים|קורצים|מקבלים|יוצא|יוצאים|תבנית|קוטר|בקוטר|תנור|בתנור|חום|שלב|בשלב)$/;
 /** הכמות היא המשך של מה שלפניה: "קופסה של 400 גרם", "עוד חצי שעה או 40 דקות", "בלי בצל" */
@@ -52,7 +51,7 @@ function itemAt(words: string[], from: number): { text: string; next: number } |
       const measured = here.slice(0, amount).some(isUnit);
       // "ב-180 טורבו" הוא חום התנור. "ב-2 כפות שמן" הוא מצרך
       if ((prefixed && !measured && !ALONE.has(plain(here[amount] ?? ''))) || ends(here[amount - 1]) || !isFood(here[amount])) continue;
-      if (!measured && (parseIngredient(`${plain(first)} x`).qty ?? 0) > 60) continue;
+      if (!measured && (quantityIn(`${plain(first)} x`) ?? 0) > 60) continue;
       return finish(here, amount, from);
     }
     if (prefixed) continue;
