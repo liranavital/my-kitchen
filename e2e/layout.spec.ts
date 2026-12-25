@@ -32,7 +32,7 @@ for (const look of LOOKS) {
       await test.step(name, async () => {
         await go(app, path);
         await expect(app.locator('h1, .cook-text').first()).toBeVisible();
-        await app.waitForTimeout(150);
+        await app.evaluate(() => document.fonts.ready.then(() => undefined));
         expect.soft(await auditScreen(app), name).toEqual([]);
       });
     }

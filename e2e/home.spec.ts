@@ -1,4 +1,5 @@
 import { expect, go, test } from './app';
+import { draftSaved } from './phone';
 
 test('הספר מרגיש שלה: המתכון שהיא כתבה ראשון, ולמתכונים שהגיעו עם האפליקציה אין לב', async ({ app }) => {
   await expect(app.locator('.recipe-card').first()).toBeVisible();
@@ -18,7 +19,7 @@ test('מתכון שהתחילה לכתוב מחכה לה במסך הבית', asy
   await go(app, '/add');
   await app.getByRole('button', { name: /לכתוב מתכון/ }).click();
   await app.getByLabel('איך קוראים למתכון?').fill('עוגה של דודה שרה');
-  await app.waitForTimeout(700);
+  await draftSaved(app, 'עוגה של דודה שרה');
   await app.goto('/');
   await app.getByRole('button', { name: /התחלת לכתוב.*עוגה של דודה שרה/ }).click();
   await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('עוגה של דודה שרה');

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, go, test } from './app';
+import { draftSaved } from './phone';
 
 /** מצבים שבהם פעם הלך לאיבוד משהו שהיא כתבה. כל אחד מהם שוחזר לפני שתוקן */
 
@@ -69,12 +70,12 @@ test('אחרי "לחזור למתכון כמו שהיה" מה שנכתב שוב 
   const name = app.getByLabel('איך קוראים למתכון?');
   await go(app, '/recipe/seed-shakshuka/edit');
   await name.fill('שם ראשון');
-  await app.waitForTimeout(700);
+  await draftSaved(app, 'שם ראשון');
   await app.reload();
   await app.getByRole('button', { name: 'לחזור למתכון כמו שהיה' }).click();
   await expect(name).toHaveValue('שקשוקה של שישי בבוקר');
   await name.fill('שם שני');
-  await app.waitForTimeout(700);
+  await draftSaved(app, 'שם שני');
   await app.reload();
   await expect(name).toHaveValue('שם שני');
 });

@@ -1,4 +1,5 @@
 import { expect, go, test } from './app';
+import { draftSaved } from './phone';
 
 test('כותבים מתכון חדש: שם, מצרכים ושלבים, והוא נשמר בספר', async ({ app }) => {
   await go(app, '/add');
@@ -54,7 +55,7 @@ test('יציאה באמצע כתיבה לא מאבדת כלום', async ({ app }
 test('סגירה של האפליקציה באמצע כתיבה לא מאבדת כלום', async ({ app }) => {
   await go(app, '/new/closed');
   await app.getByLabel('איך קוראים למתכון?').fill('עוגה שלא נגמרה');
-  await app.waitForTimeout(700);
+  await draftSaved(app, 'עוגה שלא נגמרה');
   await app.reload();
   await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('עוגה שלא נגמרה');
 });
@@ -73,7 +74,7 @@ test('עריכה: אפשר לא לשמור, והמתכון נשאר כמו שה�
 test('עריכה שנקטעה ממשיכה מאותו מקום, ואפשר גם לוותר עליה', async ({ app }) => {
   await go(app, '/recipe/seed-challah/edit');
   await app.getByLabel('איך קוראים למתכון?').fill('חלה של סבתא');
-  await app.waitForTimeout(700);
+  await draftSaved(app, 'חלה של סבתא');
   await app.reload();
   await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('חלה של סבתא');
   await app.getByRole('button', { name: 'לחזור למתכון כמו שהיה' }).click();
