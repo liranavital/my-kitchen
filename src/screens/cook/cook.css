@@ -84,7 +84,7 @@
 }
 .cook-running small {
   display: block;
-  color: var(--text-2);
+  color: var(--label-2);
   font-size: var(--text-s);
   font-weight: 400;
 }
