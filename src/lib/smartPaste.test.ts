@@ -136,6 +136,7 @@ describe('real life WhatsApp messages', () => {
     expect(r).toMatchObject({ servings: 4, prepMinutes: 20, cookMinutes: 90, ingredients: ['חצי קילו בשר', '2 פרוסות לחם'], steps: ['מגלגלים קציצות'] });
     expect(parseRecipeText('טוסט\n2 פרוסות לחם\nצולים').servings).toBeUndefined();
     expect(parseRecipeText('עוגיות\nיוצא 30 עוגיות\nכוס קמח\nאופים').servings).toBe(30);
+    expect(parseRecipeText('קציצות\nקילו כרישה\n2 ביצים\nמטגנים.\nזה יוצא בערך 20 קציצות.')).toMatchObject({ servings: 20, steps: ['מטגנים.'] });
   });
 
   it('splits ingredients that were written in one line, but not a remark after a comma', () => {

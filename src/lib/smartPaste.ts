@@ -61,6 +61,8 @@ export function tidyTitle(raw: string): string {
     .replace(/^(?:שם המתכון|שם)\s*[:\-–]\s*/, '')
     .replace(/^(?:(?:אז|ככה|טוב|נו)\s+)+/, '')
     .replace(/^(?:בשביל|כדי להכין|את(?=\s+ה))\s+/, '')
+    // "בקשר לפוקצ'ה", "לגבי הבורקס"
+    .replace(/^(?:(?:בקשר|בנוגע) ל|(?:לגבי|בעניין) ה?)-?(?=[א-ת]{3})/, '')
     // "סלט קינואה (4 מנות)", "חמין ל-6 אנשים": המנות כבר נקראו
     .replace(new RegExp(`[\\s,(]+(?:ל|כ|לכ)?[-־\\s]*${AMOUNT}\\s*(?:${PEOPLE})\\)?(?=\\s*:?$)`), '')
     // "עדשים עם בצל, ככה:"
@@ -103,6 +105,8 @@ const NOTE_HEADINGS = /^(?:הערות|הערה|טיפים|טיפ|סודות|ה?�
 const PART_NAME = /^ה?(?:בצק|מילוי|קרם|רוטב|ציפוי|קישוט|תיבול|מרינדה|בסיס|תחתית|זיגוג|סירופ|קצפת|פירורים|מעטפת|בלילה|שכבה|תוספת)(?![א-ת])/;
 const PARTS = 'בצק|מילוי|מלית|קרם|רוטב|ציפוי|קישוט|הגשה|תיבול|מרינדה|עוגה|בסיס|תחתית|זיגוג|סירופ|קצפת|פירורים|קציצות|סלט|מרק|בשר|עוף|אורז|מעטפת|בלילה|טיגון|הברשה|ציפוי העליון|שכבה.*';
 const PART = new RegExp(`^ל(?:${PARTS})$`);
+/** "לסלט חסה אחת, מלפפון": שם החלק והמצרך הראשון שלו באותה נשימה */
+const PART_FOR = new RegExp(`^ל(?:${PARTS.replace('|שכבה.*', '')})(?=\\s)`);
 const DISH_PART = /^(?:עוגה|קציצות|סלט|מרק|בשר|עוף|אורז)$/;
 /** "בצק - 500 גרם סולת", "למילוי: 2 בצלים" באמצע הודעה */
 const PART_INSIDE = new RegExp(`(?:^|(?<=[.;,:!])\\s+|\\s+(?=ל))(?:ה|ל)?(${PARTS.replace('|שכבה.*', '')})\\s*[-–:]\\s+`, 'g');
@@ -123,6 +127,11 @@ function splitParts(text: string): string[] {
   const bare = text.match(PART_NAME)?.[0] ?? '';
   const list = text.slice(bare.length).trim();
   if (bare && isAmount(list.split(' ', 1)[0]) && splitInlineList(list).length > 1) return [`ל${bare.replace(/^ה/, '')}:`, list];
+  const forPart = text.match(PART_FOR)?.[0];
+  if (forPart && !hasVerb(text)) {
+    const items = splitInlineList(text.slice(forPart.length).trim());
+    if (items.length > 1 && looksLikeIngredient(items[0]) && !/^(?:צריך|לוקחים)/.test(items[0])) return [`${forPart}:`, items.join(', ')];
+  }
   // "המתכון לקציצות: 2 ביצים" אומר את השם
   const heads = [...text.matchAll(PART_INSIDE)].filter((m) => isAmount(text.slice(m.index + m[0].length).split(' ', 1)[0]) && !/מתכון$/.test(text.slice(0, m.index)));
   if (heads.length === 0) return [text];
@@ -184,7 +193,7 @@ function amountFirst(line: string): string {
 /* ---------- מנות וזמנים ---------- */
 
 const PIECES = 'יחידות|פרוסות|עוגיות|לחמניות|קציצות|כדורים|לביבות|סופגניות|מאפים|חתיכות';
-const COMES_OUT = 'יוצא(?:ים|ות)?|מתקבל(?:ים|ות)?';
+const COMES_OUT = '(?:זה )?(?:יוצא(?:ים|ות)?|מתקבל(?:ים|ות)?)(?: בערך)?';
 
 function servingsIn(text: string): number | undefined {
   const m =
@@ -227,7 +236,7 @@ function minutesAfter(text: string, label: string): number | undefined {
 /** שורה שכולה פרטים ("6 מנות · 35 דק'", "הכנה: 20 דקות"). המידע ממנה כבר נאסף, והיא לא מצרך */
 const INFO_PART = new RegExp(
   `^(?:ה?המתנה\\s*:.+|(?:(?:מתאים|מספיק|${COMES_OUT})\\s+)?(?:ל|כ|לכ)?[-־\\s]*(?:כ-?)?${AMOUNT}\\s*(?:${PEOPLE})|` +
-    `(?:ל|כ|לכ|${COMES_OUT})[-־\\s]*(?:כ-?)?${AMOUNT}\\s*(?:${PIECES})|(?:מספר\\s+)?(?:מנות|כמות)\\s*[:\\-–]\\s*\\d+.*|` +
+    `(?:ל|כ|לכ|${COMES_OUT})[-־\\s]*(?:כ-?)?${AMOUNT}\\s*(?:${PIECES})[.!]?|(?:מספר\\s+)?(?:מנות|כמות)\\s*[:\\-–]\\s*\\d+.*|` +
     `(?:זמן\\s*)?(?:ה?כנה|ה?כולל|ה?בישול|ה?אפייה|ה?הכנה|ה?עבודה)?\\s*[:\\-–]?\\s*(?:כ-?)?${DURATION})$`,
 );
 const isInfoLine = (line: string) =>
