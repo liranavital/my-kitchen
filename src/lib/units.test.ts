@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adjustUnit, ratio, readUnit } from './units';
+import { adjustUnit, isBareName, ratio, readUnit } from './units';
 
 describe('readUnit', () => {
   it('מזהה יחידה שלמה, בכל סוג של גרשיים', () => {
@@ -9,6 +9,13 @@ describe('readUnit', () => {
     expect(readUnit('כוסמין')).toBeNull();
     expect(readUnit('כפתור')).toBeNull();
     expect(readUnit('גזרים')?.form).toBe('גזרים');
+  });
+});
+
+describe('isBareName', () => {
+  it('מצרך שסופרים, עם תיאור או בלי, ושום דבר אחריו', () => {
+    for (const s of ['בצל', 'בצל גדול קצוץ', 'שורש סלרי', 'תפוח אדמה', 'ביצה להברשה']) expect(isBareName(s), s).toBe(true);
+    for (const s of ['בצל קצוץ עם', 'בצל לפי', 'חלב', 'כוס סוכר', 'בצל מזוגג', '']) expect(isBareName(s), s).toBe(false);
   });
 });
 
@@ -28,6 +35,7 @@ describe('adjustUnit', () => {
       ['בצל מגורר וסחוט', 2, 'בצלים מגוררים וסחוטים'],
       ['עגבניות בשלות', 1, 'עגבנייה בשלה'],
       ['כף גדושה סוכר', 2, 'כפות גדושות סוכר'],
+      ['כף מחוקה סוכר', 2, 'כפות מחוקות סוכר'],
       ['פלפל ירוק חריף', 1.5, 'פלפלים ירוקים חריפים'],
       ['תפוחי אדמה גדולים', 1, 'תפוח אדמה גדול'],
       ['ביצה גדולה', 2, 'ביצים גדולות'],

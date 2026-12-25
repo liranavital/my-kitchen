@@ -52,6 +52,7 @@ const UNITS: Unit[] = [
   unit('piece', 'קלח', 'קלחים', 'קלח', 'קלחי'),
 
   unit('count', 'תפוח אדמה', 'תפוחי אדמה'),
+  ...['תפו"א', 'תפוא'].map((w) => unit('count', w)),
   unit('count', 'ביצה', 'ביצים'),
   unit('count', 'חלמון', 'חלמונים'),
   unit('count', 'חלבון', 'חלבונים'),
@@ -91,7 +92,7 @@ const UNITS: Unit[] = [
   unit('count', 'תמר', 'תמרים'),
   unit('count', 'פטרייה', 'פטריות'),
   unit('count', 'כרישה', 'כרישות'),
-  unit('count', 'קולרבי', 'קולרבי'),
+  ...['קולרבי', 'אבוקדו', 'מנגו'].map((w) => unit('count', w)),
   { ...unit('count', 'נתח', 'נתחים', 'נתח', 'נתחי'), whole: true },
   unit('count', 'מנה', 'מנות', 'מנת'),
 ];
@@ -123,9 +124,9 @@ export const meansOne = ({ unit: u, form }: UnitRead): boolean => (form === u.on
 
 const soft = (w: string) => w.replace(/[םןץףך]$/, (c) => ({ ם: 'מ', ן: 'נ', ץ: 'צ', ף: 'פ', ך: 'כ' })[c]!);
 const REGULAR =
-  'גדול קטן קצוץ קלוף פרוס חתוך מגורר סחוט שלם בשל יבש אדום ירוק צהוב כתום סגול לבן שחור חריף מתוק חמוץ טחון כתוש מבושל רך שטוף מרוסק קפוא טרוף מלא גדוש שטוח שלוק עגול ארוך דק רחב קר חם מקולף מגולען מיובש מופשר צלוי מטוגן מפורק מעוך מסונן מומס מוקצף מיובש כבוש מעושן מלוח עדין אפוי שרוף חצוי קלוי מקורר סגור פתוח נקי';
+  'גדול קטן קצוץ קלוף פרוס חתוך מגורר סחוט שלם בשל יבש אדום ירוק צהוב כתום סגול לבן שחור חריף מתוק חמוץ טחון כתוש מבושל רך שטוף מרוסק קפוא טרוף מלא גדוש שטוח שלוק עגול ארוך דק רחב קר חם מקולף מגולען מיובש מופשר צלוי מטוגן מפורק מעוך מסונן מומס מוקצף מיובש כבוש מעושן מלוח עדין אפוי שרוף חצוי קלוי מקורר סגור פתוח נקי מחוק';
 /** "מגוררת" ו"מרוסקת", אבל "מתוקה" */
-const feminine = (w: string) => soft(w) + (/^מ(?!תוק|לא|לוח|עוך)/.test(w) ? 'ת' : 'ה');
+const feminine = (w: string) => soft(w) + (/^מ(?!תוק|לא|לוח|עוך|חוק)/.test(w) ? 'ת' : 'ה');
 const TO_MANY = new Map([
   ...REGULAR.split(' ').flatMap((w): [string, string][] => [[w, `${soft(w)}ים`], [feminine(w), `${soft(w)}ות`]]),
   ['בינוני', 'בינוניים'], ['בינונית', 'בינוניות'],
@@ -135,6 +136,7 @@ const TO_MANY = new Map([
 const TO_ONE = new Map([...TO_MANY].map(([one, many]) => [many, one]));
 
 const isAdjective = (w: string) => TO_MANY.has(w) || TO_ONE.has(w);
+export const areAdjectives = (text: string): boolean => text.trim().split(/\s+/).every((w) => isAdjective(w.replace(/^ו(?=[א-ת]{3})/, '')));
 
 /**
  * מתאים את התארים שמיד אחרי השם: "בצל גדול קצוץ" ← "בצלים גדולים קצוצים".
@@ -169,9 +171,18 @@ const takesName = (u: Unit) => u.kind !== 'count' || u.manyOf !== u.many || u.on
 
 /** מצרך ביחיד ובלי מספר הוא אחד: "ביצה", "בצל גדול קצוץ", "שורש סלרי", "ביצה להברשה". מילה לא מוכרת אחריו היא ספק */
 export function isSingle({ unit: u, form }: UnitRead, after: string): boolean {
-  if (u.kind !== 'count' || (form !== u.one && form !== u.oneOf) || UNCOUNTED.test(form + after)) return false;
+  // "תפו"א" ו"אבוקדו" נכתבים אותו דבר ביחיד וברבים, ולכן לבדם הם לא "אחד"
+  if (u.kind !== 'count' || u.one === u.many || (form !== u.one && form !== u.oneOf) || UNCOUNTED.test(form + after)) return false;
   const next = after.match(/^\s+(ו?)([א-ת]+)/)?.[2];
   return !next || takesName(u) || isAdjective(next) || (/^(?:ל[א-ת]{2}|או$)/.test(next) && next !== 'לפי');
+}
+
+/** שם של מצרך שסופרים ולא יותר: "בצל גדול", "שורש סלרי", "ביצה להברשה". לא "בצל קצוץ עם" */
+export function isBareName(text: string): boolean {
+  const u = readUnit(text);
+  const words = u ? text.slice(u.form.length).trim().split(/\s+/).filter(Boolean) : [];
+  if (u && takesName(u.unit)) words.shift();
+  return u?.unit.kind === 'count' && words.every((w) => areAdjectives(w) || /^ל(?!פי$)[א-ת]{3,}$/.test(w));
 }
 
 /** היחידה בצורה שמתאימה לכמות, ואחריה שאר השורה. צורה שכבר מתאימה נשארת כמו שכתבו אותה */

@@ -24,7 +24,7 @@ const DESCRIPTORS = new Set([
   'פרוסות', 'פרוסה', 'חתוך', 'חתוכה', 'חתוכים', 'חתוכות', 'כתוש', 'כתושה', 'כתושים', 'כתושות', 'גרוס', 'גרוסה', 'דק', 'דקה', 'דקים', 'דקות',
   'שטוף', 'שטופה', 'שטופים', 'שטופות', 'מופשר', 'מופשרת', 'מופשרים', 'קר', 'קרה', 'קרים', 'קרות', 'חם', 'חמה', 'חמים', 'חמימים',
   'מסונן', 'מסוננת', 'מסוננים', 'סחוטים', 'מבושל', 'מבושלת', 'מבושלים', 'מבושלות', 'קלוי', 'קלויים', 'קלויות', 'פושרת', 'גדושה', 'גדושות',
-  'מגולען', 'מגולענים', 'מגולענות', 'מפורק', 'מפוררת', 'מפורר', 'מנוקה', 'מנוקים', 'מוקצף', 'מוקצפת', 'רכות', 'שלמות', 'שלוק', 'שטוחה', 'שטוחות', 'מלאה', 'מלאות', 'שלוקים', 'מקולפים', 'מקולפות',
+  'מגולען', 'מגולענים', 'מגולענות', 'מפורק', 'מפוררת', 'מפורר', 'מנוקה', 'מנוקים', 'מוקצף', 'מוקצפת', 'רכות', 'שלמות', 'שלוק', 'שטוחה', 'שטוחות', 'מלאה', 'מלאות', 'מחוקה', 'מחוקות', 'שלוקים', 'מקולפים', 'מקולפות',
 ]);
 /** אותו תואר, אבל בסופר זה מוצר אחר: בשר קצוץ, פפריקה חמה, שמרים טריים */
 const PRODUCTS: [noun: RegExp, words: RegExp][] = [
@@ -51,6 +51,9 @@ function variety(note: string): string {
   return isNote ? ' ' : ` (${words.join(' ')}) `;
 }
 
+/** תפו"א הם תפוחי אדמה, גם ברשימת הקניות וגם בשלבים */
+const POTATO = /(?<![א-ת])תפו["'״׳”]{0,2}א(?![א-ת])/g;
+
 export interface IngredientParts {
   qty: number | null;
   /** סוף טווח: ב-"2-3 עגבניות" קונים שלוש */
@@ -72,9 +75,11 @@ export function splitIngredient(line: string): IngredientParts {
   // "קורט מלח", "מעט שמן" – מידה בלי מספר
   if (p.qty === null && LOOSE_MEASURES.has(first) && rest.includes(' ')) rest = rest.slice(first.length).trim();
   const words = rest.split(' ').filter((w, _, all) => w && !isDescriptor(w, all[0]));
+  // "2 כוסות של קמח", "כף גדושה של פפריקה"
+  if (words[0] === 'של' && words.length > 1) words.shift();
   const cut = words.findIndex((w) => INSTRUCTION.test(w));
   const name = (cut > 0 ? words.slice(0, cut) : words).join(' ');
-  return { qty: p.single ? 1 : p.qty, qtyMax: p.qtyMax ?? undefined, unit: p.unit, name: name || rest };
+  return { qty: p.single ? 1 : p.qty, qtyMax: p.qtyMax ?? undefined, unit: p.unit, name: (name || rest).replace(POTATO, 'תפוחי אדמה') };
 }
 
 /* ---------- האם המצרך מוזכר בשלב ---------- */
