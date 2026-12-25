@@ -64,17 +64,31 @@ describe('searchRecipes', () => {
     expect(await titles(fetch)).toEqual(['עוגה א', 'עוגה ב']);
   });
 
+  it('סרטונים ורשתות חברתיות לא מוצעים, ואתר שרק נגמר באותה אות כן', async () => {
+    const hosts = ['youtube.com', 'youtu.be', 'm.facebook.com', 'instagram.com', 'www.tiktok.com', 'pinterest.co.uk', 'x.com', 'www.reddit.com', 'he.wikipedia.org', 'linkedin.com', 'www.max-example.co.il', 'www.felix.com'];
+    const fetch = web(...hosts.map((host) => result({ title: `עוגה ${host}`, url: `https://${host}/recipe` })));
+    expect(await titles(fetch)).toEqual(['עוגה www.max-example.co.il', 'עוגה www.felix.com']);
+  });
+
+  it('תוצאה בלי שם אתר ובלי תיאור: כתובת האתר, ובלי מילים שלא נכתבו', async () => {
+    const { body } = await searchRecipes('עוגה', env, web(result({ title: 'עוגה', url: 'https://www.b-example.co.il/x', profile: undefined, description: undefined })));
+    expect(body).toMatchObject({ results: [{ title: 'עוגה', site: 'b-example.co.il', summary: '' }] });
+  });
+
   it('shortens long descriptions and long lists', async () => {
     const { body } = await searchRecipes('עוגה', env, web(...Array.from({ length: 20 }, (_, i) => result({ url: `https://a-example.com/${i}`, description: 'מילה '.repeat(100) }))));
     const results = 'results' in body ? body.results : [];
     expect(results).toHaveLength(10);
     expect(results[0].summary.length).toBeLessThanOrEqual(111);
     expect(results[0].summary.endsWith('…')).toBe(true);
+    expect(results[0].summary).toMatch(/^(מילה )+מילה…$/); // לא נחתך באמצע מילה
   });
 
   it.each<[string, FetchFn, number, string]>([
     ['a wrong key', provider({ error: {} }, 401), 503, 'bad_key'],
     ['a wrong key, the way Brave says it', provider({ error: { code: 'SUBSCRIPTION_TOKEN_INVALID', status: 422 } }, 422), 503, 'bad_key'],
+    ['a key that was blocked', provider({ error: {} }, 403), 503, 'bad_key'],
+    ['the paid quota is over', provider({ error: {} }, 402), 429, 'busy'],
     ['too many requests', provider({ error: { code: 'RATE_LIMITED' } }, 429), 429, 'busy'],
     ['a bad question', provider({ error: { code: 'VALIDATION' } }, 422), 502, 'failed'],
     ['a provider that is down', provider('oops', 500), 502, 'failed'],

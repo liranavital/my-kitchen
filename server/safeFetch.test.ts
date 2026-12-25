@@ -7,7 +7,7 @@ const redirect = (location: string, status = 302) => new Response(null, { status
 const codeOf = (p: Promise<unknown>) => p.then(() => 'ok', (e) => (e instanceof FetchFailure ? e.code : `לא צפוי: ${e}`));
 
 describe('publicUrl', () => {
-  it.each(['https://www.example.com/recipe?id=3', 'http://example.co.il/מתכון/עוגה', 'https://xn--4dbcyzi5a.xn--4dbrk0ce/', 'https://example.com./a', ' https://example.com:443/ '])('allows %s', (u) =>
+  it.each(['https://www.example.com/recipe?id=3', 'http://example.co.il/מתכון/עוגה', 'https://xn--4dbcyzi5a.xn--4dbrk0ce/', 'https://example.com./a', ' https://example.com:443/ ', 'https://www.home-example.com/a', 'https://test.example.com/'])('allows %s', (u) =>
     expect(publicUrl(u)).not.toBeNull(),
   );
 
@@ -15,7 +15,7 @@ describe('publicUrl', () => {
     // לא אתר בכלל
     'שלום', '', 'file:///etc/passwd', 'ftp://example.com/', 'javascript:alert(1)', 'data:text/html,hi', 'gopher://example.com/',
     // פורט או סיסמה בכתובת
-    'http://example.com:8080/', 'https://example.com:22/', 'https://user:pass@example.com/', 'https://user@example.com/', 'https://example.com@127.0.0.1/',
+    'http://example.com:8080/', 'https://example.com:22/', 'https://user:pass@example.com/', 'https://user@example.com/', 'https://:pass@example.com/', 'https://example.com@127.0.0.1/',
     // המחשב עצמו, בכל צורה
     'http://localhost/', 'http://LOCALHOST/', 'http://localhost./', 'http://app.localhost/', 'http://127.0.0.1/', 'http://127.0.0.1./', 'http://127.1/', 'http://127.255.255.254/',
     'http://2130706433/', 'http://0x7f000001/', 'http://0x7f.0.0.1/', 'http://0177.0.0.1/', 'http://017700000001/', 'http://0/', 'http://0.0.0.0/', 'http://１２７.0.0.1/', 'http://127。0。0。1/',
@@ -24,7 +24,7 @@ describe('publicUrl', () => {
     // IPv6, כולל IPv4 עטוף
     'http://[::1]/', 'http://[::]/', 'http://[fe80::1]/', 'http://[fc00::1]/', 'http://[fd12:3456::1]/', 'http://[::ffff:127.0.0.1]/', 'http://[::ffff:7f00:1]/', 'http://[64:ff9b::7f00:1]/', 'http://[2606:4700::1111]/',
     // שמות פנימיים
-    'http://router/', 'http://printer.local/', 'http://metadata.google.internal/', 'http://nas.lan/', 'http://db.corp/', 'http://x.home.arpa/', 'http://service.intranet/', 'http://a.localdomain/', 'http://example..com/',
+    'http://router/', 'http://printer.local/', 'http://metadata.google.internal/', 'http://nas.lan/', 'http://db.corp/', 'http://x.home.arpa/', 'http://service.intranet/', 'http://a.localdomain/', 'http://a.private/', 'http://a.test/', 'http://example..com/',
   ])('refuses %s', (u) => expect(publicUrl(u)).toBeNull());
 });
 
@@ -75,6 +75,18 @@ describe('safeFetch', () => {
     expect(await codeOf(safeFetch('https://example.com/', opts(async () => page('x', { headers: { 'content-type': 'text/html', 'content-length': '99999999' } }))))).toBe('too_large');
   });
 
+  it('דף שמגיע בחתיכות מתחבר בסדר, בלי לאבד אות', async () => {
+    const text = `<p>${'מתכון של אמא. '.repeat(20)}</p>`;
+    const bytes = new TextEncoder().encode(text);
+    const pieces = new ReadableStream({
+      start(c) {
+        for (let i = 0; i < bytes.length; i += 77) c.enqueue(bytes.slice(i, i + 77));
+        c.close();
+      },
+    });
+    expect(new TextDecoder().decode((await safeFetch('https://example.com/', opts(async () => page(pieces)))).bytes)).toBe(text);
+  });
+
   it('accepts only the content types that were asked for', async () => {
     for (const type of ['application/json', 'application/pdf', 'image/png', '']) {
       const res = new Response(new Uint8Array([1]), type ? { headers: { 'content-type': type } } : {});
@@ -82,7 +94,7 @@ describe('safeFetch', () => {
     }
   });
 
-  it.each([[404, 'not_found'], [410, 'not_found'], [401, 'blocked'], [403, 'blocked'], [429, 'blocked'], [503, 'blocked'], [500, 'failed'], [418, 'failed'], [304, 'failed']])('status %i means %s', async (status, code) => {
+  it.each([[404, 'not_found'], [410, 'not_found'], [401, 'blocked'], [402, 'blocked'], [403, 'blocked'], [406, 'blocked'], [451, 'blocked'], [429, 'blocked'], [503, 'blocked'], [500, 'failed'], [418, 'failed'], [304, 'failed']])('status %i means %s', async (status, code) => {
     expect(await codeOf(safeFetch('https://example.com/', opts(async () => new Response(null, { status }))))).toBe(code);
   });
 

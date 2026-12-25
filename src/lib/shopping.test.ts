@@ -76,6 +76,9 @@ describe('grouping and sharing', () => {
     expect(text).toContain('☐ 2 עגבניות');
     expect(text).not.toContain('ביצים');
   });
+  it('ההודעה מסודרת לפי מחלקות, ובכל מחלקה לפי האל"ף-בי"ת', () => {
+    expect(shoppingShareText(addToList([], ['2 גזרים', 'חלב', '3 בצלים'])).split('\n').slice(1)).toEqual(['', '*🥬 ירקות ופירות*', '☐ 3 בצלים', '☐ 2 גזרים', '', '*🥚 חלב וביצים*', '☐ חלב']);
+  });
 });
 
 describe('measure words without a number', () => {
@@ -139,6 +142,12 @@ describe('רשימה שנשמרה בטלפון', () => {
     expect(reviveList('{')).toEqual([]);
     expect(reviveList('{"a":1}')).toEqual([]);
     expect(reviveList('[null, 5, {"name": "חלב"}]')).toMatchObject([{ name: 'חלב', unit: '', qty: null, checked: false, from: [], aisle: 'dairy' }]);
+    const broken = { name: 'חלב', qty: 2, from: ['עוגה', 5], parts: { עוגה: null, חלה: { unit: 3, qty: 1 }, פשטידה: { unit: '', qty: 'א' }, מרק: { unit: '', qty: 2 } } };
+    expect(reviveList(JSON.stringify([broken, { name: ' ' }]))).toMatchObject([{ qty: 2, from: ['עוגה'] }]);
+    expect(reviveList(JSON.stringify([broken]))[0].parts).toEqual({ מרק: { unit: '', qty: 2 } });
+  });
+  it('מה שכתבה בעצמה נשאר במילים שלה גם אחרי שסגרה את האפליקציה', () => {
+    expect(reviveList(JSON.stringify(addToList([], ['חלב, 3%', 'נייר טואלט, 48 גלילים']))).map(itemLabel)).toEqual(['חלב, 3%', 'נייר טואלט, 48 גלילים']);
   });
 });
 
@@ -193,6 +202,10 @@ describe('חיבור כמויות', () => {
       ['חופן פטרוזיליה קצוצה', 'פטרוזיליה'],
       ['2 כפיות אבקת אפייה', 'אבקת אפייה'],
       ['קורט פלפל שחור', 'פלפל שחור'],
+      ['מעט מלח', 'מלח'],
+      ['קצת שמן זית', 'שמן זית'],
+      ...['שמיר', 'בזיליקום', 'עירית', 'מרווה', 'פפריקה'].map((name): [string, string] => [`¼ כוס ${name}`, name]),
+      ['½ צרור פטרוזיליה', '1 צרור פטרוזיליה'],
       // כוסות של קמח, סוכר וחלב נשארות, וגם עשבים כשצריך הרבה
       ['2 כוסות קמח', '2 כוסות קמח'],
       ['½ כוס סוכר', '½ כוס סוכר'],
@@ -258,6 +271,8 @@ describe('חיבור כמויות', () => {
     ['מלפפון, עגבניה, בצל, הכל קצוץ', ['1 מלפפון', '1 עגבניה', '1 בצל']],
     ['מלח, פלפל, כמון, קצת מכל אחד', ['מלח', 'פלפל', 'כמון']],
     ['חצי קילו בשר טחון, בקר או הודו', ['½ קילו בשר טחון']],
+    ['100 גרם חמאה, שמן או מרגרינה', ['100 גרם חמאה']],
+    ['2 עגבניות (שרי, מלח, או תמר), מלפפון', ['2 עגבניות', '1 מלפפון']],
   ])('ממתכון, "%s": כל דבר בשורה משלו', (line, expected) => {
     expect(addFromRecipe([], [line], [line], 'סלט').map(itemLabel)).toEqual(expected);
   });
@@ -341,6 +356,17 @@ describe('שינוי מספר המנות אחרי שהמתכון כבר ברשי
     list = addFromRecipe(list, twelve, twelve, 'קציצות');
     expect(labels(list)).toContain('8 ביצים');
     expect(list.find((i) => i.name === 'ביצים')?.from).toEqual(['קציצות', 'עוגה']);
+  });
+
+  it('מה שכבר בסל לא משתנה', () => {
+    const bought = start().map((i) => ({ ...i, checked: true }));
+    expect(twelve.some((line) => isAmountChanged(bought, line, twelve, 'קציצות'))).toBe(false);
+    const again = addFromRecipe(bought, ['2 ביצים'], six, 'קציצות');
+    expect(labels(addFromRecipe(again, ['4 ביצים'], twelve, 'קציצות')).filter((l) => l.includes('ביצים'))).toEqual(['2 ביצים', '4 ביצים']);
+  });
+
+  it('אותה כמות ביחידה אחרת היא לא שינוי', () => {
+    expect(isAmountChanged(addFromRecipe([], ['½ ק"ג קמח'], ['½ ק"ג קמח'], 'חלה'), '500 גרם קמח', ['500 גרם קמח'], 'חלה')).toBe(false);
   });
 
   it('מעדכנים רק את מה שבחרה', () => {

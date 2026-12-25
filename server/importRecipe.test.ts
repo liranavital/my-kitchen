@@ -44,6 +44,22 @@ describe('importRecipe', () => {
       expect(await importRecipe(LINK, { fetch: site({ ...pages, 'https://www.taim-example.com/big.jpg': bad, 'https://cdn.taim-example.com/small.webp': bad }) })).toMatchObject({ status: 200, body: { recipe: { title: 'מרק כתום', image: null } } });
   });
 
+  it('כל סוג תמונה שהטלפון מציג מתקבל, ואחרי שלוש שלא נפתחו מפסיקים לנסות', async () => {
+    const big = 'https://www.taim-example.com/big.jpg';
+    for (const type of ['image/jpg', 'image/png', 'image/webp', 'image/avif', 'image/gif'])
+      expect(await importRecipe(LINK, { fetch: site({ [LINK]: () => reply(html(), 'text/html'), [big]: () => reply(JPEG, type) }) }), type).toMatchObject({ body: { recipe: { image: `data:${type};base64,/9j/4A==` } } });
+    const many = Array.from({ length: 9 }, (_, i) => `/${i}.jpg`);
+    const fetch = site({ [LINK]: () => reply(html({ ...recipe, image: many }), 'text/html') });
+    expect(await importRecipe(LINK, { fetch })).toMatchObject({ status: 200, body: { recipe: { image: null } } });
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+
+  it('דף כבד ותמונה כבדה, כמו שיש באתרים, עדיין נקראים', async () => {
+    const heavy = 3.5 * 1024 * 1024;
+    const fetch = site({ [LINK]: () => reply(html(recipe, `<script>${'x'.repeat(heavy)}</script>`), 'application/xhtml+xml'), 'https://www.taim-example.com/big.jpg': () => reply(new Uint8Array(heavy), 'image/jpeg') });
+    expect(await importRecipe(LINK, { fetch })).toMatchObject({ status: 200, body: { recipe: { title: 'מרק כתום', image: expect.stringMatching(/^data:image\/jpeg/) } } });
+  });
+
   it('applies the same address rules to the picture', async () => {
     const fetch = site({ [LINK]: () => reply(html({ ...recipe, image: ['http://169.254.169.254/x.png', 'http://localhost/x.png', 'file:///x.png'] }), 'text/html') });
     expect(await importRecipe(LINK, { fetch })).toMatchObject({ status: 200, body: { recipe: { image: null } } });
@@ -72,6 +88,11 @@ describe('importRecipe', () => {
       [`${LINK}?id=5&utm_source=whatsapp&fbclid=abc#top`]: () => reply(html(), 'text/html'),
     });
     expect(await importRecipe('https://short-example.com/x', { fetch })).toMatchObject({ body: { recipe: { source: { url: `${LINK}?id=5` } } } });
+  });
+
+  it('סימני מעקב מכל המקורות יורדים מהקישור, ומה ששייך לכתובת נשאר', async () => {
+    const tracked = `${LINK}?p=5&gclid=1&igshid=2&mc_cid=3&MC_EID=4&utm_medium=x&my_gclid=6&gclid_x=7`;
+    expect(await importRecipe(tracked, { fetch: site({ [tracked]: () => reply(html(), 'text/html') }) })).toMatchObject({ body: { recipe: { source: { url: `${LINK}?p=5&my_gclid=6&gclid_x=7` } } } });
   });
 
   it('without a recipe in the page, returns what it did find', async () => {
