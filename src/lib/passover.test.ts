@@ -18,7 +18,8 @@ describe('isPassover', () => {
     expect(days).toEqual([false, true, true, true, true, true, false]);
     // תשפ"ו: ערב פסח ב-1 באפריל 2026
     expect([30, 31].map((d) => isPassover(new Date(2026, 2, d)))).toEqual([false, true]);
-    expect(isPassover(new Date(2026, 3, 8, 23))).toBe(true);
+    expect(isPassover(new Date(2026, 3, 8, 15))).toBe(true);
+    expect(isPassover(new Date(2026, 3, 8, 23))).toBe(false); // מחשיך, והחג יצא
     expect(isPassover(new Date(2026, 3, 9))).toBe(false);
   });
 });

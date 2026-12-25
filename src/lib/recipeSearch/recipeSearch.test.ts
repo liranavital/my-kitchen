@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BookRecipe } from '../../data/recipes';
 import { FIXTURES } from '../../test/fixtures';
-import { ideasFor, ideasOutsideBook, searchCollection } from './demo';
+import { ingredientKey } from '../pantry';
+import { ideasFor, ideasFromHome, ideasOutsideBook, searchCollection } from './demo';
 
 const collection: BookRecipe[] = FIXTURES.map((r) => ({ ...r, starter: true }));
 const titles = (q: string) => searchCollection(q, collection).map((f) => f.title);
@@ -70,6 +71,50 @@ describe('ideasFor', () => {
     const pesach = ideasFor('baking', [], new Date(2027, 3, 23, 10), 50);
     expect(pesach.every((r) => r.occasions?.includes('pesach') || !/קמח(?! מצה)|שמרים/.test(r.ingredients.join(' ')))).toBe(true);
     expect(ideasFor('soups', [], new Date(2026, 8, 21, 10))).toEqual([]);
+  });
+});
+
+describe('ideas follow the calendar', () => {
+  const names = (category: Parameters<typeof ideasFor>[0], d: Date) => ideasFor(category, [], d, 50).map((r) => r.title);
+  it('no doughnuts or hamantaschen among the desserts of June', () => {
+    const june = names('desserts', new Date(2027, 5, 21, 10)).join();
+    expect(june).not.toMatch(/סופגניות|אוזני המן|לחנוכה|לפסח/);
+    expect(names('desserts', new Date(2026, 11, 2, 10)).join()).toMatch(/סופגניות/);
+  });
+  it('the holidays page shows the coming holiday, also when it is far', () => {
+    expect(names('holidays', new Date(2027, 6, 20, 10))).toContain('עוגת דבש');
+    expect(names('holidays', new Date(2027, 6, 20, 10)).join()).not.toMatch(/סופגניות|מצה|אוזני המן/);
+    expect(names('holidays', new Date(2027, 2, 15, 10))).toContain('אוזני המן במילוי תמרים');
+  });
+  it('mufleta when Passover ends, not before', () => {
+    expect(names('baking', new Date(2027, 3, 28, 15)).join()).not.toContain('מופלט');
+    expect(names('baking', new Date(2027, 3, 28, 22))[0]).toContain('מופלט');
+    expect(names('baking', new Date(2027, 5, 21, 10)).join()).not.toContain('מופלט');
+  });
+});
+
+describe('ideasFromHome', () => {
+  const have = (...items: string[]) => items.map(ingredientKey);
+  const summer = new Date(2027, 5, 21, 10);
+  const titlesOf = (items: string[], now = summer, book: { id: string; title: string }[] = []) => ideasFromHome(have(...items), book, now).map((m) => m.recipe.title);
+
+  it('zucchini and milk: what is made of zucchini, and what is missing', () => {
+    const [first] = ideasFromHome(have('קישואים', 'חלב'), [], summer);
+    expect(first.recipe.title).toBe('פשטידת קישואים');
+    expect(first.missing).toContain('ביצים');
+    for (const m of ideasFromHome(have('קישואים', 'חלב'), [], summer)) expect(m.recipe.ingredients.join(), m.recipe.title).toContain('קישוא');
+  });
+  it('three at most, never what she has or took out, and nothing when nothing is close', () => {
+    expect(titlesOf(['ביצים', 'חלב', 'בצל']).length).toBeLessThanOrEqual(3);
+    expect(titlesOf(['קישואים', 'חלב'], summer, [{ id: 'x', title: 'פשטידת קישואים' }])).not.toContain('פשטידת קישואים');
+    expect(titlesOf([])).toEqual([]);
+    expect(titlesOf(['אבוקדו'])).toEqual([]);
+  });
+  it('no chametz on Passover, no holiday dishes far from the holiday, nothing on Yom Kippur', () => {
+    const milk = ['ביצים', 'חלב', 'חמאה', 'שמרים'];
+    for (const m of ideasFromHome(have(...milk), [], new Date(2027, 3, 24, 10))) expect(m.recipe.ingredients.join(), m.recipe.title).not.toMatch(/קמח(?! מצה)|שמרים/);
+    expect(titlesOf(milk).join()).not.toMatch(/סופגניות|אוזני המן|מופלט/);
+    expect(titlesOf(milk, new Date(2026, 8, 21, 10))).toEqual([]);
   });
 });
 

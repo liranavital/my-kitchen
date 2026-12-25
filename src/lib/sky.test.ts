@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { greetingFor, hanukkahCandlesTonight, moonPath, shabbatCandlesTonight, skySlot, sunTimes } from './sky';
+import { cookingDay, greetingFor, hanukkahCandlesTonight, moonPath, shabbatCandlesTonight, skySlot, sunTimes } from './sky';
 
 describe('moonPath', () => {
   it('is dark at the start of the Hebrew month and full in the middle', () => {
@@ -71,5 +71,18 @@ describe('greetingFor', () => {
   });
   it('Shabbat from candle lighting until it is over', () => {
     expect([at(25, 10), at(25, 18), at(26, 9), at(26, 21), at(27, 9)]).toEqual(['בוקר טוב', 'שבת שלום', 'שבת שלום', 'שבוע טוב', 'בוקר טוב']);
+  });
+});
+
+describe('cookingDay', () => {
+  const dayOf = (now: Date) => cookingDay(now).getDate();
+  it('an ordinary day lasts until midnight, Shabbat and the last day of a holiday until dark', () => {
+    expect(dayOf(israel('2026-11-18T22:00', '+02:00'))).toBe(18);
+    expect(dayOf(israel('2026-11-20T21:00', '+02:00'))).toBe(20); // ליל שבת
+    expect(dayOf(israel('2026-11-21T15:00', '+02:00'))).toBe(21);
+    expect(dayOf(israel('2026-11-21T21:00', '+02:00'))).toBe(22);
+    expect(dayOf(israel('2027-04-27T21:00', '+03:00'))).toBe(27); // עוד לא היום האחרון
+    expect(dayOf(israel('2027-04-28T19:00', '+03:00'))).toBe(28);
+    expect(dayOf(israel('2027-04-28T20:30', '+03:00'))).toBe(29);
   });
 });

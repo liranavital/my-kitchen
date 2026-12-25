@@ -6,10 +6,12 @@ import type { Recipe } from '../types';
 import { nextHoliday } from './hebcal';
 import { isHeaderLine } from './scale';
 import { normalize } from './search';
+import { cookingDay } from './sky';
 
 /** יומיים לפני החג הבית כבר נקי ואף אחד לא קונה קמח */
 const DAYS_BEFORE = 2;
-export const isPassover = (date: Date): boolean => nextHoliday(date, DAYS_BEFORE)?.occasion.id === 'pesach';
+/** עד שמחשיך ביום האחרון. אחר כך זו כבר מימונה */
+export const isPassover = (now: Date): boolean => nextHoliday(cookingDay(now), DAYS_BEFORE)?.occasion.id === 'pesach';
 
 const CHAMETZ = [
   'קמח סולת חיטה שעורה שיפון כוסמין שיבולת קוואקר גריסים גריסי בורגול קוסקוס פתיתים',

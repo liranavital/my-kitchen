@@ -1,8 +1,11 @@
 import { COLLECTION, type BookRecipe } from '../../data/recipes';
 import type { CategoryId, Recipe, RecipeDraft } from '../../types';
-import { nextHoliday } from '../hebcal';
-import { suggestForToday } from '../recommend';
+import { cookFromHome, type HomeMatch } from '../basics';
+import { holidaysNear, isYomKippur } from '../hebcal';
+import { offerable } from '../passover';
+import { notItsHoliday, suggestForToday } from '../recommend';
 import { findRecipes, normalize, searchTerms } from '../search';
+import { cookingDay } from '../sky';
 import { timeLabel } from '../waiting';
 import type { FoundRecipe, RecipeSearch } from './types';
 
@@ -46,11 +49,32 @@ export function ideasOutsideBook(query: string, book: Pick<Recipe, 'id' | 'title
 }
 
 /** "עוגיות לפסח" בחנוכה הן לא רעיון */
-const nearPassover = (now: Date) => nextHoliday(now, 21)?.occasion.id === 'pesach';
+const onlyPesach = (r: Recipe) => !!r.occasions?.length && r.occasions.every((o) => o === 'pesach');
+/** כמה רחוק מסתכלים כדי למצוא את החג הבא. בין שבועות לראש השנה עוברים כארבעה חודשים */
+const NEXT_HOLIDAY = 150;
+
+/** רעיונות שמתאימים לתאריך: בלי סופגניות ביוני. בדף של החגים, המאכלים של החג הבא */
+function timely(pool: Recipe[], category: CategoryId, now: Date): Recipe[] {
+  const day = cookingDay(now);
+  const nearPesach = holidaysNear(day, 21).some((m) => m.occasion.id === 'pesach');
+  const far = notItsHoliday(now);
+  const fits = pool.filter((r) => r.categories.includes(category) && !far(r) && (nearPesach || !onlyPesach(r)));
+  if (category !== 'holidays' || fits.length > 0) return fits;
+  const coming = holidaysNear(day, NEXT_HOLIDAY).map((m) => pool.filter((r) => r.categories.includes(category) && r.occasions?.includes(m.occasion.id)));
+  return coming.find((dishes) => dishes.length > 0) ?? [];
+}
 
 /** כמה רעיונות מסוג אחד, מתחלפים כל יום ומתאימים לעונה ולחג */
 export const ideasFor = (category: CategoryId, book: Pick<Recipe, 'id' | 'title'>[], now: Date, limit = 3): Recipe[] =>
-  suggestForToday(notIn(book, ideas).filter((r) => r.categories.includes(category) && (nearPassover(now) || !r.occasions?.includes('pesach'))), { now, limit }).map((s) => s.recipe);
+  suggestForToday(timely(notIn(book, ideas), category, now), { now, limit }).map((s) => s.recipe);
+
+/** רעיונות לפי מה שיש בבית: רק מה שכמעט אפשר לבשל, ורק עם הדבר העיקרי שסימנה, אם סימנה כזה */
+export function ideasFromHome(have: string[], book: Pick<Recipe, 'id' | 'title'>[], now: Date, limit = 3): HomeMatch[] {
+  if (isYomKippur(now)) return [];
+  const far = notItsHoliday(now);
+  const { matches, close } = cookFromHome(offerable(notIn(book, ideas), now).filter((r) => !far(r)), have);
+  return close ? matches.filter((m) => m.main || !matches.some((other) => other.main)).slice(0, limit) : [];
+}
 
 function notIn(book: Pick<Recipe, 'id' | 'title'>[], recipes: Recipe[]): Recipe[] {
   const ids = new Set(book.map((r) => r.id));

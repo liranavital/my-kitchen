@@ -3,12 +3,12 @@
  * כל שיקול מוסיף נקודות, והסיבה החזקה ביותר מוצגת לאמא במילים.
  */
 import type { Recipe } from '../types';
-import { featuredOccasion, isQuietDay, isYomKippur } from './hebcal';
+import { daysUntilShabbat, featuredOccasion, holidaysNear, isMimouna, isQuietDay, isYomKippur, OCCASIONS, type Occasion } from './hebcal';
 import { matchPantry } from './pantry';
 import { offerable } from './passover';
-import { recipesForOccasion } from './search';
+import { holidaysOfDish, isShabbatDish, recipesForOccasion } from './search';
 import { offSeason, seasonalReason } from './season';
-import { shabbatOver } from './sky';
+import { cookingDay, shabbatCandlesTonight } from './sky';
 import { readyIn } from './waiting';
 
 export interface Suggestion {
@@ -40,11 +40,48 @@ function luck(id: string, day: number): number {
   return ((h ^ (h >>> 13)) >>> 0) / 2 ** 32;
 }
 
+/** רחוק מזה, מאכל של חג הוא לא רעיון: סופגניות ביוני */
+const HOLIDAY_AHEAD = 21;
+
+/** מזהה מאכל של חג שלא עכשיו: כבר נגמר, או רחוק. מופלטה רק במימונה, כי לפניה פסח */
+export function notItsHoliday(now: Date): (recipe: Recipe) => boolean {
+  const day = cookingDay(now);
+  const near = new Set(holidaysNear(day, HOLIDAY_AHEAD).map((m) => m.occasion.id));
+  if (isMimouna(day)) near.add('mimouna');
+  return (recipe) => {
+    const holidays = holidaysOfDish(recipe);
+    if (!holidays) return false;
+    return holidays.length > 0 ? !holidays.some((id) => near.has(id)) : near.size === 0;
+  };
+}
+
+interface Moment {
+  occasion: Occasion;
+  /** כמה נקודות מקבל מתכון שמתאים */
+  points: number;
+  /** החג כאן או ממש מתקרב, ולכן תמיד מוצע גם משהו שלו */
+  now: boolean;
+}
+
+/** למה מתכוננים עכשיו. חג, ולידו גם שבת, מיום חמישי ועד שהיא נכנסת: אחרי זה מה שהוכן הוכן */
+function momentsOf(now: Date): Moment[] {
+  const day = cookingDay(now);
+  const featured = featuredOccasion(day);
+  const holiday = featured?.occasion.id === 'shabbat' ? null : featured;
+  const preparing = daysUntilShabbat(day) <= 1 && day.getDay() !== 6 && !shabbatCandlesTonight(now);
+  return [
+    ...(isMimouna(day) ? [{ occasion: OCCASIONS.mimouna, points: 4, now: true }] : []),
+    ...(holiday ? [{ occasion: holiday.occasion, points: 4, now: holiday.daysUntil <= 3 }] : []),
+    ...(preparing ? [{ occasion: OCCASIONS.shabbat, points: 2.5, now: false }] : []),
+  ];
+}
+
 const occasionReason = (label: string, id: string) => (id === 'yom-kippur' ? 'מתאים לערב יום כיפור' : `מתאים ל${label.replace(/^ה/, '')}`);
 
 /**
  * הצעות להיום, הטובה ביותר קודם. קבוע לאורך היום, ומתחלף בחצות.
  * מה שכבר הוצע ראשון מתחילת השבוע יורד למטה. אחרת מתכון אהוב אחד היה מוצע כל יום.
+ * מאכל של חג יורד מחוץ לחג, ובחג עצמו תמיד יש אחד כזה בין שלוש ההצעות הראשונות.
  * ביום כיפור אין הצעות, בימי צום ואבל אין סיבות שמחות, ובפסח אין חמץ.
  */
 export function suggestForToday(recipes: Recipe[], { now = new Date(), have = [], limit = 3 }: SuggestOptions = {}): Suggestion[] {
@@ -62,17 +99,17 @@ function rank(book: Recipe[], now: Date, have: string[], limit: number, offered:
   const recipes = offerable(book, now);
   const quiet = isQuietDay(now);
   const day = dayNumber(now);
-  const featured = featuredOccasion(now);
-  const moment = featured?.occasion.id === 'shabbat' && shabbatOver(now) ? null : featured;
-  const festive = new Set(moment ? recipesForOccasion(recipes, moment.occasion.id).map((r) => r.id) : []);
+  const moments = momentsOf(now).map((m) => ({ ...m, fits: new Set(recipesForOccasion(recipes, m.occasion.id)) }));
+  const farHoliday = notItsHoliday(now);
+  const preparing = moments.some((m) => m.occasion.id === 'shabbat');
   const pantry = new Map((have.length ? matchPantry(recipes, have) : []).map((m) => [m.recipe.id, m]));
 
   const scored = recipes.map((recipe): Suggestion => {
     const reasons: [number, string][] = [];
     const hot = offSeason(recipe, now);
     // בשבת של קיץ מרק מהביל הוא לא "מתאים לשבת" לפני מנה קלילה
-    const shabbat = moment?.occasion.id === 'shabbat';
-    if (moment && festive.has(recipe.id) && !(shabbat && hot)) reasons.push([shabbat ? 2.5 : 4, occasionReason(moment.occasion.label, moment.occasion.id)]);
+    const moment = moments.find((m) => m.fits.has(recipe) && !(m.occasion.id === 'shabbat' && hot));
+    if (moment) reasons.push([moment.points, occasionReason(moment.occasion.label, moment.occasion.id)]);
 
     const match = pantry.get(recipe.id);
     if (match) {
@@ -96,6 +133,9 @@ function rank(book: Recipe[], now: Date, have: string[], limit: number, offered:
     let score = reasons.reduce((sum, [points]) => sum + points, 0) + luck(recipe.id, day) * 2.5;
     if (offered.has(recipe.id)) score -= 10;
     if (hot) score -= 3;
+    // נמוך גם ממה שכבר הוצע השבוע
+    if (farHoliday(recipe)) score -= 12;
+    if (!preparing && isShabbatDish(recipe)) score -= 4;
     if (daysSince !== null && daysSince < 3) score -= 20;
     else if (daysSince !== null && daysSince < 14) score -= 3;
 
@@ -106,7 +146,17 @@ function rank(book: Recipe[], now: Date, have: string[], limit: number, offered:
   // בוחרים אחד אחד, ומעדיפים כל פעם סוג אחר וסיבה אחרת, כדי לא להציע שלושה מרקים
   const picked: Suggestion[] = [];
   const left = scored.sort((a, b) => b.score - a.score || a.recipe.id.localeCompare(b.recipe.id));
+  const festive = moments.find((m) => m.now)?.fits;
+  // הסופגניות כבר הוצעו ביום ראשון, ועדיין חנוכה. מה שבושל לפני יומיים כבר לא צריך להזכיר
+  const reminds = ({ recipe }: Suggestion) => !!festive?.has(recipe) && !(recipe.lastCooked && now.getTime() - recipe.lastCooked < 3 * DAY);
   while (picked.length < limit && left.length) {
+    if (picked.length === 1 && !festive?.has(picked[0].recipe)) {
+      const reminder = left.findIndex(reminds);
+      if (reminder >= 0) {
+        picked.push(...left.splice(reminder, 1));
+        continue;
+      }
+    }
     const recent = picked.slice(-2);
     const value = (s: Suggestion) => recent.reduce((v, p) => v - (p.recipe.categories[0] === s.recipe.categories[0] ? 2 : 0) - (s.reason && p.reason === s.reason ? 1 : 0), s.score);
     let best = 0;

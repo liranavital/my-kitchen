@@ -57,7 +57,8 @@ test('אחרי "להראות מתכונים" רואים מתכונים, וכמה
   const promised = Number((await show.innerText()).match(/\d+/)![0]);
   await show.click();
   await expect(sheet).toBeHidden();
-  const rows = app.locator('.row-card');
+  // ההבטחה היא על הספר. הרעיונות שמתחת הם תוספת
+  const rows = app.locator('section:not(:has(h2:text("רעיונות שעוד לא בספר"))) .row-card');
   await expect(rows.first()).toBeInViewport({ ratio: 0.9 });
   await expect(app.getByRole('status').filter({ hasText: /אפשר לבשל עכשיו|חסר רק קצת/ })).toBeInViewport();
   const more = app.getByRole('button', { name: 'עוד מתכונים' });
@@ -86,6 +87,27 @@ test('"אפשר לבשל עכשיו" עומד רק מעל מה שלא חסר ב�
   await expect(app.locator('.row-card', { hasText: title }).getByRole('button', { name: 'מה שחסר כבר ברשימת הקניות' })).toBeVisible();
 });
 
+test('רעיון מהאפליקציה לפי מה שיש בבית: נפתח בנגיעה, ובעוד אחת נכנס לספר', async ({ app }) => {
+  await go(app, '/what');
+  await app.getByRole('button', { name: 'לפי מה שיש בבית' }).click();
+  for (const name of ['קישואים', 'חלב']) await app.getByRole('button', { name, exact: true }).click();
+  // סופגניות רק חולקות את החלב
+  await expect(app.locator('.row-card', { hasText: 'סופגניות' })).toHaveCount(0);
+  const ideas = app.locator('section', { has: app.getByRole('heading', { name: 'רעיונות שעוד לא בספר' }) }).locator('.row-card');
+  await expect(ideas.first()).toContainText('פשטידת קישואים');
+  await expect(ideas.first()).toContainText('חסר: ');
+  expect(await ideas.count()).toBeLessThanOrEqual(3);
+  await ideas.first().getByRole('button').click();
+  const sheet = app.getByRole('dialog', { name: 'רעיון למתכון' });
+  await expect(sheet).toContainText('מצרכים');
+  await sheet.getByRole('button', { name: 'להוסיף לספר' }).click();
+  await expect(app.getByRole('heading', { level: 1, name: 'פשטידת קישואים' })).toBeVisible();
+  // עכשיו הוא מהספר, ולא מוצע שוב
+  await go(app, '/what');
+  await expect(app.locator('.row-card', { hasText: 'פשטידת קישואים' })).toHaveCount(1);
+  await expect(app.locator('.row-card', { hasText: 'פשטידת קישואים' }).getByRole('button', { name: /להוסיף לקניות/ })).toBeVisible();
+});
+
 test('הבסיסיים קודם, ובלי מצרכים מוזרים', async ({ app }) => {
   await go(app, '/what');
   await app.getByRole('button', { name: 'לפי מה שיש בבית' }).click();
@@ -111,6 +133,24 @@ test.describe('ימים מיוחדים', () => {
     await go(app, '/what');
     await expect(app.getByRole('heading', { name: 'גמר חתימה טובה' })).toBeVisible();
     await expect(app.locator('.row-card')).toHaveCount(0);
+  });
+
+  test('כשפסח יוצא כבר לא מדברים עליו, ובליל שבת אין "מתאים לשבת"', async ({ app }) => {
+    await at(app, '2027-04-28T15:00:00+03:00');
+    await go(app, '/what');
+    const passover = app.getByText('בפסח מופיעים כאן רק מתכונים בלי חמץ');
+    await expect(passover).toBeVisible();
+    await at(app, '2027-04-28T21:00:00+03:00');
+    await go(app, '/what');
+    await expect(app.locator('.row-card')).toHaveCount(3);
+    await expect(passover).toHaveCount(0);
+    await expect(app.getByText('מתאים לפסח')).toHaveCount(0);
+
+    await at(app, '2026-11-27T11:00:00+02:00');
+    await expect(app.locator('.row-card')).toHaveCount(3);
+    await at(app, '2026-11-27T21:00:00+02:00');
+    await expect(app.locator('.row-card')).toHaveCount(3);
+    await expect(app.getByText('מתאים לשבת')).toHaveCount(0);
   });
 
   test('בפסח לא מציעים חמץ, אבל בחיפוש ובספר הוא נשאר', async ({ app }) => {

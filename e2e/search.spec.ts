@@ -51,6 +51,35 @@ test('מתכון שיצא מהספר: אומרים את זה, ומחזירים �
   await expect(cards(app)).toContainText('שניצל');
 });
 
+test('משפט שלם, ומילה שלא מוכרת: מראים את מה שקרוב, ואומרים שזה לא בדיוק', async ({ app }) => {
+  const heading = (text: string | RegExp) => app.getByRole('status').filter({ hasText: text });
+  for (const [query, title] of [
+    ['מרק של סבתא', 'מרק'],
+    ['הקציצות של סבתא', 'קציצות'],
+    ['עוגת שוקולד של רותי', 'עוגת שוקולד'],
+    ['אורז עם שקדים', 'אורז'],
+  ]) {
+    await search(app, query);
+    await expect(heading('אין בדיוק כזה. אולי'), query).toBeVisible();
+    await expect(cards(app).first(), query).toContainText(title);
+    await expect(app.getByText('לא מצאתי')).toHaveCount(0);
+  }
+  // אלה מובנים עד הסוף, ולכן בלי הסתייגות
+  for (const [query, title] of [
+    ['ליל שבת', 'חלה'],
+    ['משהו חם לחורף', 'מרק'],
+    ['תוספת לשניצל', 'אורז'],
+  ]) {
+    await search(app, query);
+    await expect(heading(/^מצאתי/), query).toBeVisible();
+    await expect(cards(app).filter({ hasText: title }).first(), query).toBeVisible();
+  }
+  // הרעיון קרוב יותר ממה שבספר, ולכן הוא ראשון
+  await search(app, 'עוגת גבינה של רותי');
+  await expect(app.getByRole('status').first()).toHaveText('אין בספר, אבל יש לי רעיון');
+  await expect(app.getByRole('button', { name: /עוגת גבינה אפויה/ })).toBeVisible();
+});
+
 test('שום דבר לא מתאים: הסבר קצר ולהוסיף מתכון', async ({ app }) => {
   await search(app, 'זזז');
   await expect(app.getByText('עוד לא מצאתי')).toBeVisible();
@@ -66,7 +95,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await app.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await app.evaluate(() => localStorage.setItem('mk:textSize', 'xlarge'));
     await app.reload();
-    for (const query of ['לביבות', 'פיתה', 'שקולד', 'זזזזזז']) {
+    for (const query of ['לביבות', 'פיתה', 'שקולד', 'זזזזזז', 'מרק של סבתא', 'עוגת גבינה של רותי']) {
       await search(app, query);
       await app.waitForTimeout(150);
       expect.soft(await auditScreen(app), query).toEqual([]);
@@ -76,7 +105,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await app.getByRole('button', { name: 'קישואים' }).click();
     await expect(app.locator('.row-card').first()).toBeVisible();
     expect.soft(await auditScreen(app), 'לא קרוב').toEqual([]);
-    await app.getByRole('button', { name: 'ביצים' }).click();
+    await app.getByRole('button', { name: 'ביצים', exact: true }).click();
     await app.waitForTimeout(150);
     expect.soft(await auditScreen(app), 'חסר קצת').toEqual([]);
   });

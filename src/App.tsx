@@ -154,7 +154,7 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
     case 'category':
       return <CategoryPage category={route.category} recipes={recipes} onToggleFavorite={toggleFavorite} onAdd={addToBook} />;
     case 'what':
-      return <CookWhat recipes={recipes} shopping={shopping} />;
+      return <CookWhat recipes={recipes} shopping={shopping} onAdd={addToBook} />;
     case 'add':
       return <AddRecipe recipes={recipes} onAdd={addToBook} />;
     case 'shopping':

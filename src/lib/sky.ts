@@ -47,12 +47,15 @@ export function sunTimes(d: Date): { sunrise: number; sunset: number } {
   return { sunrise: midnight + (noon - half) * MINUTE, sunset: midnight + (noon + half) * MINUTE };
 }
 
+/** כמה דקות אחרי השקיעה כבר חושך */
+const NIGHTFALL = 35 * MINUTE;
+
 export type SkySlot = 'morning' | 'day' | 'evening' | 'night';
 
 export function skySlot(d: Date): SkySlot {
   const { sunrise, sunset } = sunTimes(d);
   const now = d.getTime();
-  if (now < sunrise - 40 * MINUTE || now > sunset + 35 * MINUTE) return 'night';
+  if (now < sunrise - 40 * MINUTE || now > sunset + NIGHTFALL) return 'night';
   if (now > sunset - 70 * MINUTE) return 'evening';
   return now < sunrise + 4 * 60 * MINUTE ? 'morning' : 'day';
 }
@@ -75,6 +78,17 @@ export const shabbatOver = (d: Date): boolean => d.getDay() === 6 && d.getTime()
 
 /** ערב שבת, מהדלקת הנרות */
 export const shabbatCandlesTonight = (d: Date): boolean => d.getDay() === 5 && d.getTime() >= candlesTime(d);
+
+/**
+ * היום שלפיו מציעים מה לבשל. שבת וחג נגמרים כשמחשיך, ולא בחצות:
+ * בערב שבו פסח יוצא כבר לא מציעים מצה בריי.
+ */
+export function cookingDay(now: Date): Date {
+  const holiday = nextHoliday(now, 0);
+  const lastDay = !!holiday && holiday.dayOf === holiday.length;
+  const over = now.getDay() === 6 ? shabbatOver(now) : lastDay && now.getTime() > sunTimes(now).sunset + NIGHTFALL;
+  return over ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12) : now;
+}
 
 /** מה אומרים כשנכנסים הביתה. "לילה טוב" אומרים רק כשהולכים לישון */
 export function greetingFor(d: Date): string {

@@ -12,6 +12,7 @@ export type OccasionId =
   | 'tu-bishvat'
   | 'purim'
   | 'pesach'
+  | 'mimouna'
   | 'lag-baomer'
   | 'shavuot';
 
@@ -34,11 +35,12 @@ export const OCCASIONS: Record<OccasionId, Occasion> = {
   'tu-bishvat': { id: 'tu-bishvat', label: 'ט"ו בשבט', emoji: '🌳', greeting: 'ט"ו בשבט שמח', keywords: ['שבט', 'פירות יבשים', 'תמרים', 'תאנים'] },
   purim: { id: 'purim', label: 'פורים', emoji: '🎭', greeting: 'פורים שמח', keywords: ['פורים', 'אוזני המן', 'אזני המן', 'משלוח מנות', 'משלוחי מנות'] },
   pesach: { id: 'pesach', label: 'פסח', emoji: '🍷', greeting: 'חג פסח שמח', keywords: ['פסח', 'מצה', 'מצות', 'חרוסת', 'קניידלך', 'כופתאות'] },
+  mimouna: { id: 'mimouna', label: 'מימונה', emoji: '🍯', greeting: 'תרבחו ותסעדו', keywords: ['מימונה', 'מופלטה', 'מופלטות', 'מופלטת'] },
   'lag-baomer': { id: 'lag-baomer', label: 'ל"ג בעומר', emoji: '🔥', greeting: 'ל"ג בעומר שמח', keywords: ['מנגל', 'על האש', 'שיפוד', 'שיפודים', 'מדורה'] },
   shavuot: { id: 'shavuot', label: 'שבועות', emoji: '🧀', greeting: 'חג שבועות שמח', keywords: ['שבועות', 'גבינה', 'גבינות', 'בלינצס', 'חלבי', 'חלבית'] },
 };
 
-/** [חודש עברי, יום, אורך בימים] – לפי המנהג בארץ */
+/** [חודש עברי, יום, אורך בימים] – לפי המנהג בארץ. המימונה היא ערב ולא יום, ולכן היא ב-isMimouna */
 const HOLIDAY_DATES: [OccasionId, string[], number, number][] = [
   ['rosh-hashana', ['Tishri'], 1, 2],
   ['yom-kippur', ['Tishri'], 10, 1],
@@ -53,12 +55,23 @@ const HOLIDAY_DATES: [OccasionId, string[], number, number][] = [
 
 const fmt = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
+interface HebrewDate {
+  month: string;
+  day: number;
+}
+/** כל הצעה שואלת על עשרות ימים, ותמיד על אותם ימים */
+const converted = new Map<number, HebrewDate>();
+
 /** תאריך עברי (שם חודש באנגלית + יום) של יום אזרחי מקומי */
-export function hebrewDate(date: Date): { month: string; day: number } {
+export function hebrewDate(date: Date): HebrewDate {
   // שעה 12:00 UTC של אותו יום מקומי – בלי בעיות של אזור זמן
   const utcNoon = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12);
-  const parts = fmt.formatToParts(new Date(utcNoon));
-  return { month: parts.find((p) => p.type === 'month')!.value, day: Number(parts.find((p) => p.type === 'day')!.value) };
+  let hebrew = converted.get(utcNoon);
+  if (!hebrew) {
+    const parts = fmt.formatToParts(new Date(utcNoon));
+    converted.set(utcNoon, (hebrew = { month: parts.find((p) => p.type === 'month')!.value, day: Number(parts.find((p) => p.type === 'day')!.value) }));
+  }
+  return hebrew;
 }
 
 /** מספר 1–30 באותיות עבריות, כמו בלוח שנה: י׳, ט״ו, כ״ג */
@@ -89,8 +102,9 @@ export interface OccasionMoment {
   length: number;
 }
 
-/** החג הקרוב (או הנוכחי) בטווח של `horizon` ימים */
-export function nextHoliday(today: Date, horizon = 30): OccasionMoment | null {
+/** החגים שעכשיו או בטווח של `horizon` ימים, לפי הסדר */
+export function holidaysNear(today: Date, horizon: number): OccasionMoment[] {
+  const near: OccasionMoment[] = [];
   for (let offset = -7; offset <= horizon; offset++) {
     const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
     const { month, day } = hebrewDate(d);
@@ -98,12 +112,20 @@ export function nextHoliday(today: Date, horizon = 30): OccasionMoment | null {
       if (months.includes(month) && day === start) {
         const end = offset + length - 1;
         if (end < 0) continue; // החג כבר נגמר
-        if (offset <= 0) return { occasion: OCCASIONS[id], daysUntil: 0, dayOf: 1 - offset, length };
-        return { occasion: OCCASIONS[id], daysUntil: offset, length };
+        near.push(offset <= 0 ? { occasion: OCCASIONS[id], daysUntil: 0, dayOf: 1 - offset, length } : { occasion: OCCASIONS[id], daysUntil: offset, length });
       }
     }
   }
-  return null;
+  return near;
+}
+
+/** החג הקרוב (או הנוכחי) בטווח של `horizon` ימים */
+export const nextHoliday = (today: Date, horizon = 30): OccasionMoment | null => holidaysNear(today, horizon)[0] ?? null;
+
+/** המימונה מתחילה כשפסח יוצא. כשהוא יוצא בערב שבת, חוגגים אותה במוצאי שבת */
+export function isMimouna(date: Date): boolean {
+  const { month, day } = hebrewDate(date);
+  return month === 'Nisan' && (date.getDay() === 0 ? day === 22 || day === 23 : day === 22 && date.getDay() !== 6);
 }
 
 /** ימים עד שישי הקרוב (0 = היום שישי, ובשבת עצמה = 0) */

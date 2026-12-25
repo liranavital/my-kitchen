@@ -89,10 +89,11 @@ describe('סיבות אמיתיות להצעה', () => {
     expect(suggestForToday([soup, recipe('פסטה', { favorite: true })], { now: new Date(2026, 6, 12) })[0].recipe.id).toBe('פסטה');
   });
 
-  it('after Shabbat is over nothing is "for Shabbat"', () => {
+  it('once Shabbat has started nothing is "for Shabbat"', () => {
     const challah = recipe('חלה', { occasions: ['shabbat'] });
-    expect(reasonOf([challah], challah.id, new Date(2026, 9, 31, 11))).toBe('מתאים לשבת');
-    expect(reasonOf([challah], challah.id, new Date(2026, 9, 31, 22))).toBe('');
+    expect(reasonOf([challah], challah.id, new Date(2026, 9, 30, 12))).toBe('מתאים לשבת');
+    // בליל שבת ובשבת עצמה מה שהוכן הוכן
+    for (const late of [new Date(2026, 9, 30, 22), new Date(2026, 9, 31, 11), new Date(2026, 9, 31, 22)]) expect(reasonOf([challah], challah.id, late), late.toString()).toBe('');
   });
 
   it('what she has at home beats everything else', () => {

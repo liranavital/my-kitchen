@@ -2,7 +2,7 @@
  * "מה יש לך בבית?": המצרכים שכדאי לשאול עליהם, במילים של יום-יום.
  * קודם הבסיסיים, תמיד באותו סדר, ומה שאף אחד לא בודק במקרר לא מופיע בכלל.
  */
-import { splitIngredient } from './ingredientName';
+import { mentions, splitIngredient } from './ingredientName';
 import { ingredientKey, matchPantry, pantryVocabulary, spokenLabel } from './pantry';
 import type { Recipe } from '../types';
 
@@ -50,10 +50,14 @@ const SMALL = [
   'גרידת תפוז', 'קליפת תפוז',
 ];
 
+/** מצרכים שנכנסים כמעט להכול. מתכון שמשתמש רק בהם לא נבחר בגלל מה שיש לה במקרר */
+const EVERYWHERE = ['ביצים', 'חלמונים', 'חלבונים', 'חלב', 'חמאה', 'בצל', 'שום', 'לימון', 'מיץ לימון', 'גרידת לימון', 'פטרוזיליה'];
+
 const keysOf = (names: string[]) => [...new Set(names.map(ingredientKey))];
 const GROUPS = EVERYDAY.map((names) => ({ label: names[0], keys: keysOf(names) }));
 const GROUPED = new Set(GROUPS.flatMap((g) => g.keys));
 const SMALL_KEYS = new Set(keysOf(SMALL));
+const EVERYWHERE_KEYS = new Set(keysOf(EVERYWHERE));
 
 /** מה אפשר לסמן: רק מה שמתכון בספר באמת משתמש בו */
 export function homeItems(recipes: Recipe[]): HomeItem[] {
@@ -72,6 +76,8 @@ export interface HomeMatch {
   missingLines: string[];
   /** קטנות וקישוטים שכדאי לבדוק שיש */
   check: string[];
+  /** משתמש בדבר העיקרי שסימנה, ולא רק בחלב או בביצים */
+  main: boolean;
 }
 
 /** "פטרוזיליה לקישוט": בלי זה עדיין יש ארוחה */
@@ -83,6 +89,7 @@ const FEW = 3;
 /**
  * מה אפשר לבשל עם מה שיש. קודם מה שלא חסר בו כלום, ואחריו מה שמשתמש בהכי הרבה ממה שסימנה וחסר בו מעט:
  * עם ביצים, עגבניות ובצל שקשוקה קודמת לחלה, גם אם לחלה חסרים רק שמרים.
+ * ועם קישואים וחלב מתכון עם קישואים קודם למתכון שיש בו רק חלב.
  * close = false: שום דבר לא קרוב, ואלה רק הכי פחות רחוקים.
  */
 export function cookFromHome(recipes: Recipe[], have: string[]): { matches: HomeMatch[]; close: boolean } {
@@ -92,9 +99,14 @@ export function cookFromHome(recipes: Recipe[], have: string[]): { matches: Home
       const needed = missingLines.filter((line) => !GARNISH.test(line) && !SMALL_KEYS.has(keyOf(line)));
       const neededKeys = new Set(needed.map(keyOf));
       const isNeeded = (name: string) => neededKeys.has(ingredientKey(name));
-      return { recipe, missing: missing.filter(isNeeded), missingLines: needed, check: missing.filter((m) => !isNeeded(m)), used: have.length };
+      const mains = have.filter((name) => !EVERYWHERE_KEYS.has(ingredientKey(name)));
+      const used = have.length + Number(mains.some((name) => mentions(recipe.title, name)));
+      return { recipe, missing: missing.filter(isNeeded), missingLines: needed, check: missing.filter((m) => !isNeeded(m)), main: mains.length > 0, used };
     })
-    .sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0) || b.used - b.missing.length - (a.used - a.missing.length) || b.used - a.used);
+    .sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0) || Number(b.main) - Number(a.main) || b.used - b.missing.length - (a.used - a.missing.length) || b.used - a.used);
   const near = all.filter((m) => m.missing.length <= FEW);
-  return near.length > 0 ? { matches: near, close: true } : { matches: all.slice(0, FEW), close: false };
+  if (near.length > 0) return { matches: near, close: true };
+  // כשהכול רחוק, חלב משותף לסופגניות הוא לא סיבה להציע אותן
+  const mains = all.filter((m) => m.main);
+  return { matches: (mains.length > 0 ? mains : all).slice(0, FEW), close: false };
 }

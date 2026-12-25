@@ -65,4 +65,22 @@ describe('cookFromHome', () => {
     expect(cookFromHome(all, marked(all, 'ברוקולי')).matches.length).toBeLessThanOrEqual(3);
   });
   it('nothing marked, nothing offered', () => expect(cookFromHome(book, []).matches).toEqual([]));
+
+  it('the main thing she has beats a recipe that only shares the milk', () => {
+    const doughnuts = recipe('סופגניות', ['500 גרם קמח', '1 כוס חלב', '1 כף שמרים']);
+    const soup = recipe('מרק ירקות', ['2 קישואים', '3 גזרים', '1 בצל', '1 כרוב']);
+    const quiche = recipe('פשטידת קישואים', ['5 קישואים', '3 ביצים', '1 בצל', '200 גרם גבינה']);
+    const kitchen = [doughnuts, soup, quiche];
+    const { matches } = cookFromHome(kitchen, marked(kitchen, 'קישואים', 'חלב'));
+    expect(matches.map((m) => [m.recipe.title, m.main])).toEqual([['פשטידת קישואים', true], ['מרק ירקות', true], ['סופגניות', false]]);
+    // רק חלב: אין דבר עיקרי, וגם זה בסדר
+    expect(cookFromHome(kitchen, marked(kitchen, 'חלב')).matches[0].recipe.title).toBe('סופגניות');
+  });
+  it('when everything is far, sharing only the milk is no reason to offer it', () => {
+    const doughnuts = recipe('סופגניות', ['1 כוס חלב', '1 כף שמרים', '50 גרם חמאה', '1 כוס ריבת תות', '2 חלמונים']);
+    const soup = recipe('מרק ירקות', ['2 קישואים', '3 גזרים', '1 בצל', '1 כרוב', '1 דלעת', '1 שורש סלרי']);
+    const { matches, close } = cookFromHome([doughnuts, soup], marked([doughnuts, soup], 'קישואים', 'חלב'));
+    expect(close).toBe(false);
+    expect(matches.map((m) => m.recipe.title)).toEqual(['מרק ירקות']);
+  });
 });

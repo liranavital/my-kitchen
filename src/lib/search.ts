@@ -315,15 +315,27 @@ export function textMatches(text: string, query: string): boolean {
 // ---- חגים ----
 
 /** מילה שלמה בלבד (עם אותיות שימוש: "לשבת", "בחנוכה"), כדי ש"תפוחי אדמה" לא ייחשב "תפוח" של ראש השנה */
-const OCCASION_WORDS = Object.values(OCCASIONS).map((o) => {
-  const words = [o.label, ...o.keywords].map((w) => normalize(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-  return [o.id, new RegExp(`(^|\\s)[והבלמשכ]{0,2}(${words.join('|')})($|\\s)`)] as const;
-});
+const anyOf = (words: string[]) => new RegExp(`(^|\\s)[והבלמשכ]{0,2}(${words.map((w) => normalize(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})($|\\s)`);
+const OCCASION_WORDS = Object.values(OCCASIONS).map((o) => [o.id, anyOf([o.label, ...o.keywords])] as const);
 
 /** החגים שהמתכון מתאים להם: סימנו אותו כך, או שהשם או הסיפור שלו מזכירים את החג */
-function occasionsOf(r: Recipe): OccasionId[] {
+const occasionsOf = once((r): OccasionId[] => {
   const text = normalize(`${r.title} ${r.story ?? ''}`);
   return OCCASION_WORDS.flatMap(([id, words]) => (r.occasions?.includes(id) || words.test(text) ? [id] : []));
-}
+});
 
 export const recipesForOccasion = (recipes: Recipe[], id: OccasionId): Recipe[] => recipes.filter((r) => occasionsOf(r).includes(id));
+
+const HOLIDAYS = Object.values(OCCASIONS).filter((o) => o.id !== 'shabbat');
+const HOLIDAY_TITLE = anyOf([...HOLIDAYS.map((o) => o.label), 'חג', 'סופגנייה', 'סופגניה', 'סופגניות', 'אוזני המן', 'אזני המן', 'מצה', 'מצות', 'חרוסת', 'מופלטה', 'מופלטות']);
+const SHABBAT_TITLE = anyOf([OCCASIONS.shabbat.label]);
+
+/**
+ * מאכל של חג, שמחוץ לחג נראה מוזר: מסוג "חגים", או ששמו אומר את זה ("סופגניות"). מחזיר את החגים שלו.
+ * null: מתכון של כל השנה, גם אם הוא מתאים לחג. פשטידת גבינה טובה לא רק בשבועות.
+ */
+export const holidaysOfDish = once((r): OccasionId[] | null =>
+  r.categories.includes('holidays') || HOLIDAY_TITLE.test(normalize(r.title)) ? occasionsOf(r).filter((o) => o !== 'shabbat') : null,
+);
+/** "חלה מתוקה לשבת" */
+export const isShabbatDish = once((r) => SHABBAT_TITLE.test(normalize(r.title)));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysUntilShabbat, hebrewDateLabel, hebrewNumeral, featuredOccasion, hebrewDate, nextHoliday, isQuietDay, isYomKippur, occasionHeadline } from './hebcal';
+import { daysUntilShabbat, hebrewDateLabel, hebrewNumeral, featuredOccasion, hebrewDate, nextHoliday, isMimouna, isQuietDay, isYomKippur, occasionHeadline } from './hebcal';
 
 const d = (s: string) => {
   const [y, m, day] = s.split('-').map(Number);
@@ -29,6 +29,15 @@ describe('nextHoliday', () => {
   });
   it('skips holidays that already ended', () => {
     expect(nextHoliday(d('2026-12-20'), 10)).toBeNull();
+  });
+});
+
+describe('isMimouna', () => {
+  it('the day after Passover, and when that is Shabbat, the day after it', () => {
+    const days = (from: string, count: number) => Array.from({ length: count }, (_, i) => isMimouna(new Date(d(from).getFullYear(), d(from).getMonth(), d(from).getDate() + i)));
+    expect(days('2027-04-27', 4)).toEqual([false, false, true, false]);
+    expect(days('2025-04-18', 4)).toEqual([false, false, true, false]); // פסח יצא בשבת, 19 באפריל
+    expect(days('2022-04-21', 5)).toEqual([false, false, false, true, false]); // פסח יצא ביום שישי, 22 באפריל
   });
 });
 

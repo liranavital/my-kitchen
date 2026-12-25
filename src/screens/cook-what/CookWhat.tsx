@@ -1,19 +1,24 @@
 import { useMemo, useRef, useState } from 'react';
 import type { Recipe } from '../../types';
+import type { AddToBookFn } from '../../components/AddToBook';
 import Icon from '../../components/Icon';
+import IdeaRows from '../../components/IdeaRows';
 import KitchenHeader from '../../components/KitchenHeader';
 import RecipeRow from '../../components/RecipeRow';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
 import { useNow } from '../../hooks/useNow';
+import { useRemoved } from '../../hooks/useRemoved';
 import { useSessionState } from '../../hooks/useSessionState';
 import type { ShoppingApi } from '../../hooks/useShoppingList';
 import { sceneUrl } from '../../lib/art';
 import { cookFromHome, homeItems, type HomeItem, type HomeMatch } from '../../lib/basics';
 import { isQuietDay, isYomKippur } from '../../lib/hebcal';
 import { isPassover, offerable } from '../../lib/passover';
+import { ideasFromHome } from '../../lib/recipeSearch/demo';
 import { suggestForToday } from '../../lib/recommend';
 import { isListed } from '../../lib/shopping';
+import { cookingDay, shabbatCandlesTonight } from '../../lib/sky';
 import { timeLabel } from '../../lib/waiting';
 import IngredientPicker, { IngredientChips } from './IngredientPicker';
 import './cook-what.css';
@@ -35,7 +40,7 @@ function savedHave(): string[] {
 }
 
 /** "מה לבשל?": הצעות להיום, או לפי מה שיש בבית */
-export default function CookWhat({ recipes, shopping }: { recipes: Recipe[]; shopping: ShoppingApi }) {
+export default function CookWhat({ recipes, shopping, onAdd }: { recipes: Recipe[]; shopping: ShoppingApi; onAdd: AddToBookFn }) {
   const [view, setView] = useSessionState<'today' | 'home'>('mk:whatView', 'today');
   const [have, setHave] = useState(savedHave);
   const mark = (update: (have: string[]) => string[]) => {
@@ -51,12 +56,14 @@ export default function CookWhat({ recipes, shopping }: { recipes: Recipe[]; sho
   const now = useNow();
   const kippur = isYomKippur(now);
   const quiet = isQuietDay(now);
-  // מתחלף רק כשמתחלף היום, ולא כל דקה
-  const today = useMemo(() => now, [now.toDateString(), kippur, quiet]);
+  // מתחלף רק כשמתחלף היום, או כששבת וחג נכנסים ויוצאים, ולא כל דקה
+  const today = useMemo(() => now, [now.toDateString(), cookingDay(now).toDateString(), shabbatCandlesTonight(now), kippur, quiet]);
   const offered = useMemo(() => offerable(recipes, today), [recipes, today]);
   const items = useMemo(() => homeItems(offered), [offered]);
   const marked = useMemo(() => items.filter((i) => i.keys.some((k) => have.includes(k))), [items, have]);
   const keys = useMemo(() => marked.flatMap((i) => i.keys), [marked]);
+  const removed = useRemoved(recipes);
+  const ideas = useMemo(() => ideasFromHome(keys, [...recipes, ...removed], today), [keys, recipes, removed, today]);
 
   return (
     <div className="page">
@@ -88,7 +95,7 @@ export default function CookWhat({ recipes, shopping }: { recipes: Recipe[]; sho
           {view === 'today' ? (
             <TodayIdeas recipes={recipes} have={keys} today={today} />
           ) : (
-            <FromHome recipes={offered} items={items} marked={marked} have={keys} onHave={mark} shopping={shopping} />
+            <FromHome recipes={offered} items={items} marked={marked} have={keys} onHave={mark} shopping={shopping} ideas={ideas} onAdd={onAdd} />
           )}
           {isPassover(today) && offered.length < recipes.length && <p className="hint what-passover">בפסח מופיעים כאן רק מתכונים בלי חמץ. כל השאר מחכים בספר.</p>}
         </>
@@ -127,9 +134,12 @@ interface FromHomeProps {
   have: string[];
   onHave: (update: (have: string[]) => string[]) => void;
   shopping: ShoppingApi;
+  /** מתכונים של האפליקציה שמתאימים למה שסומן ועוד לא בספר */
+  ideas: HomeMatch[];
+  onAdd: AddToBookFn;
 }
 
-function FromHome({ recipes, items, marked, have, onHave, shopping }: FromHomeProps) {
+function FromHome({ recipes, items, marked, have, onHave, shopping, ideas, onAdd }: FromHomeProps) {
   const [picking, setPicking] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -196,6 +206,12 @@ function FromHome({ recipes, items, marked, have, onHave, shopping }: FromHomePr
               עוד מתכונים
             </button>
           )}
+          {ideas.length > 0 && (
+            <section>
+              <h2 className="section-title">רעיונות שעוד לא בספר</h2>
+              <IdeaRows ideas={ideas.map((m) => m.recipe)} onAdd={onAdd} note={(r) => noteOf(ideas.find((m) => m.recipe === r)!)} />
+            </section>
+          )}
         </>
       )}
       {picking && <IngredientPicker items={items} marked={marked} onToggle={toggle} found={matches.length} onClose={showResults} />}
@@ -203,14 +219,20 @@ function FromHome({ recipes, items, marked, have, onHave, shopping }: FromHomePr
   );
 }
 
+/** מה חסר, ומה כדאי לבדוק שיש */
+function noteOf({ missing, check }: HomeMatch): string {
+  const toCheck = check.length > 0 ? `כדאי לבדוק שיש ${check.join(', ')}` : '';
+  if (!missing.length) return toCheck || 'יש לך הכול';
+  const names = missing.length <= 4 ? missing.join(', ') : `${missing.slice(0, 3).join(', ')} ועוד ${missing.length - 3}`;
+  return `חסר: ${names}${toCheck && `. ${toCheck}`}`;
+}
+
 function MatchRow({ match, shopping }: { match: HomeMatch; shopping: ShoppingApi }) {
   const toast = useToast();
   const { recipe, missing, missingLines, check } = match;
-  const toCheck = check.length > 0 ? `כדאי לבדוק שיש ${check.join(', ')}` : '';
-  if (!missing.length) return <RecipeRow recipe={recipe} note={toCheck || 'יש לך הכול'} good={!toCheck} />;
-  const names = missing.length <= 4 ? missing.join(', ') : `${missing.slice(0, 3).join(', ')} ועוד ${missing.length - 3}`;
+  if (!missing.length) return <RecipeRow recipe={recipe} note={noteOf(match)} good={!check.length} />;
   return (
-    <RecipeRow recipe={recipe} note={`חסר: ${names}${toCheck && `. ${toCheck}`}`}>
+    <RecipeRow recipe={recipe} note={noteOf(match)}>
       {missingLines.every((line) => isListed(shopping.items, line, recipe.title)) ? (
         <button className="row-action" onClick={() => navigate('/shopping')}>
           <Icon name="check" size={22} /> מה שחסר כבר ברשימת הקניות
