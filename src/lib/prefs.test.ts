@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { newPhone } from '../test/phone';
-import { getTextSize, sizeForPhone, TEXT_SIZES } from './prefs';
+import { chooseTextSize, getTextSize, sizeForPhone, TEXT_SIZES } from './prefs';
 
 beforeEach(newPhone);
 
@@ -21,4 +21,14 @@ it('מה שהיא בחרה קודם נשמר, ותוכן לא מוכר לא מפ
   }
   localStorage.setItem('mk:textSize', 'toString');
   expect(getTextSize()).toBe('normal');
+});
+
+it('גם כשאין מקום לשמור, הגודל משתנה מיד', () => {
+  const style = { fontSize: '' };
+  vi.stubGlobal('document', { documentElement: { style } });
+  chooseTextSize('large');
+  expect(localStorage.getItem('mk:textSize')).toBe('large');
+  vi.stubGlobal('localStorage', { setItem: () => { throw new DOMException('full', 'QuotaExceededError'); } });
+  chooseTextSize('xlarge');
+  expect(style.fontSize).toBe('130%');
 });

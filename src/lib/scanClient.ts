@@ -32,7 +32,13 @@ export const scanToDraft = (r: ScannedRecipe, image?: string): RecipeDraft => ({
 
 const CODE_KEY = 'mk:familyCode';
 export const getFamilyCode = () => localStorage.getItem(CODE_KEY) ?? '';
-export const setFamilyCode = (code: string) => localStorage.setItem(CODE_KEY, code.trim());
+export function setFamilyCode(code: string) {
+  try {
+    localStorage.setItem(CODE_KEY, code.trim());
+  } catch {
+    /* הצילום ממשיך, רק נשאל שוב בפעם הבאה */
+  }
+}
 
 const NOT_NOW = 'הצילום לא זמין כרגע. אפשר לכתוב את המתכון, או לנסות שוב מאוחר יותר.';
 const NOT_READABLE = 'לא הצלחתי לקרוא את התמונה. כדאי לצלם קרוב יותר, באור טוב וישר מלמעלה.';
@@ -101,15 +107,27 @@ export async function scanImages(images: { media_type: string; data: string }[])
   return data.recipe;
 }
 
+function remember(status: { enabled: boolean; needsCode: boolean }) {
+  try {
+    sessionStorage.setItem('mk:scanStatus', JSON.stringify(status));
+  } catch {
+    /* בלי זה רק נשאל את השרת בכל כניסה */
+  }
+}
+
 /** האם הסריקה הופעלה באתר (יש מפתח בשרת)? נשמר לזמן הביקור */
 export async function scanStatus(): Promise<{ enabled: boolean; needsCode: boolean }> {
-  const cached = sessionStorage.getItem('mk:scanStatus');
-  if (cached) return JSON.parse(cached);
+  try {
+    const cached = JSON.parse(sessionStorage.getItem('mk:scanStatus') ?? 'null');
+    if (typeof cached?.enabled === 'boolean') return { enabled: cached.enabled, needsCode: !!cached.needsCode };
+  } catch {
+    /* שואלים את השרת מחדש */
+  }
   try {
     const res = await fetch('/api/scan', { method: 'GET' });
     const data = res.ok ? ((await res.json()) as { enabled?: boolean; needsCode?: boolean }) : {};
     const status = { enabled: !!data.enabled, needsCode: !!data.needsCode };
-    sessionStorage.setItem('mk:scanStatus', JSON.stringify(status));
+    remember(status);
     return status;
   } catch {
     return { enabled: false, needsCode: false };

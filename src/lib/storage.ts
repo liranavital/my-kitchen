@@ -108,8 +108,12 @@ async function addStarters(now: number) {
         for (const [i, r] of STARTER_RECIPES.entries()) await ask(store.add({ ...r, createdAt: now, updatedAt: STARTER_RECIPES.length - i }));
       }
     });
-  localStorage.setItem(OLD_SEEDED_KEY, '1');
-  localStorage.setItem(OLD_SEED_VERSION_KEY, String(SEED_VERSION));
+  try {
+    localStorage.setItem(OLD_SEEDED_KEY, '1');
+    localStorage.setItem(OLD_SEED_VERSION_KEY, String(SEED_VERSION));
+  } catch {
+    /* אין מקום לסימון. המתכונים עצמם במקום אחר, והספר חייב להיפתח */
+  }
   if (marked !== SEED_VERSION) await setMeta('seedVersion', SEED_VERSION).catch(() => undefined);
 }
 

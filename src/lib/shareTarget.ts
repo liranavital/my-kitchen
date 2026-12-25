@@ -13,17 +13,25 @@ export function sharedText(search: string): string | null {
   return parts.filter((p, i) => !parts.some((other, j) => j !== i && other.includes(p) && (other !== p || j < i))).join('\n') || null;
 }
 
+/** כשהטלפון לא נותן לשמור. בלי זה תקלה כאן הייתה משאירה מסך לבן, כי זה קורה לפני הציור הראשון */
+let inMemory: string | null = null;
+
 /** לפני שהאפליקציה מצוירת: שומר את מה ששותף, מנקה את הכתובת ועובר למסך ההוספה */
 export function receiveShare(): void {
   const text = sharedText(location.search);
   if (!text) return;
-  sessionStorage.setItem(KEY, text);
+  try {
+    sessionStorage.setItem(KEY, text);
+  } catch {
+    inMemory = text;
+  }
   history.replaceState(null, '', `${location.pathname}#/add`);
 }
 
 /** מחזיר את מה ששותף פעם אחת בלבד */
 export function takeShared(): string | null {
-  const text = sessionStorage.getItem(KEY);
+  const text = sessionStorage.getItem(KEY) ?? inMemory;
   sessionStorage.removeItem(KEY);
+  inMemory = null;
   return text;
 }

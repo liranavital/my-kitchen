@@ -30,4 +30,12 @@ describe('receiveShare', () => {
     expect(takeShared()).toBe('https://a-example.com/x');
     expect(takeShared()).toBeNull();
   });
+  it('כשאין איפה לשמור, מה ששותף עדיין מגיע למסך ההוספה', () => {
+    vi.stubGlobal('sessionStorage', { getItem: () => null, removeItem: () => undefined, setItem: () => { throw new DOMException('full', 'QuotaExceededError'); } });
+    vi.stubGlobal('history', { replaceState: vi.fn() });
+    vi.stubGlobal('location', { pathname: '/', search: query({ shareText: 'מרק' }) });
+    receiveShare();
+    expect(takeShared()).toBe('מרק');
+    expect(takeShared()).toBeNull();
+  });
 });

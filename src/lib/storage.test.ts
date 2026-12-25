@@ -325,6 +325,16 @@ describe('פעולות במקביל', () => {
 });
 
 describe('טלפון מלא', () => {
+  it('הספר נפתח עם כל המתכונים גם כשאי אפשר לכתוב את הסימונים הישנים', async () => {
+    const phone = await openApp();
+    await phone.openBook();
+    await phone.saveRecipe(recipe());
+    const real = localStorage;
+    vi.stubGlobal('localStorage', { getItem: (k: string) => real.getItem(k), removeItem: () => undefined, setItem: () => { throw new DOMException('full', 'QuotaExceededError'); } });
+    const again = await openApp();
+    expect((await again.openBook()).recipes.map((r) => r.title)).toContain('קציצות');
+  });
+
   it('מוותרים על העותקים האוטומטיים, והמתכון נשמר', async () => {
     const app = await openApp();
     const { recipes } = await app.openBook();

@@ -39,6 +39,11 @@ export function applyTextSize(size: TextSize = getTextSize()) {
 }
 
 export function chooseTextSize(size: TextSize) {
-  localStorage.setItem(KEY, size);
+  // קודם הגודל משתנה. טלפון שאין בו מקום רק לא יזכור את זה
   applyTextSize(size);
+  try {
+    localStorage.setItem(KEY, size);
+  } catch {
+    /* הגודל שנבחר נשאר עד שהאפליקציה נסגרת */
+  }
 }

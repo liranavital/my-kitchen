@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SCAN_ERRORS, ScanError, scanImages, scanStatus, scanToDraft, type ScannedRecipe } from './scanClient';
+import { SCAN_ERRORS, ScanError, scanImages, scanStatus, scanToDraft, setFamilyCode, type ScannedRecipe } from './scanClient';
 
 const scanned: ScannedRecipe = { readable: true, title: 'עוגת גבינה', category: 'desserts', servings: null, prepMinutes: null, cookMinutes: 50, from: 'סבתא רחל', ingredients: ['4 ביצים'], steps: ['אופים'], notes: '', uncertain: ['170'] };
 const reply = (body: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
@@ -44,6 +44,26 @@ describe('scanStatus', () => {
     expect(await scanStatus()).toEqual({ enabled: false, needsCode: false });
     vi.stubGlobal('fetch', reply({ enabled: true, needsCode: true }));
     expect(await scanStatus()).toEqual({ enabled: true, needsCode: true });
+  });
+});
+
+describe('זיכרון פגום או מלא', () => {
+  it('תשובה שמורה שלא נקראת לא מפילה את מסך ההוספה', async () => {
+    for (const saved of ['{', 'null', '5', '[]', '{"enabled":"כן"}']) {
+      sessionStorage.setItem('mk:scanStatus', saved);
+      vi.stubGlobal('fetch', reply({ enabled: true }));
+      expect(await scanStatus(), saved).toEqual({ enabled: true, needsCode: false });
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError())));
+    expect(await scanStatus()).toEqual({ enabled: true, needsCode: false });
+  });
+  it('כשאין מקום לשמור, הצילום עדיין זמין', async () => {
+    const full = { getItem: () => null, setItem: () => { throw new DOMException('full', 'QuotaExceededError'); } };
+    vi.stubGlobal('sessionStorage', full);
+    vi.stubGlobal('localStorage', full);
+    vi.stubGlobal('fetch', reply({ enabled: true, needsCode: true }));
+    expect(await scanStatus()).toEqual({ enabled: true, needsCode: true });
+    expect(() => setFamilyCode('חלה')).not.toThrow();
   });
 });
 
