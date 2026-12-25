@@ -6,7 +6,8 @@ import type { Recipe } from '../types';
 import { featuredOccasion } from './hebcal';
 import { matchPantry } from './pantry';
 import { recipesForOccasion } from './search';
-import { seasonalReason } from './season';
+import { offSeason, seasonalReason } from './season';
+import { shabbatOver } from './sky';
 
 export interface Suggestion {
   recipe: Recipe;
@@ -39,10 +40,24 @@ function luck(id: string, day: number): number {
 
 const occasionReason = (label: string, id: string) => (id === 'shabbat' ? 'מתאים לשבת' : `מתאים ל${label.replace(/^ה/, '')}`);
 
-/** הצעות להיום, הטובה ביותר קודם. קבוע לאורך היום, ומתחלף בחצות */
+/**
+ * הצעות להיום, הטובה ביותר קודם. קבוע לאורך היום, ומתחלף בחצות.
+ * מה שכבר הוצע ראשון מתחילת השבוע יורד למטה. אחרת מתכון אהוב אחד היה מוצע כל יום.
+ */
 export function suggestForToday(recipes: Recipe[], { now = new Date(), have = [], limit = 3 }: SuggestOptions = {}): Suggestion[] {
+  const offered = new Set<string>();
+  for (let day = 0; day < now.getDay(); day++) {
+    const earlier = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay() + day, 12);
+    const [first] = rank(recipes, earlier, [], 1, offered);
+    if (first) offered.add(first.recipe.id);
+  }
+  return rank(recipes, now, have, limit, offered);
+}
+
+function rank(recipes: Recipe[], now: Date, have: string[], limit: number, offered: Set<string>): Suggestion[] {
   const day = dayNumber(now);
-  const moment = featuredOccasion(now);
+  const featured = featuredOccasion(now);
+  const moment = featured?.occasion.id === 'shabbat' && shabbatOver(now) ? null : featured;
   const festive = new Set(moment ? recipesForOccasion(recipes, moment.occasion.id).map((r) => r.id) : []);
   const pantry = new Map(matchPantry(recipes, have).map((m) => [m.recipe.id, m]));
 
@@ -70,6 +85,8 @@ export function suggestForToday(recipes: Recipe[], { now = new Date(), have = []
     if (recipe.categories.some((c) => c === 'mains' || c === 'soups')) reasons.push([1, '']);
 
     let score = reasons.reduce((sum, [points]) => sum + points, 0) + luck(recipe.id, day) * 2.5;
+    if (offered.has(recipe.id)) score -= 10;
+    if (offSeason(recipe, now)) score -= 3;
     if (daysSince !== null && daysSince < 3) score -= 20;
     else if (daysSince !== null && daysSince < 14) score -= 3;
 

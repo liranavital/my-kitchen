@@ -20,6 +20,15 @@ describe('suggestForToday', () => {
     expect(new Set(twoWeeks).size).toBeGreaterThan(1);
   });
 
+  it('does not lead with the same recipe twice in one week, even an old favourite', () => {
+    const favourite = recipe('fav', { favorite: true, prepMinutes: 5, cookMinutes: 5, occasions: ['shabbat'], categories: ['soups'] });
+    const book = [favourite, ...Array.from({ length: 8 }, (_, i) => recipe(`r${i}`))];
+    for (const sunday of [new Date(2026, 9, 25), new Date(2026, 10, 1), new Date(2027, 0, 10)]) {
+      const week = Array.from({ length: 7 }, (_, i) => suggestForToday(book, { now: new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + i, 9), limit: 1 })[0].recipe.id);
+      expect(new Set(week).size, week.join()).toBe(7);
+    }
+  });
+
   it('skips what was cooked in the last three days when possible', () => {
     const cooked = list.map((x) => (x.id === 'b' ? x : { ...x, lastCooked: plainDay.getTime() - DAY }));
     expect(suggestForToday(cooked, { now: plainDay })[0].recipe.id).toBe('b');
@@ -57,6 +66,12 @@ describe('סיבות אמיתיות להצעה', () => {
     expect(reasonOf([recipe('x', { ingredients: ['2 חצילים גדולים'] })], 'x', new Date(2026, 6, 13))).toBe('עכשיו העונה של חצילים');
   });
 
+  it('"cold" is a whole word: a morning dish is not a cold one', () => {
+    const july = new Date(2026, 6, 13);
+    expect(reasonOf([recipe('שקשוקה של שישי בבוקר')], 'שקשוקה של שישי בבוקר', july)).toBe('');
+    expect(reasonOf([recipe('עוגה קרה')], 'עוגה קרה', july)).toBe('קליל לימים חמים');
+  });
+
   it('jam is not fruit in season', () => {
     expect(reasonOf([recipe('x', { ingredients: ['1 כוס ריבת תות'] })], 'x', new Date(2026, 0, 12))).toBe('');
     expect(reasonOf([recipe('x', { ingredients: ['1 סלסלת תותים'] })], 'x', new Date(2026, 0, 12))).toBe('עכשיו העונה של תותים');
@@ -66,6 +81,18 @@ describe('סיבות אמיתיות להצעה', () => {
     const latkes = recipe('x', { occasions: ['hanukkah'] });
     expect(reasonOf([latkes], 'x', new Date(2026, 11, 7))).toBe('מתאים לחנוכה');
     expect(reasonOf([recipe('y', { occasions: ['shabbat'] })], 'y', new Date(2026, 9, 30))).toBe('מתאים לשבת');
+  });
+
+  it('produce counts only when the dish is about it, and hot soup is not for July', () => {
+    const soup = recipe('מרק עוף', { categories: ['soups'], favorite: true, ingredients: ['1 עוף שלם', '4 גזרים', '2 קישואים'] });
+    expect(reasonOf([soup], soup.id, new Date(2026, 6, 13))).toBe('מהאהובים שלך');
+    expect(suggestForToday([soup, recipe('פסטה', { favorite: true })], { now: new Date(2026, 6, 12) })[0].recipe.id).toBe('פסטה');
+  });
+
+  it('after Shabbat is over nothing is "for Shabbat"', () => {
+    const challah = recipe('חלה', { occasions: ['shabbat'] });
+    expect(reasonOf([challah], challah.id, new Date(2026, 9, 31, 11))).toBe('מתאים לשבת');
+    expect(reasonOf([challah], challah.id, new Date(2026, 9, 31, 22))).toBe('');
   });
 
   it('what she has at home beats everything else', () => {

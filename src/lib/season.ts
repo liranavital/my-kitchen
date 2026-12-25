@@ -1,6 +1,7 @@
 /** מה מתאים לעונה, לפי לוח השנה בארץ */
 import type { Recipe } from '../types';
 import { mentions } from './ingredientName';
+import { isHeaderLine } from './scale';
 
 export type Season = 'winter' | 'summer' | 'between';
 
@@ -31,17 +32,27 @@ const PRODUCE: { name: string; label: string; months: number[] }[] = [
 const PRESERVED = /ריבת|ריבה|קפוא|סירופ|יבש|שימור|רכז/;
 
 const COZY = ['מרק', 'נזיד', 'חמין', 'תבשיל', 'קדירה', 'צלי', 'גולש', 'ממולא', 'סחלב', 'קוגל', 'פשטידה'];
-const FRESH = ['סלט', 'קר', 'קרה', 'גלידה', 'ארטיק', 'לימונדה', 'גספצ', 'אבטיח', 'צינית'];
+/** מילה שלמה בלבד: "בבוקר" ו"קרם" הם לא "קר" */
+const COLD = /(^|\s)(קר|קרה|קרים|קרות)(?=\s|$)/;
+const FRESH = ['סלט', 'גלידה', 'ארטיק', 'לימונדה', 'גספצ', 'אבטיח', 'צינית'];
+
+const titled = (recipe: Recipe, words: string[]) => words.some((w) => mentions(recipe.title, w));
+const isFresh = (recipe: Recipe) => recipe.categories.includes('salads') || COLD.test(recipe.title) || titled(recipe, FRESH);
+const isCozy = (recipe: Recipe) => !isFresh(recipe) && (recipe.categories.includes('soups') || titled(recipe, COZY));
+
+/** תבשיל חם ביום של קיץ */
+export const offSeason = (recipe: Recipe, date: Date): boolean => seasonOf(date) === 'summer' && isCozy(recipe);
 
 /** סיבה עונתית אמיתית למתכון, או null */
 export function seasonalReason(recipe: Recipe, date: Date): string | null {
+  if (offSeason(recipe, date)) return null;
   const month = date.getMonth() + 1;
-  const fresh = recipe.ingredients.filter((line) => !PRESERVED.test(line));
+  // רק מה שהמתכון באמת עליו: המצרכים הראשונים. קישוא אחד במרק עוף הוא לא סיבה
+  const fresh = [recipe.title, ...recipe.ingredients.filter((line) => !isHeaderLine(line)).slice(0, 2)].filter((line) => !PRESERVED.test(line));
   const inSeason = PRODUCE.find((p) => p.months.includes(month) && fresh.some((line) => mentions(line, p.name)));
   if (inSeason) return `עכשיו העונה של ${inSeason.label}`;
   const season = seasonOf(date);
-  const titled = (words: string[]) => words.some((w) => mentions(recipe.title, w));
-  if (season === 'winter' && (recipe.categories.includes('soups') || titled(COZY))) return 'מחמם את הבית בחורף';
-  if (season === 'summer' && (recipe.categories.includes('salads') || titled(FRESH))) return 'קליל לימים חמים';
+  if (season === 'winter' && isCozy(recipe)) return 'מחמם את הבית בחורף';
+  if (season === 'summer' && isFresh(recipe)) return 'קליל לימים חמים';
   return null;
 }
