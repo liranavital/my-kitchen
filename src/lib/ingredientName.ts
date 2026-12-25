@@ -44,6 +44,9 @@ const isDescriptor = (w: string, noun: string) => {
 const INSTRUCTION = /^(לפי|לקישוט|להגשה|לטיגון|להברשה|להמרחה|לציפוי|לשימון|לקימוח|לרצועות|לקוביות|לטבעות|לחצאים|לרבעים|לפרוסות|לעיגולים|לגפרורים|לחתיכות|לפלחים|לריבועים|בטמפרטורת|בערך|או|לא)$|^ל[-־]?\d/;
 export const isInstruction = (text: string): boolean => INSTRUCTION.test(text.split(' ')[0]);
 
+/** "קצוץ דק", "מגוררות": תיאור של מה שכתוב לפני הפסיק, ולא עוד מצרך */
+export const isDescription = (text: string): boolean => isDescriptor(text.split(' ')[0], '');
+
 /** "קמח (כוסמין)" הוא סוג של קמח. "(חבילה)", "(או קפה)", "(לא חובה)" ו"(גדול)" הם הערות */
 function variety(note: string): string {
   const words = note.trim().split(/\s+/);
@@ -67,6 +70,7 @@ export function splitIngredient(line: string): IngredientParts {
   let rest = p.rest
     .slice(p.unit.length)
     .replace(/\((.*?)\)/g, (_, note: string) => variety(note))
+    .replace(/^[\s\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200d]+/u, '') // "🧂 מלח"
     .replace(/^\s*=\s*\S+\s+\S+/, ' ') // "כוס = 200 גרם קמח"
     .split(/[,،+]/)[0] // מה שאחרי פסיק הוא בדרך כלל הוראת הכנה
     .replace(/\s+/g, ' ')

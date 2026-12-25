@@ -12,6 +12,7 @@ describe('עורך השורות', () => {
 
   it('splits pasted text into rows, without bullets or numbering, and keeps amounts', () => {
     expect(splitPasted('• 2 כוסות קמח\n- 3 ביצים\r\n\n1. מערבבים\n2) אופים')).toEqual(['2 כוסות קמח', '3 ביצים', 'מערבבים', 'אופים']);
+    expect(splitPasted('🥚 2 ביצים\n✅ כוס קמח')).toEqual(['2 ביצים', 'כוס קמח']);
     expect(splitPasted('1.5 ק"ג תפוחי אדמה\n½ כפית מלח\n10 ביצים')).toEqual(['1.5 ק"ג תפוחי אדמה', '½ כפית מלח', '10 ביצים']);
   });
 

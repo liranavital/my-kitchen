@@ -29,6 +29,8 @@ describe('splitIngredient', () => {
     ['4 תפו"א', 4, '', 'תפוחי אדמה'],
     ['קילו תפו״א', 1, 'קילו', 'תפוחי אדמה'],
     ['תפוא 5', 5, '', 'תפוחי אדמה'],
+    ['🍌 3 בננות', 3, '', 'בננות'],
+    ['🧂 מלח', null, '', 'מלח'],
   ])('%s', (line, qty, unit, name) => {
     expect(splitIngredient(line)).toMatchObject({ qty, unit, name });
   });

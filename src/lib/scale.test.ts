@@ -54,6 +54,11 @@ describe('scaleIngredient', () => {
   it('returns the original line unchanged at factor 1', () => {
     expect(scaleIngredient('חצי כוס שמן', 1)).toBe('חצי כוס שמן');
   });
+  it('אימוג\'י או סימון לפני הכמות לא מסתירים אותה', () => {
+    expect(scaleIngredient('🍌 3 בננות', 2)).toBe('🍌 6 בננות');
+    expect(scaleIngredient('✅ 2 כוסות קמח', 2)).toBe('✅ 4 כוסות קמח');
+    expect(scaleIngredient('👩🏽‍🍳 כף סוכר', 2)).toBe('👩🏽‍🍳 2 כפות סוכר');
+  });
   it('doubles and halves quantities', () => {
     expect(scaleIngredient('2 כוסות קמח', 2)).toBe('4 כוסות קמח');
     expect(scaleIngredient('3 ביצים', 0.5)).toBe('1½ ביצים');

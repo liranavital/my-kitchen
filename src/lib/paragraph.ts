@@ -53,7 +53,14 @@ export const VERBS = [...new Set([...WRITTEN.split('|'), 'נתתי', ...DERIVED.
 const THEN = '(?:ואז|אז|אחר כך|ואחר כך|אחרי זה|ואחרי זה|קודם כל|קודם|בינתיים|בסוף|ובסוף)(?: (?:את|אני|אנחנו))?|(?:ו?את|ו?אני|ו?אנחנו)';
 /** "לתנור ל-40 דקות", "הכול לבלנדר", "הכול על אש גבוהה": הוראה בלי פועל. "לסיר:" הוא כותרת של חלק */
 const INTO = 'ה?כו?ל\\s+(?:ביחד|יחד|בקערה|בסיר|בתבנית)|(?:ה?כו?ל\\s+)?(?:על אש|ל(?:תנור|מקרר|מקפיא|פריזר|בלנדר|מיקסר|סיר|מחבת|מיקרו|מיקרוגל|טוסטר|גריל)(?!\\s*:))';
-export const VERB_START = new RegExp(`^(?:ו|(?:${THEN}|ו?את ה[א-ת'׳]+)\\s+)?(?:${VERBS}|${INTO})(?![א-ת])`);
+/** "במחבת גדולה מטגנים 2 בצלים", "על אש קטנה מבשלים": המקום קודם, והפועל מיד אחריו */
+const WHERE = '(?:ב(?:תוך )?(?:קערה|קערית|סיר|תבנית|מחבת|ווק|קומקום|תנור|מיקסר|בלנדר|צד|נפרד|כלי|צלחת|צנצנת)|על (?:אש|להבה))(?:\\s+(?!ו?(?:את|אני)\\s)[א-ת]+){0,2}?';
+export const VERB_START = new RegExp(`^(?:ו|(?:${THEN}|ו?את ה[א-ת'׳]+|${WHERE})\\s+)?(?:${VERBS}|${INTO})(?![א-ת])`);
+
+const JOIN = '\uE000';
+/** מה שבסוגריים הוא הערה אחת: "2 כוסות סוכר (אני שמה כוס וחצי)" לא נחתך באמצע, גם כשיש בו פועל, כמות או פסיק */
+export const keepNotes = (split: (text: string) => string[]) => (text: string): string[] =>
+  split(text.replace(/\([^()]{2,120}\)/g, (note) => note.replaceAll(' ', JOIN))).map((part) => part.replaceAll(JOIN, ' '));
 
 /** שואלים על אותה מילה ועל אותה שורה שוב ושוב, והפענוח של כמות יקר. כל אחת מפוענחת פעם אחת */
 function remember<T>(read: (text: string) => T): (text: string) => T {
@@ -78,7 +85,7 @@ const VERB_WORD = new RegExp(`^(?:${VERBS})$`);
 /** "השום לשמן, ואז עגבניות": כאן זה השמן ולא הפועל */
 export const isVerb = remember((word) => VERB_WORD.test(plain(word)) && word !== 'לשמן,');
 /** "מרטיבים ומגלגלים": יש כאן פועל של בישול, אולי עם ו' לפניו */
-export const hasVerb = (text: string) => text.split(' ').some((w) => isVerb(w) || isVerb(withoutAnd(w)));
+export const hasVerb = (text: string) => text.replace(/\([^()]*\)/g, '').split(' ').some((w) => isVerb(w) || isVerb(withoutAnd(w)));
 /** קיצורים שכותבים ביד: "1 כפ' מלח", "2 כ' מים" */
 const SHORT_UNIT = /^(?:כ|כפ|כפי|חב|יח|קופ|שק)['׳’]$/;
 /** "מיכל" היא גם מידה וגם שם של אישה */
@@ -202,7 +209,7 @@ function splitVerbs(sentence: string): string[] {
   return steps.map((s) => s.join(' ').replaceAll(GLUE, ' '));
 }
 
-export const splitSteps = (text: string): string[] => splitSentences(text).flatMap(splitVerbs);
+export const splitSteps = keepNotes((text) => splitSentences(text).flatMap(splitVerbs));
 
 /* ---------- שם, מצרכים והכנה באותו משפט ---------- */
 

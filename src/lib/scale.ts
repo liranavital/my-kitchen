@@ -117,7 +117,8 @@ function readAmount(s: string, at: number): Amount | null {
   return amount;
 }
 
-const LEAD = /^(?:[\s•·*▪●◦-]*)(?:\d{1,2}[.)]\s+)?/;
+/** תבליט, אימוג'י או מספור לפני הכמות: "🥚 2 ביצים" */
+const LEAD = /^[\s•·*▪●◦☐✓\p{Extended_Pictographic}\p{Emoji_Modifier}\uFE0F\u200d-]*(?:\d{1,2}[.)]\s+)?/u;
 /** מצרך לא מוכר שנכתב עם "אחד" או "וחצי": "אבוקדו אחד", "מנגו וחצי" */
 const UNKNOWN_ONE = /^([א-ת"']+)(?:\s+(?:אחד|אחת)(?![א-ת])|\s+(?=ו-?(?:חצי|רבע)(?![א-ת])))/;
 

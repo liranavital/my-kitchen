@@ -3,8 +3,10 @@
  * העיקרון: שורה שלא ברור לאן היא שייכת נכנסת למקום הסביר, ואף פעם לא נזרקת.
  */
 import { dishNameIn, isChatter, isIngredientOnly, isPlainName, isTalk, nicknameIn, STARTS_WITH_LAMED, withoutFor, withoutHello } from './dishName';
-import { AFTER_EMOJI, hasMeasure, hasVerb, isAmount, isVerb, amountInName, quantityIn, splitAmounts, splitNamedList, splitParagraph, splitSteps, VERB_START, VERBS, withoutTake, withoutTakeAtEnd } from './paragraph';
+import { AFTER_EMOJI, keepNotes, hasMeasure, hasVerb, isAmount, isVerb, amountInName, quantityIn, splitAmounts, splitNamedList, splitParagraph, splitSteps, VERB_START, VERBS, withoutTake, withoutTakeAtEnd } from './paragraph';
 import { isHeaderLine } from './scale';
+import { isPantryBasic } from './pantry';
+import { aisleOf } from './shopping';
 
 export interface ParsedRecipeText {
   title: string;
@@ -169,8 +171,15 @@ function looksLikeIngredient(line: string): boolean {
 /** שורה ארוכה היא בדרך כלל שלב, חוץ ממצרך מפורט שנפתח בכמות */
 const looksLikeStep = (line: string) => VERB_START.test(line) || (line.split(' ').length > 9 && quantityIn(line) === null);
 
+/** "עוף, תפוחי אדמה, בצל, פפריקה, שמן": מאכלים בין פסיקים הם רשימה, גם בלי אף כמות. "פסטה, שמנת ופטריות" הוא אולי שם, ו"שמן, מלח, פפריקה" נשאר שורה אחת */
+function isFoodList(text: string): boolean {
+  const parts = text.replace(/[.,]$/, '').split(/\s*[,،]\s+/);
+  if (parts.length < 3 || hasVerb(text) || !isIngredientOnly(text) || !parts.every((p) => p && wordCount(p) <= 3)) return false;
+  return parts.filter((p) => !isPantryBasic(p)).length > 1 && parts.filter((p) => aisleOf(p) !== 'other').length * 4 >= parts.length * 3;
+}
+
 /** "3 ביצים, כוס סוכר, 2 כוסות קמח" בשורה אחת, גם בלי פסיקים. "2 כוסות קמח, מנופה" נשאר כמו שהוא */
-function splitInlineList(line: string): string[] {
+const splitInlineList = keepNotes((line) => {
   // "500 גרם סולת + 300 מ"ל מים + מלח" הם שלושה. "ביצה + חלמון" הם שורה אחת
   const sums = line.split(/\s+\+\s+/);
   const plus = sums.length > 2 || (sums.length === 2 && sums.every(hasMeasure));
@@ -178,9 +187,9 @@ function splitInlineList(line: string): string[] {
   const real = parts.filter((p) => looksLikeIngredient(p) || splitAmounts(p).length > 1).length;
   // "קילו סולת, מים, שמן": מילים קצרות בין פסיקים הן רשימה גם כשרק לאחת יש כמות
   const short = parts.length > 2 && parts.every((p) => wordCount(p) <= 3 && !VERB_START.test(p));
-  const items = ((real >= 2 && real * 2 >= parts.length) || (real > 0 && short) ? parts : [line]).flatMap(splitAmounts);
+  const items = ((real >= 2 && real * 2 >= parts.length) || (real > 0 && short) || isFoodList(line) ? parts : [line]).flatMap(splitAmounts);
   return items.length > 1 ? items.map((p) => p.replace(/\.$/, '')) : items;
-}
+});
 
 /** "קמח - 2 כוסות" הופך ל"2 כוסות קמח", כדי שאפשר יהיה לחשב מחדש לפי מנות */
 function amountFirst(line: string): string {
@@ -330,12 +339,14 @@ function toLines(raw: string): Line[] {
   const total = lines.reduce((n, l) => n + wordCount(l.text), 0);
   let headed = false;
   return lines.flatMap((line, i) => {
-    const pieces = splitEmoji(line.text).flatMap(splitHeadings).flatMap(splitParts).flatMap((text) => {
-      headed ||= isHeading(text);
-      if (headed || line.numbered || wordCount(text) < 6 || isInfoLine(text)) return [text];
-      // כשרוב ההודעה היא פסקה אחת, המתכון כולו שם
-      return wordCount(text) * 2 >= total || listThenSteps(text) ? splitParagraph(text) : splitNamedList(text);
-    });
+    const pieces = keepNotes((whole) =>
+      splitEmoji(whole).flatMap(splitHeadings).flatMap(splitParts).flatMap((text) => {
+        headed ||= isHeading(text);
+        if (headed || line.numbered || wordCount(text) < 6 || isInfoLine(text)) return [text];
+        // כשרוב ההודעה היא פסקה אחת, המתכון כולו שם
+        return wordCount(text) * 2 >= total || listThenSteps(text) ? splitParagraph(text) : splitNamedList(text);
+      }),
+    )(line.text);
     if (i === lines.length - 1 && !FAREWELL.test(pieces.at(-1) ?? '')) pieces.push(...(pieces.pop() ?? '').split(SIGN_OFF));
     return pieces.map((text, j) => ({ ...line, text: j > 0 ? text.replace(LEADING_MARKS, '') : text, tail: j === pieces.length - 1 ? line.tail : '' })).filter((l) => l.text && !NOISE.test(l.text));
   });
@@ -502,7 +513,7 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
       if (!rest) continue;
       text = rest;
     }
-    const unnamed = !cooking && !result.title && unsorted.length === 0 && !looksLikeIngredient(text) && !PART.test(text.replace(/\s*[-–:]+$/, ''));
+    const unnamed = !cooking && !result.title && unsorted.length === 0 && !looksLikeIngredient(text) && !isFoodList(text) && !PART.test(text.replace(/\s*[-–:]+$/, ''));
     // "בננה קפואה, כף חמאת בוטנים, חצי כוס חלב": הרשימה התחילה בלי שם
     if (unnamed && /,$/.test(text) && isIngredientOnly(text) && !isChatter(text)) {
       unsorted.push({ ...line, text: text.slice(0, -1) });

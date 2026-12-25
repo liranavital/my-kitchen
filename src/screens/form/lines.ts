@@ -16,7 +16,7 @@ export const fromLines = (lines: Line[]): string[] => lines.map((l) => l.text.re
 export function splitPasted(text: string): string[] {
   return text
     .split(/\r?\n/)
-    .map((l) => l.replace(/^\s*(?:[•·*▪●◦‣\-–]\s*|\d{1,2}[.)]\s+)/, '').trim())
+    .map((l) => l.replace(/^\s*(?:(?:[•·*▪●◦‣☐✓\-–]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200d)+\s*|\d{1,2}[.)]\s+)/u, '').trim())
     .filter(Boolean);
 }
 

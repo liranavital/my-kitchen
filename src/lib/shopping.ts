@@ -1,7 +1,7 @@
 /**
  * רשימת קניות: הוספת מצרכים ממתכונים, איחוד כפילויות (אותו מצרך, ביחידות שאפשר לחבר) וחלוקה למחלקות בסופר.
  */
-import { isInstruction, splitIngredient, type IngredientParts } from './ingredientName';
+import { isDescription, isInstruction, splitIngredient, type IngredientParts } from './ingredientName';
 import { cupsToBuy } from './measure';
 import { isSpiceName } from './pantry';
 import { isHeaderLine, parseIngredient, writeAmount } from './scale';
@@ -64,23 +64,47 @@ export interface ShoppingItem extends Amount {
 /** מים מהברז וקרח לא קונים */
 const NOT_BOUGHT = /^(מימ|קרח)( |$)/;
 
-/** שורת מצרכים שיש מה לקנות בה: לא כותרת, לא מים. כל שורה כזו באמת נכנסת לרשימה */
-export function isBuyable(line: string): boolean {
-  const { name } = splitIngredient(line);
-  return /[א-תa-z]/i.test(name) && !isHeaderLine(line) && !NOT_BOUGHT.test(normalize(name));
+const FOOD = new RegExp(`^ה?(?:${AISLE_RULES.flatMap(([, keys]) => keys.map(normalize)).join('|')})`);
+const isFood = (text: string): boolean => FOOD.test(normalize(splitIngredient(text).name));
+
+/** "בלי עור", "רצוי טרי", "לבנה", "5% שומן": ממשיך את מה שלפני הפסיק, ולא עוד דבר לקנות */
+const GOES_ON = /^(?:או|עם|בלי|ללא|לא|כולל|רק|רצוי|עדיף|אפשר|מומלץ|טחונ|לבנ(?:ה|ות|ים)?$|אדומ|ירוק|צהוב|סגול|כתומ|שחור|חריפ|מתוק|רזה$|דל |ל(?!חמ|ימונ|בנ|וביה))|%| או /;
+
+/**
+ * "עגבניות, מלפפונים, בצל סגול" הם שלושה דברים, ו"עגבניות, קלופות" הן דבר אחד.
+ * loose: היא כתבה את זה ברשימה בעצמה. שם פסיק מפריד, גם בין דברים שאנחנו לא מכירים.
+ */
+function separate(line: string, loose: boolean): string[] {
+  const [first, ...rest] = line.replace(/\(.*?\)/g, (note) => note.replace(/[,،+]/g, ' ')).split(/\s*[,،](?!\d)\s*|[,،]\s+|\s*\+\s+/);
+  const parts = rest.flatMap((part) => {
+    // "חלב, לחם וביצים"
+    const both = part.split(/\s+ו(?=[א-ת]{2})/);
+    return both.length > 1 && both.every(isFood) ? both : [part];
+  });
+  const list = loose || parts.filter(isFood).length > 1;
+  return [first, ...parts.filter((p) => p && !GOES_ON.test(normalize(p)) && !isDescription(p) && (isFood(p) || (list && !isInstruction(splitIngredient(p).name) && p.split(' ').length <= 4)))];
 }
 
-/** "4 ביצים + 2 חלמונים" הם שני מצרכים. "3 כפות שמן + 2 כפות לטיגון" הם אותו שמן */
-function toBuy(line: string): IngredientParts[] {
-  const main = splitIngredient(line);
-  const extras = parseIngredient(line)
-    .rest.split(/\s\+\s/)
-    .slice(1)
-    .map(splitIngredient)
-    .filter((p) => p.qty !== null && p.name)
-    .map((p) => (isInstruction(p.name) ? { ...p, name: main.name } : p));
-  return [main, ...extras];
+interface ToBuy extends IngredientParts {
+  /** מה שכתוב על המצרך הזה בלבד */
+  text: string;
 }
+
+/** מה קונים לפי שורה אחת. "4 ביצים + 2 חלמונים" הם שני מצרכים. "3 כפות שמן + 2 כפות לטיגון" הם אותו שמן */
+function toBuy(line: string, loose = false): ToBuy[] {
+  if (isHeaderLine(line)) return [];
+  const main = splitIngredient(line);
+  const more = [
+    ...separate(line, loose).slice(1),
+    ...parseIngredient(line).rest.split(/\s\+\s/).slice(1).filter((p) => isInstruction(splitIngredient(p).name)),
+  ].map((text) => ({ ...splitIngredient(text), text }));
+  return [{ ...main, text: more.length > 0 ? separate(line, loose)[0] : line }, ...more.map((p) => (isInstruction(p.name) ? { ...p, name: main.name } : p))].filter(
+    ({ name }) => /[א-תa-z]/i.test(name) && !NOT_BOUGHT.test(normalize(name)),
+  );
+}
+
+/** שורת מצרכים שיש מה לקנות בה: לא כותרת, לא מים. כל שורה כזו באמת נכנסת לרשימה */
+export const isBuyable = (line: string): boolean => toBuy(line).length > 0;
 
 /** "ביצים"="ביצה", "עגבניה"="עגבנייה" */
 const nameKey = (name: string) => normalize(adjustUnit(name, 1)).replace(/([יו])\1/g, '$1');
@@ -131,7 +155,7 @@ export function mergeLines(list: ShoppingItem[], lines: string[], recipeTitle?: 
   };
   const buyable = lines.filter(isBuyable);
   for (const line of buyable)
-    for (const { qty: from, qtyMax, unit, name } of toBuy(line)) {
+    for (const { qty: from, qtyMax, unit, name, text } of toBuy(line, !recipeTitle)) {
       const qty = qtyMax ?? from;
       const existing = result.find((i) => !i.checked && nameKey(i.name) === nameKey(name) && addAmount(i, qty, unit));
       if (existing) {
@@ -145,7 +169,7 @@ export function mergeLines(list: ShoppingItem[], lines: string[], recipeTitle?: 
         unit,
         qty,
         // מה שהיא כתבה בעצמה נשאר כמו שכתבה. ממתכון קונים "פטרוזיליה", לא "פטרוזיליה קצוצה לקישוט"
-        note: !recipeTitle && qty === null && line.trim() !== name ? line.trim() : undefined,
+        note: !recipeTitle && qty === null && text.trim() !== name ? text.trim() : undefined,
         aisle: aisleOf(name),
         checked: false,
         from: recipeTitle ? [recipeTitle] : [],
@@ -198,7 +222,7 @@ function withoutPart(item: ShoppingItem, recipeTitle: string): ShoppingItem {
 /** מוסיף לרשימה מתוך מתכון את מה שבחרה (picked). מה שכבר נוסף ממנו בכמות אחרת מתעדכן */
 export function addFromRecipe(list: ShoppingItem[], picked: string[], lines: string[], recipeTitle: string): ShoppingItem[] {
   const changed = changedKeys(list, lines, recipeTitle);
-  const again = new Set(picked.flatMap(toBuy).map(({ name }) => nameKey(name)).filter((key) => changed.has(key)));
+  const again = new Set(picked.flatMap((line) => toBuy(line)).map(({ name }) => nameKey(name)).filter((key) => changed.has(key)));
   return addToList(list.map((i) => (again.has(nameKey(i.name)) && isFrom(i, recipeTitle, nameKey(i.name)) ? withoutPart(i, recipeTitle) : i)), picked, recipeTitle);
 }
 
