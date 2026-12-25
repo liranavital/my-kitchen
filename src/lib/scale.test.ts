@@ -296,3 +296,25 @@ describe('כל מתכוני האפליקציה, בכל מספר מנות', () =>
     for (const line of lines) expect(scaleIngredient(line, 1)).toBe(line);
   });
 });
+
+describe('כל צירוף של מספר, יחידה ושם', () => {
+  const NUMBERS = ['1', '2', '12', '250', '1,000', '1.5', '½', '1½', '1 1/2', '2-3', '2 עד 3', 'חצי', 'שלושת רבעי', 'שתים עשרה', 'כ-2', 'קורט', ''];
+  const UNITS = ['כוס', 'כפות', 'כפית', 'גרם', 'ק"ג', 'מ"ל', 'שיני', 'חבילות', 'צרור', '', 'כוס וחצי', 'כוס ו-2 כפות'];
+  const NAMES = ['קמח', 'ביצים', 'ביצה', 'בצלים גדולים', 'שמנת מתוקה 38%', 'חמאה (100 גרם)', 'עוף חתוך ל-8 חלקים', 'קמח + קצת לקימוח', 'בצק עלים 400 גרם'];
+
+  it('תמיד משהו שאפשר למדוד, ושום מילה לא נעלמת', () => {
+    for (const number of NUMBERS)
+      for (const unit of UNITS)
+        for (const name of NAMES) {
+          const line = [number, unit, name].filter(Boolean).join(' ');
+          expect(scaleIngredient(line, 1)).toBe(line);
+          for (const factor of [0.5, 7 / 4, 3]) {
+            const scaled = scaleIngredient(line, factor);
+            const what = `${line} ×${factor}: ${scaled}`;
+            if (scaled !== line) expect(scaled, what).not.toMatch(/\d\.\d|NaN|undefined|(^|\s)0(\s|$)/);
+            for (const word of ['38%', 'ל-8 חלקים', 'לקימוח']) if (line.includes(word)) expect(scaled, what).toContain(word);
+          }
+          expect((splitAtAmount(line) ?? [line]).join('')).toBe(line);
+        }
+  });
+});
