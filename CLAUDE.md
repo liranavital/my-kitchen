@@ -23,6 +23,7 @@ src/lib/              לוגיקה טהורה, בלי React. לכל קובץ י�
   portions.ts         כמה מנות בחרה ומה כבר הוציאה. cookProgress.ts באיזה שלב היא
   layers.ts           חלון פתוח הוא תחנה בהיסטוריה, כדי שחזרה תסגור אותו
   webImport.ts, pasted.ts, smartPaste.ts, paragraph.ts, shareLink.ts    כל דרכי ההבאה של מתכון
+  dishName.ts, narrative.ts    שם וכמויות שנאמרו בתוך שיחה ("הבטחתי לך, הנה הפשטידה")
   search.ts           חיפוש בספר. words.ts צורות של מילה וטעויות הקלדה, meanings.ts מילים כמו "משהו מתוק"
   recipeSearch/       הממשק RecipeSearch והמימושים שלו. demo.ts גם מציע רעיונות שעוד לא בספר
   recommend.ts        "מה לבשל?". basics.ts לפי מה שיש בבית, season.ts עונות, hebcal.ts חגים, passover.ts חמץ, sky.ts זריחה ושקיעה
@@ -34,6 +35,7 @@ src/screens/<מסך>/    כל מסך בתיקייה משלו, עם קובץ CSS 
 src/components/       רכיבים משותפים לכמה מסכים. Rescue הוא המסך שמוצג כשמשהו נשבר. כל טקסט עם כמויות עובר ב-Words
 src/styles/           tokens (צבעים וגדלים), base, components, print (מתכון על דף)
 src/data/             פרופיל, מתכוני האפליקציה, משפטי היום
+src/test/messages.ts  הודעות וואטסאפ לדוגמה, כמו שאנשים באמת כותבים
 src/test/fixtures.ts  מתכונים קבועים לבדיקות. לא להשתמש במתכוני האפליקציה בבדיקות
 server/               לוגיקת שרת טהורה, נבדקת ב-Vitest
 functions/api/        מעטפת דקה ל-Cloudflare Pages Functions

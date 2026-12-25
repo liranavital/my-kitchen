@@ -173,7 +173,11 @@ function moreAmounts(s: string, from: number, main: Amount | null): Amount[] {
   return found;
 }
 
+/** שורת מצרך היא קצרה. פסקה שלמה שהודבקה בשדה היא לא מצרך, והפענוח שלה היה תוקע את המסך */
+const LONGEST_LINE = 300;
+
 function findAmounts(line: string): { main: Amount | null; more: Amount[] } {
+  if (line.length > LONGEST_LINE) return { main: null, more: [] };
   const s = plain(line);
   const as = (a: Amount): Amount => (a.unit ? { ...a, unit: { ...a.unit, typed: line.slice(a.unitAt, a.unitAt + a.unit.form.length) } } : a);
   const main = leadingAmount(s) ?? trailingAmount(s);

@@ -318,3 +318,10 @@ describe('כל צירוף של מספר, יחידה ושם', () => {
         }
   });
 });
+
+it('פסקה ענקית שהודבקה בשדה של מצרך נשארת כמו שהיא, ומיד', () => {
+  const story = 'ואז מוסיפים 2 כוסות קמח ומערבבים היטב, '.repeat(500);
+  const start = performance.now();
+  expect(scaleIngredient(story, 2)).toBe(story);
+  expect(performance.now() - start).toBeLessThan(200);
+});
