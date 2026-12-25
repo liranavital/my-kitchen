@@ -70,26 +70,31 @@ export interface HomeMatch {
   missing: string[];
   /** השורות של מה שחסר, לרשימת הקניות */
   missingLines: string[];
-  /** קטנות שכדאי לבדוק שיש */
+  /** קטנות וקישוטים שכדאי לבדוק שיש */
   check: string[];
 }
+
+/** "פטרוזיליה לקישוט": בלי זה עדיין יש ארוחה */
+const GARNISH = /(?:^|[\s(])(?:לקישוט|להגשה|לפיזור|רשות|לא חובה|אופציונלי|אם רוצים|אם יש)(?=$|[\s,.)])/;
 
 /** עד כמה דברים חסרים זה עוד "כמעט אפשר לבשל" */
 const FEW = 3;
 
-/** מה אפשר לבשל עם מה שיש, ממה שחסר בו הכי מעט. close = false: שום דבר לא קרוב, ואלה רק הכי פחות רחוקים */
+/**
+ * מה אפשר לבשל עם מה שיש. קודם מה שלא חסר בו כלום, ואחריו מה שמשתמש בהכי הרבה ממה שסימנה וחסר בו מעט:
+ * עם ביצים, עגבניות ובצל שקשוקה קודמת לחלה, גם אם לחלה חסרים רק שמרים.
+ * close = false: שום דבר לא קרוב, ואלה רק הכי פחות רחוקים.
+ */
 export function cookFromHome(recipes: Recipe[], have: string[]): { matches: HomeMatch[]; close: boolean } {
   const all = matchPantry(recipes, have)
-    .map(({ recipe, missing, missingLines }): HomeMatch => {
-      const isSmall = (name: string) => SMALL_KEYS.has(ingredientKey(name));
-      return {
-        recipe,
-        missing: missing.filter((m) => !isSmall(m)),
-        missingLines: missingLines.filter((line) => !isSmall(splitIngredient(line).name)),
-        check: missing.filter(isSmall),
-      };
+    .map(({ recipe, have, missing, missingLines }) => {
+      const keyOf = (line: string) => ingredientKey(splitIngredient(line).name);
+      const needed = missingLines.filter((line) => !GARNISH.test(line) && !SMALL_KEYS.has(keyOf(line)));
+      const neededKeys = new Set(needed.map(keyOf));
+      const isNeeded = (name: string) => neededKeys.has(ingredientKey(name));
+      return { recipe, missing: missing.filter(isNeeded), missingLines: needed, check: missing.filter((m) => !isNeeded(m)), used: have.length };
     })
-    .sort((a, b) => a.missing.length - b.missing.length);
+    .sort((a, b) => Number(a.missing.length > 0) - Number(b.missing.length > 0) || b.used - b.missing.length - (a.used - a.missing.length) || b.used - a.used);
   const near = all.filter((m) => m.missing.length <= FEW);
   return near.length > 0 ? { matches: near, close: true } : { matches: all.slice(0, FEW), close: false };
 }

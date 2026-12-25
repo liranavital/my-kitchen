@@ -65,6 +65,7 @@ test('בדף של סוג מתכון יש גם רעיונות שעוד לא בס�
   await app.getByRole('button', { name: 'להמשיך עם המתכון הזה' }).click();
   await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue(name);
   await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await expect(app.getByRole('heading', { level: 1, name })).toBeVisible();
   await go(app, '/category/soups');
   await expect(app.locator('.recipe-card', { hasText: name })).toBeVisible();
   await expect(ideas.locator('.row-card', { hasText: name })).toHaveCount(0);

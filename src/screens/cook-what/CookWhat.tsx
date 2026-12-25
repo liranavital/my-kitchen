@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Recipe } from '../../types';
 import Icon from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
+import { totalMinutes } from '../../components/RecipeCard';
 import RecipeRow from '../../components/RecipeRow';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
@@ -12,6 +13,7 @@ import { cookFromHome, homeItems, type HomeItem, type HomeMatch } from '../../li
 import { isQuietDay, isYomKippur } from '../../lib/hebcal';
 import { isPassover, offerable } from '../../lib/passover';
 import { suggestForToday } from '../../lib/recommend';
+import { formatMinutes } from '../../lib/timers';
 import IngredientPicker, { IngredientChips } from './IngredientPicker';
 import './cook-what.css';
 
@@ -99,7 +101,7 @@ function TodayIdeas({ recipes, have, today }: { recipes: Recipe[]; have: string[
     <>
       <ul className="rows">
         {all.slice(start, start + IDEAS).map((s) => (
-          <RecipeRow key={s.recipe.id} recipe={s.recipe} note={s.reason} />
+          <RecipeRow key={s.recipe.id} recipe={s.recipe} note={s.reason || formatMinutes(totalMinutes(s.recipe))} />
         ))}
       </ul>
       {pages > 1 && (

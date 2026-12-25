@@ -41,11 +41,22 @@ describe('cookFromHome', () => {
     const cake = cook('ביצים', 'לימון', 'חלב').matches[0];
     expect(cake).toMatchObject({ recipe: { title: 'עוגת לימון' }, missing: [], missingLines: [], check: ['אבקת אפייה'] });
   });
-  it('only recipes that miss up to three things, the closest first', () => {
+  it('only recipes that miss up to three things, first what uses more of what she has', () => {
     const { matches, close } = cook('ביצים', 'בצל');
     expect(close).toBe(true);
-    expect(matches.map((m) => [m.recipe.title, m.missing.length])).toEqual([['שניצל', 1], ['עוגת לימון', 2], ['שקשוקה', 3]]);
-    expect(matches[2].missingLines).toEqual(['4 עגבניות', '3 שיני שום', '1 פלפל אדום']);
+    expect(matches.map((m) => [m.recipe.title, m.missing.length])).toEqual([['שניצל', 1], ['שקשוקה', 3], ['עוגת לימון', 2]]);
+    expect(matches[1].missingLines).toEqual(['4 עגבניות', '3 שיני שום', '1 פלפל אדום']);
+  });
+  it('eggs, tomatoes and onion are shakshuka, even if a challah misses only the yeast', () => {
+    const challah = recipe('חלה', ['1 ק"ג קמח', '2 ביצים', '1 כף שמרים']);
+    const omelette = recipe('חביתה', ['2 ביצים', 'מלח']);
+    const kitchen = [challah, shakshuka, omelette];
+    expect(cookFromHome(kitchen, marked(kitchen, 'ביצים', 'עגבניות', 'בצל')).matches.map((m) => m.recipe.title)).toEqual(['חביתה', 'שקשוקה', 'חלה']);
+  });
+  it('a garnish is worth checking, but it is not missing', () => {
+    const soup = recipe('מרק', ['3 גזרים', '1 בצל', 'פטרוזיליה קצוצה לקישוט', 'שמנת חמוצה להגשה']);
+    const [match] = cookFromHome([soup], marked([soup], 'גזר', 'בצל')).matches;
+    expect(match).toMatchObject({ missing: [], missingLines: [], check: ['פטרוזיליה', 'שמנת חמוצה'] });
   });
   it('when nothing is close: the three closest, and it says so', () => {
     const { matches, close } = cookFromHome([stew], marked([stew], 'בצל'));

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, type Recipe } from '../../types';
 import Icon from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
-import { openRecipe, RecipeGrid } from '../../components/RecipeCard';
+import { openRecipe, RecipeGrid, totalMinutes } from '../../components/RecipeCard';
 import RecipeImage from '../../components/RecipeImage';
 import SearchBox from '../../components/SearchBox';
 import { contextLine, lineOfTheDay } from '../../data/dailyLines';
@@ -17,6 +17,7 @@ import { draftName, unfinishedRecipes, type StoredDraft } from '../../lib/drafts
 import { hebrewDateLabel, isQuietDay } from '../../lib/hebcal';
 import { suggestForToday } from '../../lib/recommend';
 import { searchRecipes } from '../../lib/search';
+import { formatMinutes } from '../../lib/timers';
 import { greetingFor, hanukkahCandlesTonight, skySlot } from '../../lib/sky';
 import CopyReminder from './CopyReminder';
 import KitchenWindow from './KitchenWindow';
@@ -124,7 +125,7 @@ export default function Home({ recipes, onToggleFavorite, onRestore }: Props) {
               <span className="today-text">
                 <span className="today-kicker">הצעה להיום</span>
                 <span className="today-title">{suggestion.recipe.title}</span>
-                {suggestion.reason && <span className="today-reason">{suggestion.reason}</span>}
+                <span className="today-reason">{suggestion.reason || formatMinutes(totalMinutes(suggestion.recipe))}</span>
               </span>
             </button>
           )}
