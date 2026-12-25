@@ -103,14 +103,8 @@
   height: 3.9rem;
 }
 .tile-fav {
-  background: linear-gradient(160deg, #fbe3de, #f0b3a4);
-  color: var(--accent);
-}
-@media (prefers-color-scheme: dark) {
-  .tile-fav {
-    background: linear-gradient(160deg, #57302a, #7d4437);
-    color: #f6ad97;
-  }
+  background: var(--cat-favorites);
+  color: var(--heart);
 }
 
 /* ---------- הצעה להיום ---------- */

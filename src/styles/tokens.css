@@ -45,6 +45,23 @@
   --whatsapp-edge: #125c35;
   --timer-bg: #33231a;
 
+  /* על רקע כהה או צבעוני קבוע: ההודעה הקופצת והצלצול. לא משתנים במצב כהה */
+  --on-dark-gold: #ffe2a6;
+  --light-edge: #d9c3a4;
+  --glass: rgba(0, 0, 0, 0.32);
+  --glass-edge: rgba(0, 0, 0, 0.35);
+
+  /* הרקע מאחורי האיור, לכל סוג מתכון */
+  --heart: var(--accent);
+  --cat-favorites: linear-gradient(160deg, #fbe3de, #f0b3a4);
+  --cat-salads: linear-gradient(160deg, #f1f4df, #cfdba6);
+  --cat-soups: linear-gradient(160deg, #fdf0d2, #efca86);
+  --cat-mains: linear-gradient(160deg, #fbe8db, #ecb193);
+  --cat-sides: linear-gradient(160deg, #f0f1e8, #c3d1c4);
+  --cat-baking: linear-gradient(160deg, #faf0de, #e3c08e);
+  --cat-desserts: linear-gradient(160deg, #fae8e4, #e0ada3);
+  --cat-holidays: linear-gradient(160deg, #f0ecf6, #c6b8d8);
+
   /* המטבח */
   --wall: #f7e4bf;
   --wall-line: rgba(255, 255, 255, 0.5);
@@ -53,10 +70,14 @@
   --wood-dark: #8d5d33;
   --cloth: #fffaf1;
   --cloth-check: rgba(190, 66, 40, 0.42);
+  --china: #fffdf9; /* הצלחת של סוף הבישול, לבנה גם במצב כהה */
+  --china-rim: #ead8bc;
 
   /* עומק */
   --shadow-1: 0 1px 2px rgba(80, 50, 25, 0.08), 0 4px 14px rgba(80, 50, 25, 0.08);
   --shadow-2: 0 14px 40px rgba(60, 35, 20, 0.24);
+  --shadow-up: 0 -4px 18px rgba(80, 50, 25, 0.08);
+  --shadow-btn: 0 1px 5px rgba(60, 35, 20, 0.22);
   --backdrop: rgba(45, 28, 16, 0.5);
 
   /* צורה */
@@ -114,6 +135,16 @@ html.has-tabbar {
     --danger-text: #f29a90;
     --danger-soft: #3d1b16;
     --timer-bg: #4a392e;
+
+    --heart: #f6ad97;
+    --cat-favorites: linear-gradient(160deg, #57302a, #7d4437);
+    --cat-salads: linear-gradient(160deg, #3b4227, #59653a);
+    --cat-soups: linear-gradient(160deg, #4a3a1f, #7a5a2a);
+    --cat-mains: linear-gradient(160deg, #4a2b20, #7c4530);
+    --cat-sides: linear-gradient(160deg, #2f3a33, #4c5f52);
+    --cat-baking: linear-gradient(160deg, #47361f, #745530);
+    --cat-desserts: linear-gradient(160deg, #43272a, #6e4240);
+    --cat-holidays: linear-gradient(160deg, #362f44, #574a6d);
 
     --wall: #3a2a1f;
     --wall-line: rgba(255, 235, 210, 0.05);

@@ -42,7 +42,7 @@ section + .choices {
 }
 .choice-icon.olive {
   background: var(--olive);
-  color: #fff;
+  color: var(--on-accent);
 }
 .choice-icon.plain {
   background: var(--fill-strong);

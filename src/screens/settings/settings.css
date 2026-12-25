@@ -145,7 +145,7 @@
   height: 1.5rem;
   border-radius: 50%;
   background: var(--olive);
-  color: #fff;
+  color: var(--on-accent);
   font-size: var(--text-s);
   font-style: normal;
 }

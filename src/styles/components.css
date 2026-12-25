@@ -38,7 +38,7 @@
 .btn-olive {
   --edge: var(--olive-edge);
   background: var(--olive);
-  color: #fff;
+  color: var(--on-accent);
 }
 .btn-gold {
   --edge: var(--gold-edge);
@@ -49,25 +49,26 @@
 .btn-ghost {
   background: var(--fill);
 }
+/* על רקע צבעוני מלא (הצלצול), ולכן זהה גם במצב כהה */
 .btn-light {
-  --edge: #d9c3a4;
-  background: #fff;
-  color: #9e3c22;
+  --edge: var(--light-edge);
+  background: var(--on-accent);
+  color: var(--accent-edge);
 }
 .btn-glass {
-  --edge: rgba(0, 0, 0, 0.35);
-  background: rgba(0, 0, 0, 0.32);
-  color: #fff;
+  --edge: var(--glass-edge);
+  background: var(--glass);
+  color: var(--on-accent);
 }
 .btn-danger {
   --edge: var(--danger-edge);
   background: var(--danger);
-  color: #fff;
+  color: var(--on-accent);
 }
 .btn-whatsapp {
   --edge: var(--whatsapp-edge);
   background: var(--whatsapp);
-  color: #fff;
+  color: var(--on-accent);
 }
 .btn-xl {
   width: 100%;
@@ -140,15 +141,14 @@
 .chip.on {
   border-color: var(--olive);
   background: var(--olive);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* ---------- שדות ---------- */
 .field {
   display: block;
 }
-.field > span,
-.field-label {
+.field > span {
   display: block;
   margin-bottom: 8px;
   font-size: var(--text);
@@ -324,7 +324,7 @@ textarea.input {
   padding: 6px 6px calc(6px + var(--safe-bottom));
   background: var(--bg-elev);
   border-top: 1.5px solid var(--separator);
-  box-shadow: 0 -4px 18px rgba(80, 50, 25, 0.08);
+  box-shadow: var(--shadow-up);
   view-transition-name: tabbar;
 }
 .tab {
@@ -449,7 +449,7 @@ textarea.input {
   border-radius: 50%;
   background: var(--bg-elev);
   color: var(--accent-text);
-  box-shadow: 0 1px 5px rgba(60, 35, 20, 0.22);
+  box-shadow: var(--shadow-btn);
 }
 .recipe-card .fav-btn {
   position: absolute;
@@ -480,48 +480,25 @@ textarea.input {
   object-fit: contain;
 }
 .cat-salads {
-  background: linear-gradient(160deg, #f1f4df, #cfdba6);
+  background: var(--cat-salads);
 }
 .cat-soups {
-  background: linear-gradient(160deg, #fdf0d2, #efca86);
+  background: var(--cat-soups);
 }
 .cat-mains {
-  background: linear-gradient(160deg, #fbe8db, #ecb193);
+  background: var(--cat-mains);
 }
 .cat-sides {
-  background: linear-gradient(160deg, #f0f1e8, #c3d1c4);
+  background: var(--cat-sides);
 }
 .cat-baking {
-  background: linear-gradient(160deg, #faf0de, #e3c08e);
+  background: var(--cat-baking);
 }
 .cat-desserts {
-  background: linear-gradient(160deg, #fae8e4, #e0ada3);
+  background: var(--cat-desserts);
 }
 .cat-holidays {
-  background: linear-gradient(160deg, #f0ecf6, #c6b8d8);
-}
-@media (prefers-color-scheme: dark) {
-  .cat-salads {
-    background: linear-gradient(160deg, #3b4227, #59653a);
-  }
-  .cat-soups {
-    background: linear-gradient(160deg, #4a3a1f, #7a5a2a);
-  }
-  .cat-mains {
-    background: linear-gradient(160deg, #4a2b20, #7c4530);
-  }
-  .cat-sides {
-    background: linear-gradient(160deg, #2f3a33, #4c5f52);
-  }
-  .cat-baking {
-    background: linear-gradient(160deg, #47361f, #745530);
-  }
-  .cat-desserts {
-    background: linear-gradient(160deg, #43272a, #6e4240);
-  }
-  .cat-holidays {
-    background: linear-gradient(160deg, #362f44, #574a6d);
-  }
+  background: var(--cat-holidays);
 }
 
 /* ---------- גיליון שעולה מלמטה ---------- */
@@ -618,7 +595,7 @@ textarea.input {
   padding: 12px 20px;
   border-radius: var(--r-md);
   background: var(--timer-bg);
-  color: #fff;
+  color: var(--on-accent);
   font-size: var(--text-m);
   font-weight: 600;
   box-shadow: var(--shadow-2);
@@ -637,8 +614,8 @@ textarea.input {
   padding: 4px 16px;
   border: 0;
   border-radius: 999px;
-  background: #ffe2a6;
-  color: #3b2a10;
+  background: var(--on-dark-gold);
+  color: var(--gold-ink);
   font-weight: 700;
 }
 
@@ -784,7 +761,7 @@ html:has(.sheet-foot) .toast {
   width: 0.5rem;
   height: 0.85rem;
   margin-top: -0.2rem;
-  border: solid #fff;
+  border: solid var(--on-accent);
   border-width: 0 3px 3px 0;
   transform: rotate(45deg);
 }

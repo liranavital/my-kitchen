@@ -21,7 +21,7 @@ html.has-tabbar .timer-dock {
   border: 0;
   border-radius: var(--r-md);
   background: var(--timer-bg);
-  color: #fff;
+  color: var(--on-accent);
   text-align: start;
   box-shadow: var(--shadow-2);
 }
@@ -71,7 +71,7 @@ html.has-tabbar .timer-dock {
   overflow-y: auto;
   padding: 24px;
   background: var(--accent-edge);
-  color: #fff;
+  color: var(--on-accent);
 }
 .timer-alert-card {
   width: min(400px, 100%);

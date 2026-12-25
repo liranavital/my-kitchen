@@ -44,10 +44,10 @@
 .text-size-option:has(:checked) {
   border-color: var(--olive);
   background: var(--olive);
-  color: #fff;
+  color: var(--on-accent);
 }
 .text-size-option:has(:checked) .text-size-label {
-  color: #fff;
+  color: var(--on-accent);
 }
 .text-size-option:has(:focus-visible) {
   outline: 3px solid var(--gold);
