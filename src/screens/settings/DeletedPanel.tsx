@@ -3,7 +3,7 @@ import type { Recipe } from '../../types';
 import { useToast } from '../../components/Toast';
 import type { BookApi } from '../../hooks/useRecipes';
 import { timeAgo } from '../../lib/cooked';
-import { isStillDeleted, listDeleted, TRASH_DAYS, type DeletedRecipe } from '../../lib/storage';
+import { isStillDeleted, listDeleted, type DeletedRecipe } from '../../lib/storage';
 
 /** מתכונים שנמחקו ועוד אפשר להחזיר. כשאין כאלה, אין מה להציג */
 export default function DeletedPanel({ recipes, onRestore }: { recipes: Recipe[]; onRestore: BookApi['restore'] }) {
@@ -17,7 +17,7 @@ export default function DeletedPanel({ recipes, onRestore }: { recipes: Recipe[]
   return (
     <section className="panel">
       <h2>מתכונים שהוצאת</h2>
-      <p className="hint">הם מחכים כאן {TRASH_DAYS} יום, למקרה שתתחרטי.</p>
+      <p className="hint">הם מחכים כאן חודשיים, למקרה שתתחרטי.</p>
       <ul className="settings-rows">
         {list.map(({ id, recipe, deletedAt }) => (
           <li key={id} className="deleted-row">

@@ -51,7 +51,7 @@ export default function InstallPanel({ recipes }: { recipes: Recipe[] }) {
   return (
     <section className="panel">
       <h2>הספר במסך הבית</h2>
-      <p className="hint">ככה הוא נפתח בלחיצה אחת, כמו וואטסאפ. וגם המתכונים שמורים בו טוב יותר.</p>
+      <p className="hint">ככה הוא נפתח בלחיצה אחת, כמו וואטסאפ.</p>
       {/* באייפון לאפליקציה שבמסך הבית יש זיכרון נפרד מהדפדפן. בלי ההסבר היה נראה שהכול נמחק */}
       {isIOS() && recipes.some(isHers) && (
         <p className="copy-note">

@@ -50,10 +50,10 @@ test.describe('מתכון לאחות', () => {
     expect(text).not.toMatch(/https?:/);
   });
 
-  test('למישהי שיש לה את הספר: משפט קצר וקישור, שנפתח אצלה ונכנס לספר', async ({ app, browser, baseURL }) => {
+  test('למישהי שיש לה ספר כזה: משפט קצר וקישור, שנפתח אצלה ונכנס לספר', async ({ app, browser, baseURL }) => {
     await go(app, SHAKSHUKA);
     await openShare(app);
-    const text = await messageIn(app, 'למישהי שיש לה את הספר');
+    const text = await messageIn(app, 'למישהי שיש לה ספר כזה');
     const [hello, how, link] = text.split('\n');
     expect(hello).toContain('שקשוקה');
     expect(how).toContain('לוחצים על הקישור');
@@ -96,7 +96,7 @@ test.describe('טלפון חדש', () => {
     await app.getByRole('button', { name: 'לשמור בספר' }).click();
     await expect(app.getByRole('heading', { name: 'השקשוקה של דודה' })).toBeVisible();
     await openShare(app);
-    const link = (await messageIn(app, 'למישהי שיש לה את הספר')).split('\n')[2];
+    const link = (await messageIn(app, 'למישהי שיש לה ספר כזה')).split('\n')[2];
 
     const phone = await (await browser.newContext({ locale: 'he-IL' })).newPage();
     await phone.goto(link);
@@ -149,7 +149,7 @@ for (const { width, size, scheme } of [
 
     await go(app, SHAKSHUKA);
     await openShare(app);
-    await expect(app.getByRole('link', { name: 'למישהי שיש לה את הספר' })).toBeVisible();
+    await expect(app.getByRole('link', { name: 'למישהי שיש לה ספר כזה' })).toBeVisible();
     expect.soft(await auditScreen(app), 'לשלוח מתכון').toEqual([]);
     await close();
 

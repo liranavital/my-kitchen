@@ -67,7 +67,7 @@ export default function ShareSheet({ recipe, servings, onClose }: { recipe: Reci
         <a className="share-to-book" href={whatsappUrl(recipeLinkText(recipe, link))} target="_blank" rel="noopener noreferrer" onClick={onClose}>
           <Icon name="book" size={28} />
           <span>
-            <b>למישהי שיש לה את הספר</b>
+            <b>למישהי שיש לה ספר כזה</b>
             <small>המתכון ייכנס ישר לספר שלה</small>
           </span>
         </a>
