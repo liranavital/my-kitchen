@@ -33,7 +33,7 @@ for (const [store, keys, screens] of [['localStorage', LOCAL, SCREENS], ['sessio
       }
       // שני הגיליונות שזוכרים מה היה כתוב בהם
       if (store === 'sessionStorage')
-        for (const sheet of [/יש לי קישור או הודעה/, /לחפש רעיון/]) {
+        for (const sheet of [/שלחו לי מתכון/, /לחפש רעיון/]) {
           await go(page, '/');
           await go(page, '/add');
           if (!(await page.getByRole('dialog').count())) await page.getByRole('button', { name: sheet }).press('Enter', { timeout: 2500 });
@@ -70,7 +70,7 @@ test('הטלפון לא נותן לשמור כלום בזיכרון הקטן: נ
   await page.getByRole('button', { name: 'הבא' }).click();
   await expect(page.getByText('שלב 2 מתוך')).toBeVisible();
   await go(page, '/add');
-  await page.getByRole('button', { name: /יש לי קישור או הודעה/ }).click();
+  await page.getByRole('button', { name: /שלחו לי מתכון/ }).click();
   await page.getByRole('dialog').getByRole('textbox').fill('עוגה\nמצרכים:\n2 כוסות קמח\nהכנה:\nאופים');
   await page.getByRole('button', { name: 'להמשיך' }).click();
   await expect(page.getByLabel('איך קוראים למתכון?')).toHaveValue('עוגה');

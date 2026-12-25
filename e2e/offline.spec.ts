@@ -109,7 +109,7 @@ test('בלי אינטרנט, קישור אומר בדיוק את זה, ורעי�
   await goOffline();
   await page.reload();
   await go(page, '/add');
-  await page.getByRole('button', { name: /יש לי קישור או הודעה/ }).click();
+  await page.getByRole('button', { name: /שלחו לי מתכון/ }).click();
   await page.getByRole('dialog').getByRole('textbox').fill('https://www.recipes-example.com/kugel');
   await page.getByRole('button', { name: 'להמשיך' }).click();
   await expect(page.getByRole('alert')).toContainText('אין כרגע אינטרנט');

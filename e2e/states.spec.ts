@@ -151,7 +151,7 @@ const GROUPS: Record<string, State[]> = {
   'הוספה': [
     ['תיבת ההדבקה', async (app) => {
       await go(app, '/add');
-      await button(app, 'יש לי קישור או הודעה').click();
+      await button(app, 'שלחו לי מתכון').click();
       await expect(sheet(app, 'קישור או הודעה')).toBeVisible();
     }],
     ['אתר שחוסם', async (app) => {

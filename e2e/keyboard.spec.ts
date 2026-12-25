@@ -12,7 +12,7 @@ const SHEETS: [name: string, path: string, opener: (p: Page) => Locator][] = [
   ['להוציא מהספר', SHAKSHUKA, (p) => button(p, 'להוציא מהספר')],
   ['מצרכים בבישול', `${SHAKSHUKA}/cook`, (p) => button(p, 'מצרכים')],
   ['טיימר בבישול', `${SHAKSHUKA}/cook`, (p) => p.locator('.cook-tools').getByRole('button', { name: 'טיימר' })],
-  ['קישור או הודעה', '/add', (p) => button(p, /יש לי קישור או הודעה/)],
+  ['קישור או הודעה', '/add', (p) => button(p, /שלחו לי מתכון/)],
   ['רעיונות', '/add', (p) => button(p, /לחפש רעיון/)],
   ['להחזיר מתוך עותק', '/settings', (p) => button(p, 'להחזיר מתוך עותק')],
 ];
