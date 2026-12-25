@@ -45,7 +45,7 @@ function draftFromText(text: string) {
   const ingredients = [...parsed.ingredients, ...inSteps];
   const draft: RecipeDraft = { ...parsed, ingredients, categories: guessCategories(parsed.title, ingredients) };
   // "שקשוקה 3 ביצים": אולי זה השם, ואולי מצרך שנשאר בתוכו
-  const missed = amountsInSteps(said, ingredients).length > 0 || parsed.title.split(' ').some(isAmount);
+  const missed = amountsInSteps(said, ingredients).length > 0 || parsed.title.split(' ').some((w, i, all) => isAmount(w) && /^[א-ת]/.test(all[i + 1] ?? ''));
   return { draft, isRecipe, unsure: missed || (!listed && (inSteps.length > 0 || ingredients.length < 3)) };
 }
 

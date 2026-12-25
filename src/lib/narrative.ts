@@ -10,7 +10,7 @@ import { matchWord, wordOf } from './words';
 
 /** דברים שסופרים במטבח ולא קונים */
 const NOT_FOOD =
-  /^(?:פעם|פעמים|צד|צדדים|חלק|חלקים|שכבות?|תבני(?:ת|ות)|קער(?:ה|ות)|סיר(?:ים)?|מחבתות?|מגש(?:ים)?|כדור(?:ים)?|עיגול(?:ים)?|ריבועים|משולשים|רצועות|שורות|מנות|אנשים|סועדים|ילדים|ס"מ|סמ|סנטימטר|מ"מ|מילימטר|אחוז(?:ים)?|ימים|יום|ליל(?:ה|ות)|שבוע(?:ות)?|שניות|שלבים|סוגים|עץ|טורבו|חום|כמות|אצבעות|ידיים|נייר|דבר|יותר|פחות|פתוח|רבעים|סוגי?|צלחו?ת|זילוף|מילוי|גדוש(?:ה|ות)|אח[דת]|דק['׳]?|min|minutes|hours?)$/;
+  /^(?:פעם|פעמים|צד|צדדים|חלק|חלקים|שכבות?|תבני(?:ת|ות)|קער(?:ה|ות)|סיר(?:ים)?|מחבתות?|מגש(?:ים)?|כדור(?:ים)?|עיגול(?:ים)?|ריבועים|משולשים|רצועות|שורות|מנות|אנשים|סועדים|ילדים|ס"מ|סמ|סנטימטר|מ"מ|מילימטר|אחוז(?:ים)?|ימים|יום|ליל(?:ה|ות)|שבוע(?:ות)?|שניות|שלבים|סוגים|עץ|טורבו|חום|כמות|אצבעות|ידיים|נייר|דבר|יותר|פחות|פתוח|רבעים|סוגי?|צלחו?ת|זילוף|מילוי|עב(?:ה|ות|ים)|רבעי|שקעים|גומות|גדוש(?:ה|ות)|אח[דת]|דק['׳]?|min|minutes|hours?)$/;
 /** מה שנוצר במטבח, ומספרים שהם מידה של כלי או של תנור */
 const COUNTS_RESULT = /^(?:עושים|קולעים|עושה|יוצרים|מגלגלים|מחלקים|קורצים|מקבלים|יוצא|יוצאים|תבנית|קוטר|בקוטר|תנור|בתנור|חום|שלב|בשלב)$/;
 /** הכמות היא המשך של מה שלפניה: "קופסה של 400 גרם", "עוד חצי שעה או 40 דקות", "בלי בצל" */
@@ -27,6 +27,8 @@ const LONGEST = 5;
 const MOST = 60;
 
 const ends = (word: string) => /[,.;:!?)]$/.test(word);
+/** "שומרים בצנצנת במקרר": הכלי שאליו שמים, ולא כמות */
+const CONTAINER = /^(?:צנצנת|צנצנות|קופסה|קופסאות|שקית|שקיות|מגש|סלסלה|קערה|כלי)$/;
 /** "ב-2 כפות שמן", "בחצי כוס מים", "מיץ מחצי לימון" */
 const withoutIn = (word: string) => word.replace(/^ו?[במ][-־]?(?=.)/, '');
 const isFood = (word: string | undefined) => !!word && !TIME.test(plain(word)) && !NOT_FOOD.test(plain(word)) && !isVerb(word) && !NOT_A_NAME.test(plain(word)) && /\p{L}{2}/u.test(word);
@@ -46,7 +48,7 @@ function itemAt(words: string[], from: number): { text: string; next: number } |
   if (TIME.test(before) && /^ו/.test(words[from])) return null;
   const tail = words.slice(from + 1, from + 1 + LONGEST + 4);
   for (const [first, prefixed] of [[withoutAnd(words[from]), false], [withoutIn(words[from]), true]] as const) {
-    if (prefixed && first === words[from]) continue;
+    if (prefixed && (first === words[from] || CONTAINER.test(plain(first)))) continue;
     const here = [first, ...tail];
     const amount = amountLength(here, 0);
     if (amount > 0) {
@@ -68,9 +70,12 @@ function itemAt(words: string[], from: number): { text: string; next: number } |
   return null;
 }
 
+/** מילה שמתחילה מצרך חדש. "ראש" ב"קילו בשר ראש, כוס חיטה" היא עדיין הבשר, ו"מלח" ב"כוס גבינה מלח" כבר לא הגבינה */
+const startsNext = (here: string[], i: number) => (isAmount(here[i]) ? !(isUnit(here[i]) && ends(here[i])) : SPICES.test(plain(here[i])) && !joinsNext(plain(here[i - 1])));
+
 function finish(here: string[], at: number, from: number): { text: string; next: number } | null {
   let end = at + 1;
-  while (end < here.length && end - at < LONGEST && !ends(here[end - 1]) && !isVerb(here[end]) && !isAmount(here[end]) && !/^(?:שעה|שעתיים|מעלות)$/.test(plain(here[end])) && !ENDS.test(plain(here[end]))) end++;
+  while (end < here.length && end - at < LONGEST && !ends(here[end - 1]) && !isVerb(here[end]) && !startsNext(here, end) && !/^(?:שעה|שעתיים|מעלות)$/.test(plain(here[end])) && !ENDS.test(plain(here[end]))) end++;
   if (end === at + 1 && PIECES.test(plain(here[at]))) return null;
   return { text: here.slice(0, end).join(' ').replace(/[,.;:!?]+$/, ''), next: from + end };
 }

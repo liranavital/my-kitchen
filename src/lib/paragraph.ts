@@ -18,8 +18,8 @@ const WRITTEN =
   'שוברים|לשבור|מפרידים|להפריד|הופכים|להפוך|ממליחים|להמליח|סוחטים|לסחוט|מכינים|להכין|מנפים|לנפות|בודקים|לבדוק|מסדרים|לסדר|זורקים|לזרוק|מקשטים|לקשט|קולים|לקלות|' +
   'מפוררים|לפורר|מרטיבים|להרטיב|טורפים|לטרוף|מגרדים|לגרד|מצמצמים|לצמצם|מרככים|לרכך|מזגגים|לזגג|משחימים|להשחים|מפרקים|לפרק|מהדקים|להדק|משטחים|לשטח|משלבים|לשלב|בוחשים|לבחוש|מפשירים|להפשיר|עוטפים|לעטוף|' +
   'חולטים|לחלוט|מרכיבים|להרכיב|מתחילים|להתחיל|מצפים|מקמחים|לקמח|מגלענים|לגלען|נועצים|לנעוץ|דוחסים|לדחוס|קושרים|לקשור|מטפטפים|לטפטף|מנגבים|לנגב|מסירים|להסיר|מחזירים|להחזיר|ממשיכה|מנערים|לנער|מייצבים|לייצב';
-/** צורות שהן גם מילה אחרת: "חלקי עוף", "אורז פרסי", "משטח מקומח". "הכנתי" ו"עשיתי" מספרות על המתכון ולא מתוכו */
-const NOT_VERBS = new Set(['מסננת', 'מגררת', 'חלקי', 'חלקו', 'שברי', 'קפלי', 'תבלי', 'מלאי', 'מאד', 'הכנתי', 'עשיתי', 'התחלתי', 'משטח', 'פרסי', 'שלבי', 'מסיר', 'משמן', 'פרקי', 'שמנו', 'קשרי', 'קמחי']);
+/** צורות שהן גם מילה אחרת: "חלקי עוף", "אורז פרסי", "משטח מקומח". "הכנתי" ו"העברתי" מספרות על המתכון ולא מתוכו */
+const NOT_VERBS = new Set(['מסננת', 'מגררת', 'חלקי', 'חלקו', 'שברי', 'קפלי', 'תבלי', 'מלאי', 'מאד', 'הכנתי', 'עשיתי', 'העברתי', 'התחלתי', 'משטח', 'פרסי', 'שלבי', 'מסיר', 'משמן', 'פרקי', 'שמנו', 'קשרי', 'קמחי']);
 const SOFT: Record<string, string> = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' };
 const HARD: Record<string, string> = Object.fromEntries(Object.entries(SOFT).map(([hard, soft]) => [soft, hard]));
 const soft = (w: string) => w.replace(/[ךםןףץ]$/, (c) => SOFT[c]);
@@ -47,9 +47,9 @@ const DERIVED = WRITTEN.split('|').flatMap((v) => (/^(?:לשה|לתת|לושו)$
 export const VERBS = [...new Set([...WRITTEN.split('|'), 'נתתי', ...DERIVED.filter((v) => !NOT_VERBS.has(v))])].join('|');
 /** מילים שמחברות שלב לשלב, ונשארות עם הפועל שאחריהן */
 const THEN = '(?:ואז|אז|אחר כך|ואחר כך|אחרי זה|ואחרי זה|קודם כל|קודם|בינתיים|בסוף|ובסוף)(?: (?:את|אני|אנחנו))?|(?:ו?את|ו?אני|ו?אנחנו)';
-/** "לתנור ל-40 דקות", "הכול לבלנדר": הוראה בלי פועל. "לסיר:" הוא כותרת של חלק */
-const INTO = '(?:ה?כו?ל\\s+)?ל(?:תנור|מקרר|מקפיא|פריזר|בלנדר|מיקסר|סיר|מחבת|מיקרו|מיקרוגל|טוסטר|גריל)(?!\\s*:)';
-export const VERB_START = new RegExp(`^(?:ו|(?:${THEN})\\s+)?(?:${VERBS}|${INTO})(?![א-ת])`);
+/** "לתנור ל-40 דקות", "הכול לבלנדר", "הכול על אש גבוהה": הוראה בלי פועל. "לסיר:" הוא כותרת של חלק */
+const INTO = 'ה?כו?ל\\s+(?:ביחד|יחד|בקערה|בסיר|בתבנית)|(?:ה?כו?ל\\s+)?(?:על אש|ל(?:תנור|מקרר|מקפיא|פריזר|בלנדר|מיקסר|סיר|מחבת|מיקרו|מיקרוגל|טוסטר|גריל)(?!\\s*:))';
+export const VERB_START = new RegExp(`^(?:ו|(?:${THEN}|ו?את ה[א-ת'׳]+)\\s+)?(?:${VERBS}|${INTO})(?![א-ת])`);
 
 /** שואלים על אותה מילה ועל אותה שורה שוב ושוב, והפענוח של כמות יקר. כל אחת מפוענחת פעם אחת */
 function remember<T>(read: (text: string) => T): (text: string) => T {
@@ -71,7 +71,8 @@ export const quantityIn = (line: string) => (line.length > 200 ? null : shortQua
 
 export const plain = (word: string) => word.replace(/[,.;:!?]+$/, '');
 const VERB_WORD = new RegExp(`^(?:${VERBS})$`);
-export const isVerb = remember((word) => VERB_WORD.test(plain(word)));
+/** "השום לשמן, ואז עגבניות": כאן זה השמן ולא הפועל */
+export const isVerb = remember((word) => VERB_WORD.test(plain(word)) && word !== 'לשמן,');
 /** "מרטיבים ומגלגלים": יש כאן פועל של בישול, אולי עם ו' לפניו */
 export const hasVerb = (text: string) => text.split(' ').some((w) => isVerb(w) || isVerb(withoutAnd(w)));
 /** קיצורים שכותבים ביד: "1 כפ' מלח", "2 כ' מים" */
@@ -98,7 +99,7 @@ const SIZE = /^(?:גדוש|מלא|שטוח|גדול|קטן|נדיב|בינוני
 export const inAmount = (words: string[], i: number) => isAmount(words[i]) || (i > 0 && SIZE.test(words[i]) && isUnit(withoutAnd(words[i - 1])));
 
 /** אחרי אלה הכמות היא המשך: "קופסה של 400 גרם", "2 או 3 ביצים" */
-const CONNECTORS = new Set(['של', 'או', 'עד', 'בערך', 'עם', 'בלי', 'לפי', 'על', 'כולל', 'כ']);
+const CONNECTORS = new Set(['של', 'או', 'עד', 'בערך', 'עם', 'בלי', 'לפי', 'על', 'כולל', 'כ', 'כל']);
 /** מצרכים שאומרים גם בלי כמות, ולכן הם סימן שהתחיל מצרך חדש */
 export const ALONE = new Set(['ביצה', 'ביצים', 'בצל', 'גזר', 'שום', 'לימון', 'מלח', 'פלפל', 'פפריקה', 'כמון', 'כורכום', 'קינמון', 'פטרוזיליה', 'כוסברה', 'שמיר']);
 /** "מיץ לימון", "שיני שום", "שמן שום" הם מצרך אחד */
@@ -140,6 +141,7 @@ const isPackSize = (item: string[], words: string[], i: number) => item.some((w)
 
 /* ---------- כמה מצרכים ברצף ---------- */
 
+const LOOSE = /^(?:הרבה|קצת|מעט)$/;
 /** "2 כוסות קמח 3 ביצים וכוס סוכר" הם שלושה מצרכים. "גרגרי חומוס 500 גרם" הוא אחד */
 export function splitAmounts(text: string): string[] {
   const words = text.split(' ');
@@ -150,11 +152,13 @@ export function splitAmounts(text: string): string[] {
   for (let i = 1; i < words.length; i++) {
     const [word, before, item] = [words[i], words[i - 1], items.at(-1)!];
     depth += (before.match(/\(/g)?.length ?? 0) - (before.match(/\)/g)?.length ?? 0);
-    const named = item.some((_, k) => !inAmount(item, k));
+    const named = item.some((w, k) => !inAmount(item, k) && !LOOSE.test(w));
     // "כף מיונז ובצל סגול" הם שניים. "מלח ופלפל" בלי שום כמות הם שורה אחת
     const bare = item.some(isAmount) ? withoutAnd(word) : word;
     const alone = ALONE.has(plain(bare)) && !joinsNext(before) && !CONNECTORS.has(before);
-    if (depth === 0 && named && (alone || (startsAmount(words, i) && !isPackSize(item, words, i)))) items.push([alone ? bare : withAmountFirst(word)]);
+    // "3 ביצים והרבה פלפל שחור"
+    const loose = i + 1 < words.length && word !== withoutAnd(word) && LOOSE.test(withoutAnd(word));
+    if (depth === 0 && named && (alone || loose || (startsAmount(words, i) && !isPackSize(item, words, i)))) items.push([alone || loose ? withoutAnd(word) : withAmountFirst(word)]);
     else item.push(word);
   }
   return items.map((item) => item.join(' ').replace(/\s*[,;+]$/, ''));
@@ -206,7 +210,7 @@ export const withoutTakeAtEnd = (text: string): string => text.replace(TAKE, '')
 /** "לוקחים 2 בצלים" ברשימה הוא "2 בצלים" */
 export const withoutTake = (line: string): string => line.replace(new RegExp(`^(?:${TAKES})\\s+`), '');
 /** "קודם את מטגנת", "אחר כך אני שמה": המילים שלפני הפועל הן תחילת השלב, ולא סוף המצרך */
-const LEAD = new RegExp(`(?:^|[\\s,])((?:${THEN}|ו?ככה|ו?עכשיו|ו?פשוט)\\s+)+$`);
+const LEAD = new RegExp(`(?:^|[\\s,])((?:${THEN}|ו?ככה|ו?עכשיו|ו?פשוט|ו?את ה[א-ת'׳]+)\\s+)+$`);
 const PLACE = /^(?:ב(?:קערה|סיר|תבנית|מחבת|תנור|מיקסר|בלנדר)|ל(?:בלילה|בצק|מילוי|קרם|רוטב|ציפוי)(?![א-ת])|על|עם|אחרי|לפני|כש)/;
 
 /** "עוגת תפוחים 3 תפוחים 2 כוסות קמח" הם שם ורשימה. null כשלא ברור איפה השם נגמר */
