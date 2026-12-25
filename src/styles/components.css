@@ -829,7 +829,6 @@ html:has(.sheet-foot) .toast {
 .note textarea {
   margin: 12px 0;
   font-family: var(--font-hand);
-  field-sizing: content;
   min-height: 8rem;
 }
 .note-add {

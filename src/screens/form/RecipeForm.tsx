@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { CATEGORIES, SUGGESTED_TAGS, type Recipe, type RecipeDraft } from '../../types';
 import BackHeader from '../../components/BackHeader';
+import GrowingField from '../../components/GrowingField';
 import Icon from '../../components/Icon';
 import Sheet from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
@@ -11,7 +12,6 @@ import { OCCASIONS } from '../../lib/hebcal';
 import { changesFrom } from '../../lib/drafts';
 import { draftHasContent, draftToRecipe } from '../../lib/recipe';
 import ChipPicker from './ChipPicker';
-import GrowingField from './GrowingField';
 import { fromLines, toLines } from './lines';
 import LinesEditor from './LinesEditor';
 import PhotoField from './PhotoField';
@@ -180,7 +180,7 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
         </summary>
         <label className="field">
           <span>ההערות שלי</span>
-          <textarea rows={3} value={fields.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} placeholder="הטריק הקטן שעושה את ההבדל" />
+          <GrowingField rows={3} enterKeyHint="enter" value={fields.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} placeholder="הטריק הקטן שעושה את ההבדל" />
         </label>
         <label className="field">
           <span>של מי המתכון?</span>
@@ -188,7 +188,7 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
         </label>
         <label className="field">
           <span>הסיפור של המתכון</span>
-          <textarea rows={3} value={fields.story ?? ''} onChange={(e) => set({ story: e.target.value })} placeholder="מאיפה הוא הגיע? מתי מכינים אותו?" />
+          <GrowingField rows={3} enterKeyHint="enter" value={fields.story ?? ''} onChange={(e) => set({ story: e.target.value })} placeholder="מאיפה הוא הגיע? מתי מכינים אותו?" />
         </label>
         <h3>לאיזה חג הוא מתאים?</h3>
         <ChipPicker label="חגים" options={OCCASION_OPTIONS} value={fields.occasions} onChange={(occasions) => set({ occasions })} />

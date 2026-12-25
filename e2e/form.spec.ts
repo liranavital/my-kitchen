@@ -123,3 +123,22 @@ test('שם ארוך נראה כולו גם באותיות הכי גדולות', 
   await name.fill('עוגת השוקולד עם הדובדבנים של דודה שרה לימי הולדת');
   expect(await name.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
 });
+
+test('הערה ארוכה נראית כולה בזמן שכותבים, גם כשהטלפון מסתובב', async ({ app }) => {
+  const long = Array.from({ length: 12 }, (_, i) => `טיפ מספר ${i + 1}`).join('\n');
+  const isWhole = (el: Element) => el.clientHeight > 100 && el.scrollHeight <= el.clientHeight + 1;
+  await go(app, '/new/long-note');
+  await app.getByLabel('איך קוראים למתכון?').fill('עוגה עם הרבה טיפים');
+  await app.getByText('עוד פרטים').click();
+  const notes = app.getByLabel('ההערות שלי');
+  await notes.fill(long);
+  expect(await notes.evaluate(isWhole)).toBe(true);
+  // הטלפון מסתובב לשורות צרות יותר, והטקסט תופס יותר גובה
+  await notes.fill(`${long}\n${'מילה '.repeat(80)}`);
+  await app.setViewportSize({ width: 320, height: 640 });
+  await expect.poll(() => notes.evaluate(isWhole)).toBe(true);
+
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await app.getByRole('button', { name: 'לשנות את ההערה' }).click();
+  expect(await app.getByRole('textbox', { name: 'ההערות שלי' }).evaluate(isWhole)).toBe(true);
+});

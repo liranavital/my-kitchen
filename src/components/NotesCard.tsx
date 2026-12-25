@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import GrowingField from './GrowingField';
 import Icon from './Icon';
 import { useToast } from './Toast';
 
@@ -51,8 +52,8 @@ export default function NotesCard({ notes, onSave }: { notes: string; onSave: (n
       <h2>הערות</h2>
       {editing ? (
         <>
-          <textarea
-            className="input"
+          <GrowingField
+            enterKeyHint="enter"
             aria-label="ההערות שלי"
             autoFocus
             rows={4}

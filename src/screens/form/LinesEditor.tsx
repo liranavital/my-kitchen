@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import Icon from '../../components/Icon';
 import { isHeaderLine } from '../../lib/scale';
 import { useToast } from '../../components/Toast';
-import GrowingField from './GrowingField';
+import GrowingField from '../../components/GrowingField';
 import { insertAfter, moveLine, newLine, putBack, removeLine, replaceLine, splitPasted, type Line } from './lines';
 
 interface Props {
