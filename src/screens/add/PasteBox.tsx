@@ -16,24 +16,33 @@ interface Failure {
   page: RecipeDraft;
 }
 
+const TEXT_KEY = 'mk:paste';
+const FAILURE_KEY = 'mk:pasteFailure';
+/** רק אחרי שהמתכון באמת נפתח בטופס. ישר מהזיכרון, כי המסך כבר מתחלף ולא יצויר שוב */
+const forgetPasted = () => [TEXT_KEY, FAILURE_KEY].forEach((k) => sessionStorage.removeItem(k));
+
 const CAN_READ_CLIPBOARD = typeof navigator !== 'undefined' && !!navigator.clipboard?.readText;
 
 /**
  * תיבה אחת לכל מה ששלחו לה: קישור, הודעה או מתכון מהמשפחה.
  * מה שהודבק נשמר עד שהמתכון נפתח בטופס, גם אם היא יוצאת לאתר וחוזרת.
  */
-export default function PasteBox({ incoming, onDraft, onClose }: { incoming: string; onDraft: (d: RecipeDraft) => void; onClose: () => void }) {
-  const [text, setText] = useSessionState('mk:paste', '');
-  const [failure, setFailure] = useSessionState<Failure | null>('mk:pasteFailure', null);
+export default function PasteBox({ incoming, onDraft, onClose }: { incoming: string; onDraft: (d: RecipeDraft) => Promise<boolean>; onClose: () => void }) {
+  const [text, setText] = useSessionState(TEXT_KEY, '');
+  const [failure, setFailure] = useSessionState<Failure | null>(FAILURE_KEY, null);
   const [loading, setLoading] = useState('');
   const [tip, setTip] = useState('');
   const request = useRef<AbortController>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
-  const finish = (draft: RecipeDraft) => {
-    setText('');
-    setFailure(null);
-    onDraft(draft);
+  /** סגרה: מה שהדביקה נשאר, אבל ההודעה הבאה כבר לא קשורה לדף שלא נפתח */
+  const close = () => {
+    sessionStorage.removeItem(FAILURE_KEY);
+    onClose();
+  };
+
+  const finish = async (draft: RecipeDraft) => {
+    if (await onDraft(draft)) forgetPasted();
   };
 
   const work = async (value: string, lastFailure = failure) => {
@@ -48,7 +57,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
     if (found.kind === 'empty') return;
     if (found.kind === 'text') return finish(withPageDetails(found.draft, lastFailure?.page));
     if (found.kind === 'shared') {
-      setText('');
+      forgetPasted();
       return navigate(`/import/${found.data}`);
     }
     await bring(found.url);
@@ -61,7 +70,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
     setFailure(null);
     setLoading(new URL(url).hostname.replace(/^www\./, ''));
     try {
-      finish(await importFromLink(url, { signal: current.signal }));
+      await finish(await importFromLink(url, { signal: current.signal }));
     } catch (err) {
       if (err instanceof ImportFailure) setFailure({ code: err.code, url, page: { source: normalizeSource({ url }), ...err.partial } });
     } finally {
@@ -89,7 +98,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
 
   if (loading)
     return (
-      <Sheet title="קישור או הודעה" onClose={onClose} tall>
+      <Sheet title="קישור או הודעה" onClose={close} tall>
         <Waiting title="המתכון בדרך אלייך" slow={`האתר ${loading} קצת איטי. עוד רגע.`}>
           <button className="btn btn-ghost" onClick={() => request.current?.abort()}>
             ביטול
@@ -122,7 +131,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
   );
 
   return (
-    <Sheet title="קישור או הודעה" onClose={onClose} tall foot={foot}>
+    <Sheet title="קישור או הודעה" onClose={close} tall foot={foot}>
       {failure && help ? (
         <div className="paste-failure" role="alert">
           <h3>{help.title}</h3>

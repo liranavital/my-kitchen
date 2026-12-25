@@ -125,7 +125,7 @@ export default function SearchIdeas({ recipes, onClose, onDraft, onLink }: Props
         (!engine || asked.trim()) && <Waiting title="רגע, מחפשים" slow="זה לוקח קצת יותר מהרגיל." />
       ) : shown.length > 0 ? (
         <section>
-          <h3 className="ideas-title" role="status">
+          <h3 className="ideas-title" aria-live="polite">
             {demo ? 'מתכונים שכתובים באפליקציה' : 'מתכונים מהאינטרנט'}
           </h3>
           <ul className="ideas">

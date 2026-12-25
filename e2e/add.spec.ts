@@ -1,0 +1,294 @@
+import type { Page } from '@playwright/test';
+import { encodeRecipe } from '../src/lib/shareLink';
+import type { Recipe } from '../src/types';
+import { expect, go, test } from './app';
+
+const LINK = 'https://www.recipes-example.com/kugel';
+const IMPORTED = {
+  title: 'קוגל אטריות מתוק',
+  ingredients: ['500 גרם אטריות', '4 ביצים'],
+  steps: ['מבשלים את האטריות.', 'אופים 45 דקות.'],
+  cookMinutes: 45,
+  source: { site: 'מתכונים לדוגמה', url: LINK },
+};
+const MESSAGE = 'עוגת תפוחים של שרה\nמצרכים:\n3 תפוחים\n2 כוסות קמח\nהכנה:\nמערבבים הכול\nאופים 40 דקות';
+
+/** השדות של הטופס, במקום אחד */
+const form = (page: Page) => ({
+  title: page.getByLabel(/שם המתכון/),
+  ingredients: page.getByLabel(/מצרכים/),
+  steps: page.getByLabel(/שלבי הכנה/),
+  save: page.getByRole('button', { name: 'שמירה בספר' }),
+});
+const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
+const box = (page: Page) => page.getByRole('dialog').getByRole('textbox');
+
+/** פותח את התיבה, כותב בה ולוחץ "להמשיך" */
+async function pasteByHand(page: Page, text: string) {
+  await go(page, '/add');
+  await button(page, 'יש לי קישור או הודעה').click();
+  await box(page).fill(text);
+  await button(page, 'להמשיך').click();
+}
+
+const inBook = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<Recipe[]>((resolve, reject) => {
+        const open = indexedDB.open('my-kitchen');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const all = open.result.transaction('recipes').objectStore('recipes').getAll();
+          all.onsuccess = () => {
+            open.result.close();
+            resolve(all.result);
+          };
+        };
+      }),
+  );
+
+test.describe('קישור או הודעה', () => {
+  test('קישור שהועתק נכנס בלחיצה אחת, עם המקור', async ({ app, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    let asked = '';
+    await app.route('**/api/import*', (r) => {
+      asked = new URL(r.request().url()).searchParams.get('url')!;
+      return r.fulfill({ json: { recipe: IMPORTED } });
+    });
+    await app.evaluate((link) => navigator.clipboard.writeText(`תראי איזה יופי ${link}`), LINK);
+    await go(app, '/add');
+    await button(app, 'יש לי קישור או הודעה').click();
+    await button(app, 'להדביק').click();
+
+    await expect(form(app).title).toHaveValue(IMPORTED.title);
+    await expect(form(app).ingredients).toHaveValue(IMPORTED.ingredients.join('\n'));
+    await expect(form(app).steps).toHaveValue(IMPORTED.steps.join('\n'));
+    await expect(app.getByText('מילאתי בשבילך')).toBeVisible();
+    expect(asked).toBe(LINK);
+
+    // שום דבר לא נכנס לספר לפני שהיא שומרת
+    expect((await inBook(app)).some((r) => r.title === IMPORTED.title)).toBe(false);
+    await form(app).save.click();
+    await expect(app).toHaveURL(/#\/recipe\//);
+    expect((await inBook(app)).find((r) => r.title === IMPORTED.title)?.source).toEqual(IMPORTED.source);
+  });
+
+  test('אתר שחוסם: הסבר, הקישור נשאר, וממשיכים עם הטקסט מהדף', async ({ app }) => {
+    await app.route('**/api/import*', (r) => r.fulfill({ status: 422, json: { error: 'blocked' } }));
+    await pasteByHand(app, LINK);
+
+    const alert = app.getByRole('alert');
+    await expect(alert).toContainText('האתר הזה לא נותן לי לקרוא');
+    await expect(alert.getByRole('link', { name: 'לפתוח את הדף' })).toHaveAttribute('href', LINK);
+    await expect(box(app)).toHaveValue(LINK);
+
+    // הלכה לאתר והאפליקציה נטענה מחדש: הקישור וההסבר עדיין כאן
+    await app.reload();
+    await button(app, 'יש לי קישור או הודעה').click();
+    await expect(box(app)).toHaveValue(LINK);
+    await expect(alert).toBeVisible();
+
+    await box(app).fill(`${LINK}\n${MESSAGE}`);
+    await button(app, 'להמשיך').click();
+    await expect(form(app).title).toHaveValue('עוגת תפוחים של שרה');
+    await form(app).save.click();
+    await expect(app).toHaveURL(/#\/recipe\//);
+    expect((await inBook(app)).find((r) => r.title === 'עוגת תפוחים של שרה')?.source?.url).toBe(LINK);
+  });
+
+  test('הודעה אחרת אחרי קישור שנכשל לא מקבלת את השם והמקור של הדף ההוא', async ({ app }) => {
+    const page = { title: 'שם של דף אחר', image: null, source: IMPORTED.source };
+    await app.route('**/api/import*', (r) => r.fulfill({ status: 422, json: { error: 'no_recipe', page } }));
+    await pasteByHand(app, LINK);
+    await expect(app.getByRole('alert')).toBeVisible();
+    await button(app, 'סגירה').click();
+    await expect(app.getByRole('dialog')).toHaveCount(0);
+
+    await pasteByHand(app, MESSAGE);
+    await expect(form(app).title).toHaveValue('עוגת תפוחים של שרה');
+    await form(app).save.click();
+    await expect(app).toHaveURL(/#\/recipe\//);
+    expect((await inBook(app)).find((r) => r.title === 'עוגת תפוחים של שרה')?.source).toBeUndefined();
+  });
+
+  test('בלי אינטרנט: לנסות שוב מאותו מקום', async ({ app }) => {
+    await app.route('**/api/import*', (r) => r.abort());
+    await pasteByHand(app, LINK);
+    await expect(app.getByRole('alert')).toContainText('אין כרגע אינטרנט');
+
+    await app.unroute('**/api/import*');
+    await app.route('**/api/import*', (r) => r.fulfill({ json: { recipe: IMPORTED } }));
+    await button(app, 'לנסות שוב').click();
+    await expect(form(app).title).toHaveValue(IMPORTED.title);
+  });
+
+  test('ביטול באמצע מחזיר לתיבה עם מה שהדביקה', async ({ app }) => {
+    await app.route('**/api/import*', () => undefined); // האתר לא עונה
+    await pasteByHand(app, LINK);
+    await expect(app.getByRole('status')).toContainText('המתכון בדרך אלייך');
+    await button(app, 'ביטול').click();
+    await expect(box(app)).toHaveValue(LINK);
+    await expect(app.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('הודעה עם מתכון ממלאת את הטופס', async ({ app }) => {
+    await pasteByHand(app, MESSAGE);
+    await expect(form(app).title).toHaveValue('עוגת תפוחים של שרה');
+    await expect(form(app).ingredients).toHaveValue('3 תפוחים\n2 כוסות קמח');
+    await expect(form(app).steps).toHaveValue('מערבבים הכול\nאופים 40 דקות');
+
+    // בפעם הבאה התיבה ריקה
+    await go(app, '/add');
+    await button(app, 'יש לי קישור או הודעה').click();
+    await expect(box(app)).toHaveValue('');
+  });
+
+  test('אין מקום בטלפון: אומרים שלא הצליח, ומה שהדביקה נשאר', async ({ app }) => {
+    await app.evaluate(() => {
+      const full = () => {
+        throw new DOMException('', 'QuotaExceededError');
+      };
+      const real = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        return this === localStorage ? full() : real.call(this, key, value);
+      };
+      IDBObjectStore.prototype.put = IDBObjectStore.prototype.add = full;
+    });
+    await pasteByHand(app, MESSAGE);
+    await expect(app.getByText('לא הצלחתי לפתוח מתכון חדש')).toBeVisible();
+    await expect(box(app)).toHaveValue(MESSAGE);
+  });
+
+  test('כשהטלפון לא מרשה להדביק, מסבירים איך מדביקים ביד', async ({ app }) => {
+    await app.evaluate(() => {
+      navigator.clipboard.readText = () => Promise.reject(new DOMException('', 'NotAllowedError'));
+    });
+    await go(app, '/add');
+    await button(app, 'יש לי קישור או הודעה').click();
+    await button(app, 'להדביק').click();
+    await expect(app.getByRole('status')).toContainText('לחיצה ארוכה');
+    await expect(box(app)).toBeFocused();
+  });
+
+  test('שיתוף מאפליקציה אחרת באנדרואיד מתחיל לעבוד לבד, פעם אחת', async ({ app }) => {
+    await app.route('**/api/import*', (r) => r.fulfill({ status: 422, json: { error: 'no_recipe' } }));
+    await app.goto(`/?shareTitle=${encodeURIComponent('קוגל')}&shareText=${encodeURIComponent(LINK)}`);
+    await expect(app.getByRole('alert')).toContainText('לא מצאתי מתכון מסודר');
+    expect(new URL(app.url()).search).toBe('');
+
+    await app.reload();
+    await expect(app.getByRole('heading', { level: 1, name: 'מתכון חדש' })).toBeVisible();
+    await expect(app.getByRole('dialog')).toHaveCount(0);
+  });
+});
+
+test.describe('לחפש רעיון', () => {
+  test('בלי חיפוש ברשת: אומרים שהמתכונים מהאפליקציה, ובוחרים אחד', async ({ page }) => {
+    // ספר ריק, כדי שכל הרעיונות יהיו חדשים בשבילה
+    await page.addInitScript(() => {
+      localStorage.setItem('mk:welcomed', '1');
+      localStorage.setItem('my-kitchen:seeded', '1');
+    });
+    await page.route('**/api/search*', (r) => r.fulfill({ json: { enabled: false } }));
+    await page.goto('/#/add');
+    await button(page, 'לחפש רעיון').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: 'מתכונים שכתובים באפליקציה' })).toBeVisible();
+    await expect(dialog).not.toContainText('מהאינטרנט');
+
+    const first = dialog.getByRole('listitem').first().getByRole('button');
+    await first.click();
+    const title = await dialog.locator('article h2').innerText();
+    await button(page, 'להמשיך עם המתכון הזה').click();
+    await expect(form(page).title).toHaveValue(title);
+    await expect(form(page).ingredients).not.toHaveValue('');
+  });
+
+  test('לא נמצא: גוגל עם מה שחיפשה', async ({ app }) => {
+    await app.route('**/api/search*', (r) => r.fulfill({ json: { enabled: false } }));
+    await go(app, '/add');
+    await button(app, 'לחפש רעיון').click();
+    await app.getByRole('searchbox').fill('זזזזז');
+    await expect(app.getByText('אין באפליקציה מתכון של "זזזזז"')).toBeVisible();
+    const href = await app.getByRole('link', { name: 'לחפש בגוגל' }).getAttribute('href');
+    expect(new URL(href!).searchParams.get('q')).toBe('מתכון זזזזז');
+  });
+
+  test('חיפוש ברשת: בוחרים תוצאה והיא נפתחת בטופס', async ({ app }) => {
+    await app.route('**/api/search*', (r) =>
+      r.fulfill({
+        json: r.request().url().includes('q=') ? { results: [{ id: '1', title: 'קוגל אטריות', site: 'מתכונים לדוגמה', summary: 'מתוק ופשוט', url: LINK }] } : { enabled: true },
+      }),
+    );
+    await app.route('**/api/import*', (r) => r.fulfill({ json: { recipe: IMPORTED } }));
+    await go(app, '/add');
+    await button(app, 'לחפש רעיון').click();
+    await app.getByRole('searchbox').fill('קוגל');
+    await button(app, 'לחפש').last().click();
+    await expect(app.getByRole('heading', { name: 'מתכונים מהאינטרנט' })).toBeVisible();
+    await button(app, /קוגל אטריות.*מתכונים לדוגמה/).click();
+    await expect(form(app).title).toHaveValue(IMPORTED.title);
+  });
+
+  test('החיפוש ברשת נפל: מתכוני האפליקציה, בלי להעמיד פנים', async ({ app }) => {
+    await app.route('**/api/search*', (r) => (r.request().url().includes('q=') ? r.fulfill({ status: 503, json: { error: 'bad_key' } }) : r.fulfill({ json: { enabled: true } })));
+    await go(app, '/add');
+    await button(app, 'לחפש רעיון').click();
+    await button(app, 'עוגה').click();
+    await expect(app.getByText('החיפוש באינטרנט לא עובד כרגע')).toBeVisible();
+    await expect(app.getByRole('heading', { name: 'מתכונים שכתובים באפליקציה' })).toBeVisible();
+  });
+});
+
+test.describe('מתכון מהמשפחה', () => {
+  const recipe = { id: 'x', title: 'חמין של דודה מרים', categories: ['shabbat'], tags: [], prepMinutes: 20, cookMinutes: 600, servings: 8, ingredients: ['כוס חיטה', '4 תפוחי אדמה'], steps: ['שמים הכול בסיר.', 'מבשלים כל הלילה.'], notes: '', from: 'דודה מרים', createdAt: 0, updatedAt: 0 } as unknown as Recipe;
+
+  test('נכנס לספר בלחיצה אחת, ובפעם השנייה נפתח במקום להיכנס שוב', async ({ app }) => {
+    const path = `/import/${await encodeRecipe(recipe)}`;
+    await go(app, path);
+    await expect(app.getByText('שלחו לך מתכון של דודה מרים')).toBeVisible();
+    await button(app, 'להוסיף לספר שלי').click();
+    await expect(app).toHaveURL(/#\/recipe\//);
+    await expect(app.getByRole('heading', { name: recipe.title }).first()).toBeVisible();
+
+    await go(app, path);
+    await expect(app.getByText('כבר בספר שלך')).toBeVisible();
+    await button(app, 'לפתוח אותו').click();
+    await expect(app).toHaveURL(/#\/recipe\//);
+    expect((await inBook(app)).filter((r) => r.title === recipe.title)).toHaveLength(1);
+  });
+
+  test('אפשר גם להדביק את ההודעה שקיבלה', async ({ app }) => {
+    await pasteByHand(app, `שלחתי לך מתכון!\nhttps://kitchen-example.com/#/import/${await encodeRecipe(recipe)}`);
+    await expect(app.getByRole('heading', { name: recipe.title })).toBeVisible();
+    await expect(button(app, 'להוסיף לספר שלי')).toBeVisible();
+  });
+
+  test('קישור שנחתך מקבל הסבר ודרך חזרה', async ({ app }) => {
+    await go(app, '/import/abcdefabcdefabcdefabcdef');
+    await expect(app.getByRole('heading', { name: 'הקישור לא שלם' })).toBeVisible();
+    await button(app, 'לספר המתכונים').click();
+    await expect(app).toHaveURL(/#\/$/);
+  });
+});
+
+test('לכתוב מתכון: טופס ריק, ומה שהתחילה מחכה לה גם אחרי סגירה', async ({ app }) => {
+  await go(app, '/add');
+  await button(app, 'לכתוב מתכון').click();
+  await expect(form(app).title).toHaveValue('');
+  await form(app).title.fill('עוגיות של יום שישי');
+  await expect(async () => {
+    await go(app, '/add');
+    await expect(button(app, /להמשיך: עוגיות של יום שישי/)).toBeVisible({ timeout: 1000 });
+  }).toPass();
+
+  await app.reload();
+  await button(app, /להמשיך: עוגיות של יום שישי/).click();
+  await expect(form(app).title).toHaveValue('עוגיות של יום שישי');
+
+  await go(app, '/add');
+  await button(app, 'להסיר את עוגיות של יום שישי').click();
+  await expect(button(app, /להמשיך:/)).toHaveCount(0);
+  await button(app, 'ביטול').click();
+  await expect(button(app, /להמשיך: עוגיות של יום שישי/)).toBeVisible();
+});

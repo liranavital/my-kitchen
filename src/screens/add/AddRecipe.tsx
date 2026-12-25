@@ -34,12 +34,15 @@ export default function AddRecipe({ recipes }: { recipes: Recipe[] }) {
     if (shared) paste(shared);
   }, []);
 
-  const openForm = async (draft: RecipeDraft) => {
+  /** false = לא נפתח, ומי שקרא שומר את מה שהיה לו */
+  const openForm = async (draft: RecipeDraft): Promise<boolean> => {
     try {
       navigate(`/new/${await storeDraft(draft)}`);
       if (draftHasContent(draft)) toast('מילאתי בשבילך. כדאי לעבור ולבדוק.');
+      return true;
     } catch {
       toast('לא הצלחתי לפתוח מתכון חדש. אפשר לנסות שוב.');
+      return false;
     }
   };
   const close = () => setOpen(null);
