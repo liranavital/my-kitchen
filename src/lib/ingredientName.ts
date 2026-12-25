@@ -82,11 +82,18 @@ export function splitIngredient(line: string): IngredientParts {
 /** תחילת שם שלא עומדת לבד: "אבקת" יכולה להיות אבקת סוכר או אבקת אפייה. לידה הצורה שכן עומדת לבד ("הריבה") */
 const CONSTRUCT = new Map([
   ['אבקת', ''], ['גרידת', 'גרידה'], ['ריבת', 'ריבה'], ['גבינת', 'גבינה'], ['פירורי', 'פירורים'], ['פרורי', 'פרורים'], ['כרעי', 'כרעיים'], ['שוקי', 'שוקיים'],
-  ['כנפי', 'כנפיים'], ['עלי', ''], ['פרחי', 'פרחים'], ['גרגרי', 'גרגרים'], ['פתיתי', 'פתיתים'], ['אגוזי', 'אגוזים'], ['שקדי', 'שקדים'], ['נתחי', 'נתחים'], ['מי', ''],
-  ['גרעיני', 'גרעינים'], ['זרעי', 'זרעים'], ['כדורי', 'כדורים'], ['תפוחי', ''],
+  ['כנפי', 'כנפיים'], ['עלי', ''], ['פרחי', 'פרחים'], ['גרגרי', 'גרגרים'], ['גרגירי', 'גרגירים'], ['פתיתי', 'פתיתים'], ['אגוזי', 'אגוזים'], ['שקדי', 'שקדים'], ['נתחי', 'נתחים'], ['מי', ''],
+  ['גרעיני', 'גרעינים'], ['זרעי', 'זרעים'], ['כדורי', 'כדורים'], ['תפוחי', 'תפוחים'],
 ]);
 /** "כרעי עוף" הן גם "העוף" */
 const MEAT_CUT = /^(חזה|כרעי|שוקי|כנפי|נתחי|פילה)$/;
+
+/** שמות שהמילה הראשונה שלהם היא גם משהו אחר: תפוח ותפוח אדמה, פלפל אדום ו"מלח ופלפל" */
+const EXCEPTIONS: [name: RegExp, pattern: string][] = [
+  [/^תפוח(ימ)?(?! אדמה)/, 'תפוח(?:ימ)?(?! ה?אדמה)'],
+  [/^פלפל (שחור|לבנ|גרוס|אנגלי)/, 'פלפל(?! (?:אדומ|ירוק|צהוב|כתומ))'],
+  [/^פלפל/, '(?<!מלח ו?ה?)פלפל(?:ימ)?(?! (?:שחור|לבנ|גרוס|אנגלי))'],
+];
 
 /** כמו normalize, ו"עגבנייה" כמו "עגבניה" */
 const spell = (text: string) => normalize(text).replace(/([יו])\1/g, '$1');
@@ -109,8 +116,8 @@ function patternFor(name: string): RegExp | null {
   const alone = CONSTRUCT.get(typed);
   const words =
     alone !== undefined && second
-      ? [`${typed === 'תפוחי' ? 'תפוחי?' : spell(typed)} ה?${forms(second)}`, alone && spell(alone), MEAT_CUT.test(typed) && forms(second)]
-      : [first && (first === 'תפוח' && second !== 'אדמה' ? 'תפוח(?:ימ)?(?! ה?אדמה)' : forms(first)), MEAT_CUT.test(typed) && second && forms(second)];
+      ? [`${typed === 'תפוחי' ? 'תפוחי?' : spell(typed)} ה?${forms(second)}`, second !== 'אדמה' && alone && spell(alone), MEAT_CUT.test(typed) && forms(second)]
+      : [first && (EXCEPTIONS.find(([re]) => re.test(spell(name)))?.[1] ?? forms(first)), MEAT_CUT.test(typed) && second && forms(second)];
   const options = words.filter(Boolean).join('|');
   const pattern = options ? new RegExp(`(?<![א-ת])ו?(?:כש|ש)?[בכלמ]?ה?(?:${options})(?![א-ת])`) : null;
   patterns.set(name, pattern);

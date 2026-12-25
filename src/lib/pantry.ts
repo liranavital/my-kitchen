@@ -7,31 +7,55 @@ import { isHeaderLine } from './scale';
 import { normalize } from './search';
 import { adjustUnit } from './units';
 
+interface Basic {
+  first: string;
+  /** רק עם המילה השנייה הזו. בלי השדה: כל המשך מתאים */
+  then?: string[];
+  /** גם לבד, בלי מילה שנייה */
+  alone?: boolean;
+}
+
+/** תבלינים יבשים. "כוסברה" לבד היא ירק, ו"פלפל אדום" גם */
+const SPICES: Basic[] = [
+  { first: 'מלח' },
+  { first: 'פלפל', then: ['שחור', 'לבן', 'גרוס', 'אנגלי'] },
+  ...['פפריקה', 'כמון', 'כורכום', 'קינמון', 'הל', 'זעתר', 'אורגנו', 'בהרט', 'ציפורן', 'סומק', 'קארי', "חוואיג'", "צ'ילי"].map((first) => ({ first })),
+  { first: 'אגוז', then: ['מוסקט'] },
+  { first: 'עלי', then: ['דפנה'] },
+  { first: 'עלה', then: ['דפנה'] },
+  { first: 'מקל', then: ['קינמון'] },
+  { first: 'מקלות', then: ['קינמון'] },
+  { first: 'שום', then: ['גבישי'] },
+  { first: 'כוסברה', then: ['טחונה', 'יבשה'] },
+  { first: 'גרגירי', then: ['פלפל', 'כוסברה'] },
+];
+
 /**
  * מצרכים שכמעט תמיד יש בבית, ולכן אף פעם לא "חסרים".
  * בודקים את השם המלא: "שמנת" היא לא "שמן", ו"פלפל אדום" הוא ירק.
  */
-const STAPLES: { first: string; /** רק עם המילה השנייה הזו. בלי השדה: כל המשך מתאים */ then?: string[]; /** גם לבד, בלי מילה שנייה */ alone?: boolean }[] = [
-  { first: 'מלח' },
+const STAPLES: Basic[] = [
+  ...SPICES,
   { first: 'מים' },
   { first: 'שמן' },
-  { first: 'פלפל', then: ['שחור', 'לבן', 'גרוס'] },
   { first: 'סוכר', then: ['לבן', 'רגיל', 'דק'], alone: true },
   { first: 'קמח', then: ['לבן', 'רגיל'], alone: true },
-  ...['פפריקה', 'כמון', 'כורכום', 'קינמון', 'הל', 'זעתר', 'אורגנו', 'בהרט', 'ציפורן'].map((first) => ({ first })),
-  { first: 'אגוז', then: ['מוסקט'] },
-  { first: 'עלי', then: ['דפנה'] },
-  { first: 'שום', then: ['גבישי'] },
 ];
 
-export function isStapleName(name: string): boolean {
+function isOneOf(list: Basic[], name: string): boolean {
   const [first = '', second] = normalize(name).split(' ');
-  return STAPLES.some((s) => {
+  return list.some((s) => {
     if (first !== normalize(s.first)) return false;
     if (!s.then) return true;
     return second === undefined ? !!s.alone : s.then.map(normalize).includes(second);
   });
 }
+
+export const isStapleName = (name: string): boolean => isOneOf(STAPLES, name);
+export const isSpiceName = (name: string): boolean => isOneOf(SPICES, name);
+
+/** שורה של מצרך שכמעט תמיד יש בבית: מלח, שמן, סוכר, קמח, תבלינים */
+export const isPantryBasic = (line: string): boolean => isStapleName(splitIngredient(line).name);
 
 /** המילים שמזהות את המצרך: מילה אחת, או שתיים בשם מורכב ("רסק עגבניות") */
 export function ingredientWords(name: string): string {

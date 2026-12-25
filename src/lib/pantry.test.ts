@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ingredientKey, matchPantry, pantryVocabulary, spokenLabel } from './pantry';
+import { ingredientKey, isPantryBasic, matchPantry, pantryVocabulary, spokenLabel } from './pantry';
 import { FIXTURES } from '../test/fixtures';
 import type { Recipe } from '../types';
 
@@ -108,5 +108,12 @@ describe('שמות על הכפתורים', () => {
   it('שני כתיבים של עגבנייה הם אותו כפתור', () => {
     expect(ingredientKey('עגבניה')).toBe(ingredientKey('עגבנייה'));
     expect(labels('2 עגבניות', '1 עגבניה', 'עגבנייה בשלה')).toHaveLength(1);
+  });
+});
+
+describe('מה שתמיד יש בבית', () => {
+  it('מזהה שורות של מצרכים בסיסיים', () => {
+    for (const line of ['1 כפית מלח', 'מלח ופלפל שחור לפי הטעם', '3 כפות שמן זית', '½ כוס סוכר', '2 כוסות קמח', '1 כוס מים', '1 כפית פפריקה מתוקה', 'קורט פלפל שחור', '2 עלי דפנה', '1 כפית כוסברה טחונה']) expect(isPantryBasic(line), line).toBe(true);
+    for (const line of ['1 פלפל אדום', '½ צרור כוסברה', '2 כוסות קמח תופח', '1 כוס סוכר חום', 'שמנת מתוקה', '6 ביצים', '1 כפית סוכר וניל', '4 שיני שום']) expect(isPantryBasic(line), line).toBe(false);
   });
 });

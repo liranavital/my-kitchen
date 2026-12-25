@@ -2,6 +2,8 @@
  * רשימת קניות: הוספת מצרכים ממתכונים, איחוד כפילויות (אותו מצרך, ביחידות שאפשר לחבר) וחלוקה למחלקות בסופר.
  */
 import { isInstruction, splitIngredient, type IngredientParts } from './ingredientName';
+import { cupsToBuy } from './measure';
+import { isSpiceName } from './pantry';
 import { isHeaderLine, parseIngredient, writeAmount } from './scale';
 import { normalize } from './search';
 import { adjustUnit, ratio, readUnit } from './units';
@@ -27,8 +29,8 @@ const AISLE_RULES: [AisleId, string[]][] = [
   ['spices', ['פלפל שחור', 'פלפל לבן', 'פלפל חריף יבש', 'מלח', 'פפריקה', 'כמון', 'כורכום', 'קינמון', 'הל', 'זעתר', 'אורגנו', 'בהרט', 'ציפורן', 'אגוז מוסקט', 'שמן', 'חומץ', 'רסק', 'ציר', 'אבקת מרק', 'סילאן', 'טחינה', 'סויה', 'חרדל', 'מיונז', 'קטשופ', 'ממרח', 'רוטב', 'סחוג', 'הריסה', 'עלי דפנה']],
   ['dairy', ['ביצ', 'חלמונ', 'חלבונ', 'חלב', 'חמאה', 'גבינ', 'שמנת', 'יוגורט', 'לבנה', 'קוטג', 'מסקרפונה', 'ריקוטה', 'פרמזן', 'מוצרלה']],
   ['meat', ['עוף', 'בשר', 'כרעיים', 'כרע', 'שוקיים', 'כנפיים', 'חזה', 'פרגיות', 'שניצל', 'טחון', 'הודו', 'כבד', 'צלי', 'אסאדו', 'נקניק', 'דג', 'סלמון', 'טונה', 'אמנון', 'בקלה', 'מוסר']],
-  ['pantry', ['קמח', 'סוכר', 'שמרים', 'אורז', 'פסטה', 'ספגטי', 'אטריות', 'קוסקוס', 'בורגול', 'פתיתים', 'קינואה', 'עדשים', 'חומוס', 'שעועית', 'קקאו', 'שוקולד', 'אבקת אפייה', 'סודה לשתייה', 'וניל', 'פירורי לחם', 'פנקו', 'שיבולת', 'קורנפלור', 'ריבה', 'דבש', 'שומשום', 'פרג', 'אגוז', 'שקדים', 'צימוקים', 'תמרים', 'קוקוס', 'ביסקוויט', 'פודינג', 'ג\'לטין', 'מצה', 'לחם', 'פיתה', 'בצק']],
-  ['produce', ['עגבני', 'מלפפונ', 'בצל', 'שום', 'פלפל', 'גזר', 'תפוח', 'תפוחי אדמה', 'בטטה', 'לימונ', 'תפוז', 'קישוא', 'חציל', 'סלרי', 'פטרוזיליה', 'שמיר', 'כוסברה', 'נענע', 'בזיליקום', 'חסה', 'כרוב', 'כרובית', 'ברוקולי', 'פטריות', 'אבוקדו', 'בננ', 'תות', 'ענבים', 'אפרסק', 'אגס', 'מנגו', 'דלעת', 'סלק', 'קולרבי', 'צנונית', 'תרד', 'ג\'ינג\'ר', 'ירק', 'פירות', 'שורש']],
+  ['pantry', ['קמח', 'סוכר', 'שמרים', 'אורז', 'פסטה', 'ספגטי', 'אטריות', 'קוסקוס', 'בורגול', 'פתיתים', 'קינואה', 'עדשים', 'חומוס', 'שעועית', 'קקאו', 'שוקולד', 'אבקת אפייה', 'סודה לשתייה', 'וניל', 'פירורי לחם', 'פנקו', 'שיבולת', 'קורנפלור', 'ריבה', 'דבש', 'שומשום', 'פרג', 'אגוז', 'שקדים', 'צימוקים', 'תמרים', 'קוקוס', 'ביסקוויט', 'פודינג', 'ג\'לטין', 'מצה', 'לחם', 'פיתה', 'בצק', 'זיתימ', 'בוטנ']],
+  ['produce', ['עגבני', 'מלפפונ', 'בצל', 'שום', 'פלפל', 'גזר', 'תפוח', 'תפוחי אדמה', 'בטטה', 'לימונ', 'תפוז', 'קישוא', 'חציל', 'סלרי', 'פטרוזיליה', 'שמיר', 'כוסברה', 'נענע', 'בזיליקום', 'חסה', 'כרוב', 'כרובית', 'ברוקולי', 'פטריות', 'אבוקדו', 'בננ', 'תות', 'ענבים', 'אפרסק', 'אגס', 'מנגו', 'דלעת', 'סלק', 'קולרבי', 'צנונית', 'תרד', 'ג\'ינג\'ר', 'ירק', 'פירות', 'שורש', 'כרישה', 'רוזמרין', 'טימין', 'תימין', 'עירית', 'מרווה']],
 ];
 
 export function aisleOf(name: string): AisleId {
@@ -83,13 +85,27 @@ function unitRatio(from: string, to: string): number | null {
   return ratio(a.kind, b.kind) ?? (a.many === b.many ? 1 : null);
 }
 
-/** מוסיף כמות לפריט שכבר ברשימה, ביחידה הגדולה מבין השתיים. false כשהן לא מתחברות */
+const HERBS = /^(פטרוזיליה|כוסברה|שמיר|נענע|בזיליקום|ריחן|עירית|רוזמרין|טימין|תימין|מרווה|עשבי)(?![א-ת])/;
+
+/** כמות של בישול, שלא קונים לפיה: "2 כפות חרדל", "¼ כוס פטרוזיליה", "קורט מלח" */
+function isJustName({ qty, unit, name }: Pick<ShoppingItem, 'qty' | 'unit' | 'name'>): boolean {
+  if (qty === null) return true;
+  const u = readUnit(unit)?.unit;
+  return u?.kind === 'tbsp' || u?.kind === 'tsp' || u?.one === 'חופן' || (u?.kind === 'cup' && qty < 1 && (HERBS.test(name) || isSpiceName(name)));
+}
+
+/** מוסיף כמות לפריט שכבר ברשימה, ביחידה הגדולה מבין השתיים. false כשהן לא מתחברות (200 גרם וחבילה) */
 function addAmount(item: ShoppingItem, qty: number | null, unit: string): boolean {
   if (qty === null) return true; // "מלח לפי הטעם" כשכבר יש כפית מלח ברשימה
-  const r = item.qty === null ? 0 : unitRatio(unit, item.unit);
-  if (r === null) return false;
-  if (item.qty !== null && r <= 1) item.qty += qty * r;
-  else Object.assign(item, { qty: qty + (item.qty === null ? 0 : item.qty / r), unit });
+  const r = item.qty === null ? null : unitRatio(unit, item.unit);
+  if (item.qty !== null && r !== null) {
+    if (r <= 1) item.qty += qty * r;
+    else Object.assign(item, { qty: qty + item.qty / r, unit });
+    return true;
+  }
+  // "חמאה" ו"200 גרם חמאה" הם קנייה אחת
+  if (isJustName(item)) Object.assign(item, { qty, unit });
+  else return isJustName({ qty, unit, name: item.name });
   return true;
 }
 
@@ -151,7 +167,14 @@ export function addManual(list: ShoppingItem[], text: string): ShoppingItem[] {
   return addToList(list, [text]);
 }
 
-export const itemLabel = ({ qty, unit, name, note }: ShoppingItem): string => (qty === null ? (note ?? name) : writeAmount(qty, unit, name));
+/** מה כתוב ברשימה: מה קונים, ולא כמה שמים בסיר. דברים שסופרים קונים שלמים */
+export function itemLabel(item: ShoppingItem): string {
+  const { qty, unit, name, note } = item;
+  if (qty === null) return note && !/^(קורט|קמצוץ|מעט|קצת)\s/.test(note) ? note : name;
+  if (isJustName(item)) return name;
+  const kind = readUnit(unit)?.unit.kind ?? 'count';
+  return writeAmount(kind === 'cup' ? cupsToBuy(qty) : ['count', 'piece', 'pack'].includes(kind) ? Math.ceil(qty - 0.05) : qty, unit, name);
+}
 
 export function groupByAisle(list: ShoppingItem[]) {
   return AISLES.map((a) => ({
