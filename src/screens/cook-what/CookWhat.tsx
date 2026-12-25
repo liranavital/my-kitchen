@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Recipe } from '../../types';
 import Icon from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
+import { openRecipe } from '../../components/RecipeCard';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
 import { useSessionState } from '../../hooks/useSessionState';
 import { categoryArt } from '../../lib/art';
 import { matchPantry, pantryVocabulary, type PantryMatch } from '../../lib/pantry';
 import { suggestForToday } from '../../lib/recommend';
+import { pickSurprise } from '../../lib/surprise';
 import { aisleOf } from '../../lib/shopping';
 import IngredientPicker, { IngredientChips } from './IngredientPicker';
 import RecipeRow from './RecipeRow';
@@ -71,6 +73,13 @@ function TodayIdeas({ recipes, have }: { recipes: Recipe[]; have: string[] }) {
   const all = useMemo(() => suggestForToday(recipes, { have, limit: recipes.length }), [recipes, have]);
   const pages = Math.ceil(all.length / IDEAS);
   const start = (page % pages) * IDEAS;
+  const [lastSurprise, setLastSurprise] = useSessionState('mk:surprise', '');
+  const surprise = () => {
+    const recipe = pickSurprise(recipes, Math.random, Date.now(), lastSurprise);
+    if (!recipe) return;
+    setLastSurprise(recipe.id);
+    openRecipe(recipe);
+  };
   return (
     <>
       <ul className="rows">
@@ -79,9 +88,14 @@ function TodayIdeas({ recipes, have }: { recipes: Recipe[]; have: string[] }) {
         ))}
       </ul>
       {pages > 1 && (
-        <button className="btn btn-gold btn-xl what-more" onClick={() => setPage(page + 1)}>
-          <Icon name="dice" /> רעיונות אחרים
-        </button>
+        <>
+          <button className="btn btn-gold btn-xl what-more" onClick={() => setPage(page + 1)}>
+            רעיונות אחרים
+          </button>
+          <button className="btn btn-block" onClick={surprise}>
+            <Icon name="dice" /> להפתיע אותי
+          </button>
+        </>
       )}
     </>
   );
