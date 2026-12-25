@@ -29,10 +29,11 @@ interface Amount {
   explicit: boolean;
 }
 
+const isPack = (u: UnitRead | null | undefined) => u?.unit.kind === 'pack' || u?.unit.kind === 'piece';
 /** "ביצה", "בצל קצוץ": אחד, למרות שלא נכתבה שום כמות */
 const isImplied = (a: Pick<Amount, 'explicit' | 'unit'>) => !a.explicit && a.unit?.unit.kind === 'count';
 
-const APPROX = /^(?:(?:בערך|לערך|כמעט|עד)\s+|(?:קצת|מעט)\s+(?:יותר|פחות)\s+מ-?|כ-\s*|כ\s+(?=\d)|~\s*)/;
+const APPROX = /^(?:(?:בערך|לערך|כמעט|עד)\s+|(?:(?:קצת|מעט)\s+)?(?:יותר|פחות)\s+מ-?|כ-\s*|כ\s+(?=\d)|~\s*)/;
 const NOT_AMOUNT = /^\s*(?:%|אחוז|מעלות|דק(?:ות|ה)|שעות|ס"מ|סמ(?![א-ת])|מ"מ)/;
 
 function readMeasure(s: string, start: number): Omit<Amount, 'prefix' | 'max' | 'to'> | null {
@@ -150,7 +151,7 @@ function trailingAmount(s: string): Amount | null {
 function moreAmounts(s: string, from: number, main: Amount | null): Amount[] {
   const found: Amount[] = [];
   // "2 קופסאות (160 גרם)" הוא המשקל של כל קופסה. "חצי חבילה (100 גרם)" ו"כוס (200 גרם)" הם הכמות עצמה
-  const perItem = main?.unit?.unit.kind === 'pack' && Number.isInteger(main.qty);
+  const perItem = !!main && isPack(main.unit) && Number.isInteger(main.qty);
   const partOf = /^\s*(?:מיץ|גריד|קליפ)/.test(s);
   const links = /(?<=^|[\s(])(?:\+|או|ועוד|פלוס|=|עד)\s+|(?<=^|[\s(])ו-?|(?<=\s)(?:של\s+|מ-?)|[,(]\s*/g;
   links.lastIndex = from;
@@ -268,10 +269,10 @@ function write({ hedge, parts }: Measured, unit: UnitRead | null, after: string,
     return `${prefix}${words.join(' ')}${after}`;
   }
   const [{ n, kind }] = parts;
-  const start = prefix || (hedge && `${hedge}-`);
+  const start = prefix || (hedge.endsWith('מ') ? `${hedge}-` : hedge);
   if (!unit) return `${start}${formatQuantity(n)}${after && /^\s/.test(after) ? '' : after && ' '}${after}`;
   const u = inUnit(kind, unit);
-  const spoken = hedge && !prefix && n === 1 && meansOne(u);
+  const spoken = hedge.endsWith('מ') && !prefix && n === 1 && meansOne(u);
   return `${spoken ? hedge : `${start}${formatQuantity(n)} `}${inflect(u, after, n)}`;
 }
 
@@ -279,16 +280,16 @@ function write({ hedge, parts }: Measured, unit: UnitRead | null, after: string,
 export function writeAmount(qty: number, unit: string, name: string): string {
   const read = readUnit(unit || name);
   const after = unit ? ` ${name}` : name.slice(read?.form.length ?? 0);
-  return write(inKitchen(qty, read?.unit.kind ?? 'count'), read, read || !after ? after : ` ${after}`);
+  return write(inKitchen(qty, read?.unit.kind ?? 'count', read?.unit.whole), read, read || !after ? after : ` ${after}`);
 }
 
 function writeScaled(a: Amount, factor: number, after: string): string {
-  const kind = a.unit?.unit.kind ?? 'count';
+  const { kind, whole } = a.unit?.unit ?? { kind: 'count' as const, whole: false };
   const prefix = /^כ/.test(a.prefix) && !/^כמעט/.test(a.prefix) ? 'כ-' : a.prefix.replace(/מ$/, 'מ-');
   const tail = a.between + after;
-  if (a.max === null) return write(inKitchen(a.qty * factor, kind), a.unit, tail, prefix);
-  const low = roughly(a.qty * factor, kind);
-  const high = roughly(a.max * factor, kind);
+  if (a.max === null) return write(inKitchen(a.qty * factor, kind, whole), a.unit, tail, prefix);
+  const low = roughly(a.qty * factor, kind, whole);
+  const high = roughly(a.max * factor, kind, whole);
   const [from] = low.parts;
   const [to] = high.parts;
   if (from && low.parts.length === 1 && high.parts.length === 1 && from.kind === to.kind) {
@@ -312,7 +313,7 @@ function understood(line: string, amounts: Amount[]): boolean {
   left = left.replace(FIXED, ' ');
   // "2 קופסאות (160 גרם)", "4 נתחים, 150 גרם כל אחד": המשקל של כל אחד
   const { unit, qty } = amounts[0];
-  if ((unit?.unit.kind === 'pack' && Number.isInteger(qty)) || /(?:^|\s)כל (?:אחד|אחת|יחידה)/.test(left)) left = left.replace(WEIGHT, ' ');
+  if ((isPack(unit) && Number.isInteger(qty)) || /(?:^|\s)כל (?:אחד|אחת|יחידה)/.test(left)) left = left.replace(WEIGHT, ' ');
   return !/[\d¼½¾⅓⅔⅛]/.test(left) && !/\+(?!\s*(?:•|קצת|מעט|עוד|קורט|קמצוץ|ל[א-ת]))/.test(left);
 }
 
@@ -328,8 +329,10 @@ export function scaleIngredient(line: string, factor: number): string {
     .reduce((text, a) => {
       const before = text.slice(0, a.start);
       const scaled = writeScaled(a, factor, text.slice(a.end));
-      // "וחצי כפית" ← "ו-1 כפית"
-      return `${before}${/(^|\s)[ומ]$/.test(before) && /^[^א-ת]/.test(scaled) ? '-' : ''}${scaled}`;
+      if (!/(^|\s)[ומ]-?$/.test(before)) return before + scaled;
+      // "מיץ מחצי לימון" ← "מיץ מ-1 לימון", בלי "מבערך"
+      const amount = scaled.replace(/^בערך /, '');
+      return `${before.replace(/-$/, '')}${/^[^א-ת]/.test(amount) ? '-' : ''}${amount}`;
     }, line);
 }
 

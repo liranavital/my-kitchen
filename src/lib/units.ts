@@ -1,6 +1,7 @@
 /** יחידות מידה, אריזות ומצרכים שסופרים: איך הם נקראים ביחיד, ברבים ולפני שם של מצרך */
 
-export type Kind = 'cup' | 'tbsp' | 'tsp' | 'kilo' | 'gram' | 'liter' | 'ml' | 'pack' | 'count';
+/** pack: אריזה, שאפשר לקחת ממנה רבע. piece: ענף, שן, צרור. count: המצרך עצמו */
+export type Kind = 'cup' | 'tbsp' | 'tsp' | 'kilo' | 'gram' | 'liter' | 'ml' | 'pack' | 'piece' | 'count';
 
 export interface Unit {
   kind: Kind;
@@ -9,6 +10,8 @@ export interface Unit {
   /** לפני שם של מצרך: "קופסת טונה", "ענפי רוזמרין" */
   oneOf: string;
   manyOf: string;
+  /** "ענף וחצי" או "2½ שוקיים" אף אחד לא מכין */
+  whole?: boolean;
 }
 
 const unit = (kind: Kind, one: string, many = one, oneOf = one, manyOf = many): Unit => ({ kind, one, many, oneOf, manyOf });
@@ -37,16 +40,16 @@ const UNITS: Unit[] = [
   unit('pack', 'סלסלה', 'סלסלות', 'סלסלת'),
   unit('pack', 'מגש', 'מגשים', 'מגש', 'מגשי'),
   unit('pack', 'כוסית', 'כוסיות'),
-  unit('pack', 'פרוסה', 'פרוסות', 'פרוסת'),
-  unit('pack', 'חתיכה', 'חתיכות', 'חתיכת'),
-  unit('pack', 'יחידה', 'יחידות', 'יחידת'),
-  unit('pack', 'צרור', 'צרורות'),
-  unit('pack', 'חופן', 'חופנים', 'חופן', 'חופני'),
-  unit('pack', 'שן', 'שיניים', 'שן', 'שיני'),
-  unit('pack', 'ראש', 'ראשים', 'ראש', 'ראשי'),
-  unit('pack', 'ענף', 'ענפים', 'ענף', 'ענפי'),
-  unit('pack', 'גבעול', 'גבעולים', 'גבעול', 'גבעולי'),
-  unit('pack', 'קלח', 'קלחים', 'קלח', 'קלחי'),
+  unit('piece', 'פרוסה', 'פרוסות', 'פרוסת'),
+  unit('piece', 'חתיכה', 'חתיכות', 'חתיכת'),
+  unit('piece', 'יחידה', 'יחידות', 'יחידת'),
+  unit('piece', 'צרור', 'צרורות'),
+  unit('piece', 'חופן', 'חופנים', 'חופן', 'חופני'),
+  { ...unit('piece', 'שן', 'שיניים', 'שן', 'שיני'), whole: true },
+  unit('piece', 'ראש', 'ראשים', 'ראש', 'ראשי'),
+  { ...unit('piece', 'ענף', 'ענפים', 'ענף', 'ענפי'), whole: true },
+  { ...unit('piece', 'גבעול', 'גבעולים', 'גבעול', 'גבעולי'), whole: true },
+  unit('piece', 'קלח', 'קלחים', 'קלח', 'קלחי'),
 
   unit('count', 'תפוח אדמה', 'תפוחי אדמה'),
   unit('count', 'ביצה', 'ביצים'),
@@ -70,16 +73,26 @@ const UNITS: Unit[] = [
   unit('count', 'כרובית', 'כרוביות'),
   unit('count', 'שומר', 'שומרים'),
   unit('count', 'שורש', 'שורשים', 'שורש', 'שורשי'),
-  unit('count', 'עלה', 'עלים', 'עלה', 'עלי'),
+  { ...unit('count', 'עלה', 'עלים', 'עלה', 'עלי'), whole: true },
   unit('count', 'מקל', 'מקלות'),
   unit('count', 'קובייה', 'קוביות', 'קוביית'),
   unit('count', 'פיתה', 'פיתות'),
   unit('count', 'לחמנייה', 'לחמניות'),
   unit('count', 'עוף', 'עופות'),
   unit('count', 'דג', 'דגים'),
-  unit('count', 'כרע', 'כרעיים', 'כרע', 'כרעי'),
-  unit('count', 'שוק', 'שוקיים', 'שוק', 'שוקי'),
-  unit('count', 'כנף', 'כנפיים', 'כנף', 'כנפי'),
+  { ...unit('count', 'כרע', 'כרעיים', 'כרע', 'כרעי'), whole: true },
+  { ...unit('count', 'שוק', 'שוקיים', 'שוק', 'שוקי'), whole: true },
+  { ...unit('count', 'כנף', 'כנפיים', 'כנף', 'כנפי'), whole: true },
+  { ...unit('count', 'שניצל', 'שניצלים'), whole: true },
+  { ...unit('count', 'קציצה', 'קציצות'), whole: true },
+  unit('count', 'אגס', 'אגסים'),
+  unit('count', 'אפרסק', 'אפרסקים'),
+  unit('count', 'רימון', 'רימונים'),
+  unit('count', 'תמר', 'תמרים'),
+  unit('count', 'פטרייה', 'פטריות'),
+  unit('count', 'כרישה', 'כרישות'),
+  unit('count', 'קולרבי', 'קולרבי'),
+  { ...unit('count', 'נתח', 'נתחים', 'נתח', 'נתחי'), whole: true },
   unit('count', 'מנה', 'מנות', 'מנת'),
 ];
 
@@ -110,44 +123,66 @@ export const meansOne = ({ unit: u, form }: UnitRead): boolean => (form === u.on
 
 const soft = (w: string) => w.replace(/[םןץףך]$/, (c) => ({ ם: 'מ', ן: 'נ', ץ: 'צ', ף: 'פ', ך: 'כ' })[c]!);
 const REGULAR =
-  'גדול קטן קצוץ קלוף פרוס חתוך מגורר סחוט שלם בשל יבש אדום ירוק צהוב כתום סגול לבן שחור חריף מתוק חמוץ טחון כתוש מבושל רך שטוף מרוסק קפוא טרוף מלא גדוש שטוח שלוק עגול ארוך עבה מקולף מגולען מיובש מופשר צלוי';
+  'גדול קטן קצוץ קלוף פרוס חתוך מגורר סחוט שלם בשל יבש אדום ירוק צהוב כתום סגול לבן שחור חריף מתוק חמוץ טחון כתוש מבושל רך שטוף מרוסק קפוא טרוף מלא גדוש שטוח שלוק עגול ארוך דק רחב קר חם מקולף מגולען מיובש מופשר צלוי מטוגן מפורק מעוך מסונן מומס מוקצף מיובש כבוש מעושן מלוח עדין אפוי שרוף חצוי קלוי מקורר סגור פתוח נקי';
+/** "מגוררת" ו"מרוסקת", אבל "מתוקה" */
+const feminine = (w: string) => soft(w) + (/^מ(?!תוק|לא|לוח|עוך)/.test(w) ? 'ת' : 'ה');
 const TO_MANY = new Map([
-  ...REGULAR.split(' ').flatMap((w): [string, string][] => [[w, `${soft(w)}ים`], [`${soft(w)}ה`, `${soft(w)}ות`]]),
+  ...REGULAR.split(' ').flatMap((w): [string, string][] => [[w, `${soft(w)}ים`], [feminine(w), `${soft(w)}ות`]]),
   ['בינוני', 'בינוניים'], ['בינונית', 'בינוניות'],
   ['טרי', 'טריים'], ['טריה', 'טריות'], ['טרייה', 'טריות'],
-  ['חצוי', 'חצויים'], ['חצויה', 'חצויות'],
-  ['קלוי', 'קלויים'], ['קלויה', 'קלויות'],
   ['קשה', 'קשות'],
 ] as [string, string][]);
 const TO_ONE = new Map([...TO_MANY].map(([one, many]) => [many, one]));
 
-/** מתאים את התארים שמיד אחרי השם: "בצל גדול קצוץ" ← "בצלים גדולים קצוצים" */
-function adjustAdjectives(after: string, table: Map<string, string>): string {
-  const m = after.match(/^(\s+)(ו?)([א-ת]+)(?![א-ת])/);
-  const next = m && table.get(m[3]);
-  return next ? `${m[1]}${m[2]}${next}${adjustAdjectives(after.slice(m[0].length), table)}` : after;
-}
 const isAdjective = (w: string) => TO_MANY.has(w) || TO_ONE.has(w);
+
+/**
+ * מתאים את התארים שמיד אחרי השם: "בצל גדול קצוץ" ← "בצלים גדולים קצוצים".
+ * null כשיש ביניהם מילה שאולי היא תואר ולא מוכרת, כי "בצלים מזוגג" גרוע מ"2 בצל מזוגג".
+ */
+function adjustAdjectives(after: string, table: Map<string, string>, strict: boolean): string | null {
+  const m = after.match(/^((?:,?\s+מאוד)?,?\s+)(ו?)([א-ת]+)(?![א-ת])/);
+  if (!m) return after;
+  const [found, space, and, word] = m;
+  if (!isAdjective(word)) return !strict || space.includes(',') || SAFE_AFTER.test(and + word) ? after : null;
+  const rest = adjustAdjectives(after.slice(found.length), table, strict);
+  return rest === null ? null : `${space}${and}${table.get(word) ?? word}${rest}`;
+}
+/** "ביצים להברשה", "גזרים בלי הקליפה", "בצלים או שאלוט": מכאן זה כבר לא תואר */
+const SAFE_AFTER = /^(?:[לב][א-ת]{3,}|ל[א-ת]{0,2}|או|עם|בלי|ללא|לא|קצת|די|מידה|גודל|מספר|סוג)$/;
+
+const FEMININE = /(?:[הת]|^שן|^כוס|^כף|^כרע|^שוק|^כנף)$/;
+/** "שיני שום כתושות" ← "שן שום כתושה": התואר שאחרי השם שייך ליחידה רק כשברור שהוא לא של המצרך */
+function adjustAfterName(u: Unit, after: string, many: boolean): string {
+  const m = after.match(/^(\s+([א-ת]+)\s+)([א-ת]+)(?![א-ת])/);
+  const next = m && (many ? TO_MANY : TO_ONE).get(m[3]);
+  if (!next || /(?:ים|ות)$/.test(m[2])) return after;
+  const ofUnit = !many || (FEMININE.test(m[3]) === FEMININE.test(u.one) && FEMININE.test(m[3]) !== FEMININE.test(m[2]));
+  return ofUnit ? m[1] + next + after.slice(m[0].length) : after;
+}
 
 /** "פלפל שחור", "בצל ירוק" ו"עוף טחון" לא סופרים, גם אם "פלפל", "בצל" ו"עוף" כן */
 const UNCOUNTED = /^(?:בצל ירוק|עוף (?:מבושל|צלוי)|פלפל(?! (?:אדום|ירוק|צהוב|כתום)(?! חריף| מתוק| יבש))|\S+ (?:טחון|טחונה|יבש|יבשה))(?![א-ת])/;
+
+/** "כרע עוף", "מקל קינמון". אחרי "בצל" בא רק תואר */
+const takesName = (u: Unit) => u.kind !== 'count' || u.manyOf !== u.many || u.one === 'מקל';
 
 /** מצרך ביחיד ובלי מספר הוא אחד: "ביצה", "בצל גדול קצוץ", "שורש סלרי", "ביצה להברשה". מילה לא מוכרת אחריו היא ספק */
 export function isSingle({ unit: u, form }: UnitRead, after: string): boolean {
   if (u.kind !== 'count' || (form !== u.one && form !== u.oneOf) || UNCOUNTED.test(form + after)) return false;
   const next = after.match(/^\s+(ו?)([א-ת]+)/)?.[2];
-  const partOf = u.manyOf !== u.many || u.one === 'מקל'; // "כרע עוף", "מקל קינמון"
-  return !next || partOf || isAdjective(next) || (/^(?:ל[א-ת]{2}|או$)/.test(next) && next !== 'לפי');
+  return !next || takesName(u) || isAdjective(next) || (/^(?:ל[א-ת]{2}|או$)/.test(next) && next !== 'לפי');
 }
 
 /** היחידה בצורה שמתאימה לכמות, ואחריה שאר השורה. צורה שכבר מתאימה נשארת כמו שכתבו אותה */
 export function inflect({ unit: u, form, typed = form }: UnitRead, after: string, qty: number): string {
   const already = qty > 1 ? [u.many, u.manyOf] : [u.one, u.oneOf];
   if (already.includes(form)) return typed + after;
+  const many = qty > 1;
   const next = after.match(/^\s+([א-ת]+)/)?.[1];
-  const beforeName = !!next && !isAdjective(next);
-  if (qty > 1) return (beforeName ? u.manyOf : u.many) + adjustAdjectives(after, TO_MANY);
-  return (beforeName ? u.oneOf : u.one) + adjustAdjectives(after, TO_ONE);
+  if (next && takesName(u) && !isAdjective(next) && !SAFE_AFTER.test(next)) return (many ? u.manyOf : u.oneOf) + adjustAfterName(u, after, many);
+  const rest = adjustAdjectives(after, many ? TO_MANY : TO_ONE, u.kind === 'count');
+  return rest === null ? typed + after : (many ? u.many : u.one) + rest;
 }
 
 /** מתאים את המילה הראשונה (ואת התארים שלה) לכמות. מילה לא מוכרת נשארת */
@@ -166,7 +201,7 @@ const FAMILIES: Partial<Record<Kind, number>>[] = [
 
 /** כמה to יש ב-from אחת (כוס = 16 כפות), או null כשאי אפשר להשוות (גרם לעומת כף) */
 export function ratio(from: Kind, to: Kind): number | null {
-  if (from === to) return from === 'pack' || from === 'count' ? null : 1;
+  if (from === to) return ['pack', 'piece', 'count'].includes(from) ? null : 1;
   const family = FAMILIES.find((f) => f[from] && f[to]);
   return family ? family[from]! / family[to]! : null;
 }

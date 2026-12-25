@@ -10,8 +10,8 @@ export interface Part {
 }
 
 export interface Measured {
-  /** כשאין מידה קרובה מספיק: "קצת פחות מ-½ כפית" */
-  hedge: '' | 'קצת יותר מ' | 'קצת פחות מ';
+  /** כשאין מידה קרובה מספיק: "קצת פחות מ-½ כפית", "בערך 11 ביצים" */
+  hedge: '' | 'קצת יותר מ' | 'קצת פחות מ' | 'פחות מ' | 'בערך ';
   /** "כוס ו-2 כפות" הם שני חלקים. רשימה ריקה היא קורט */
   parts: Part[];
 }
@@ -85,12 +85,20 @@ function big(x: number, kind: 'kilo' | 'liter'): Measured {
   return whole ? exact({ n: whole, kind }, ...more.parts) : more;
 }
 
-function countable(x: number, kind: 'pack' | 'count'): Measured {
-  if (x >= 10) return exact({ n: Math.round(x), kind });
-  return about(x, simplest(x, [WHOLE]) ?? nearest(x, x < 0.2 ? [1 / 8, 1 / 4] : CUP_LINES), kind);
+/** מחבילה אפשר לקחת רבע */
+function packs(x: number): Measured {
+  if (x >= 10) return exact({ n: Math.round(x), kind: 'pack' });
+  return about(x, simplest(x, [WHOLE]) ?? nearest(x, x < 0.2 ? [1 / 8, 1 / 4] : CUP_LINES), 'pack');
 }
 
-export function inKitchen(qty: number, kind: Kind): Measured {
+/** בצל חוצים, אבל 10½ ביצים או 1¾ בצלים אף אחד לא שם: מעגלים, ואם זה שינה את הכמות אומרים "בערך" */
+function things(x: number, kind: 'piece' | 'count', whole: boolean): Measured {
+  if (x < 0.2) return { hedge: 'פחות מ', parts: [{ n: 1 / 4, kind }] };
+  const n = x >= 4 || (whole && x >= 1) ? Math.round(x) : nearest(x, x < 0.45 ? [1 / 4, 1 / 3, 1 / 2] : HALVES);
+  return { hedge: off(x, n) > 0.04 ? 'בערך ' : '', parts: [{ n, kind }] };
+}
+
+export function inKitchen(qty: number, kind: Kind, whole = false): Measured {
   switch (kind) {
     case 'cup':
       return cups(qty);
@@ -104,13 +112,18 @@ export function inKitchen(qty: number, kind: Kind): Measured {
     case 'kilo':
     case 'liter':
       return big(qty, kind);
+    case 'pack':
+      return packs(qty);
     default:
-      return countable(qty, kind);
+      return things(qty, kind, whole);
   }
 }
 
+/** כמה כוסות לקנות: הסימון הבא על הכוס. "כוס ו-2 כפות סוכר" בסופר זה פשוט 1¼ */
+export const cupsToBuy = (x: number): number => Math.min(...CUP_LINES.map((m) => Math.floor(x) + m).filter((m) => m > 0 && m >= x * 0.97));
+
 /** קצה של טווח ("2-3 כפות") הוא ממילא בערך, ולכן מספיקה מידה אחת פשוטה */
-export function roughly(qty: number, kind: Kind): Measured {
+export function roughly(qty: number, kind: Kind, whole = false): Measured {
   const n = kind === 'cup' ? nearest(qty, CUP_LINES) : kind === 'tbsp' ? nearest(qty, HALVES) : null;
-  return n && off(qty, n) <= 0.13 ? exact({ n, kind }) : { ...inKitchen(qty, kind), hedge: '' };
+  return n && off(qty, n) <= 0.13 ? exact({ n, kind }) : { ...inKitchen(qty, kind, whole), hedge: '' };
 }
