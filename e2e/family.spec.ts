@@ -79,7 +79,7 @@ test.describe('טלפון חדש', () => {
     const sheet = page.getByRole('dialog', { name: 'להחזיר את הספר' });
     await expect(sheet.getByText('עותקים שהטלפון שמר לבד')).toHaveCount(0);
     await page.getByLabel('בחירת עותק').setInputFiles(COPY);
-    await expect(sheet.getByText('מתכון אחד יחזור לספר')).toBeVisible();
+    await expect(sheet.getByText('בעותק יש מתכון אחד, והוא יהיה בספר')).toBeVisible();
     await expect(sheet.getByText('הקציצות של פרח')).toBeVisible();
     await sheet.getByRole('button', { name: 'להחזיר לספר' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'המתכונים שלך חזרו לספר' })).toBeVisible();

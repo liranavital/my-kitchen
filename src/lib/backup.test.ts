@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY, newPhone, openApp, PHOTO, recipe } from '../test/phone';
 import { FIXTURES } from '../test/fixtures';
-import { buildCopy, CopyError, copyLetter, copyName, copyReminder, lastCopyText, mergeText, parseCopy, previewMerge, readCopy, RESTORE_BOOK } from './backup';
+import { bringsMarks, buildCopy, CopyError, copyLetter, copyName, copyReminder, isNewBook, lastCopyText, mergeText, olderVersions, openCopy, parseCopy, previewMerge, readCopy, RESTORE_BOOK } from './backup';
 import type { Recipe } from '../types';
 
 const APP = 'https://kitchen.example.com';
@@ -60,6 +60,13 @@ describe('עותק של הספר', () => {
     expect(list[1]).toMatchObject({ image: undefined, source: undefined });
   });
 
+  it('גם מה שעוד לא סיימה לכתוב נכנס אליו, ובעותק ישן פשוט אין', () => {
+    const unfinished = [{ id: 'cake', draft: { title: 'עוגה באמצע' }, updatedAt: 5 }];
+    expect(openCopy(buildCopy([full], NOW, unfinished))).toEqual({ recipes: [full], unfinished });
+    expect(openCopy(JSON.stringify({ app: 'my-kitchen', version: 2, recipes: [full] })).unfinished).toEqual([]);
+    expect(openCopy(JSON.stringify([full])).unfinished).toEqual([]);
+  });
+
   it('השם שלו מסביר לבד מה זה וממתי', () => {
     expect(copyName(NOW)).toBe('המטבח של אמא - עותק של הספר 25.12.2026');
   });
@@ -95,6 +102,18 @@ describe('שליחה', () => {
     phone(ok);
     expect(await app.sendCopy([full], NOW)).toBe('sent');
     expect(await app.lastCopyAt()).toBe(NOW);
+  });
+
+  it('עותק שרק ירד לטלפון לא נרשם כשליחה, עד שהיא מספרת ששלחה אותו', async () => {
+    const app = await openApp();
+    phone(ok, () => false);
+    vi.stubGlobal('document', { createElement: () => ({ click() {}, remove() {} }), body: { append() {} } });
+    expect(await app.sendCopy([full], NOW)).toBe('downloaded');
+    expect(await app.lastCopyAt()).toBeUndefined();
+    expect(await app.waitingCopyAt()).toBe(NOW);
+    await app.copyWasSent(NOW);
+    expect(await app.lastCopyAt()).toBe(NOW);
+    expect(await app.waitingCopyAt()).toBeUndefined();
   });
 
   it('באנדרואיד, שלא משתף json, נשלח אותו תוכן כטקסט, יחד עם המכתב', async () => {
@@ -137,6 +156,33 @@ describe('copyReminder', () => {
     expect(copyReminder(hers, NOW - 31 * DAY, NOW)).toContain('עותק חדש');
     const quiet = hers.map((r) => ({ ...r, updatedAt: NOW - 90 * DAY }));
     expect(copyReminder(quiet, NOW - 31 * DAY, NOW)).toBeNull();
+  });
+});
+
+describe('מה יש בעותק ואין בספר', () => {
+  const starter: Recipe = { ...FIXTURES[0], favorite: false, createdAt: 9, updatedAt: 1 };
+
+  it('גרסה ישנה ושונה לא מוסתרת ממנה', () => {
+    const now = recipe({ ingredients: ['קמח'], updatedAt: 200 });
+    const version = recipe({ ingredients: ['קמח', 'סוכר'] });
+    expect(olderVersions([now], [version])).toEqual([{ version, now }]);
+    expect(olderVersions([now], [{ ...now, updatedAt: 100, favorite: false }])).toEqual([]); // אותו תוכן
+    expect(olderVersions([version], [now])).toEqual([]); // חדשה יותר: מתעדכנת לבד
+    expect(olderVersions([], [version])).toEqual([]);
+    // מתכון פתיחה שהאפליקציה עצמה ניסחה מחדש הוא לא שינוי שלה
+    expect(olderVersions([starter], [{ ...starter, story: 'נוסח ישן' }])).toEqual([]);
+  });
+
+  it('לבבות ובישולים שחסרים נחשבים משהו להחזיר', () => {
+    expect(bringsMarks([starter], [{ ...starter, favorite: true }])).toBe(true);
+    expect(bringsMarks([starter], [{ ...starter, cookedCount: 2 }])).toBe(true);
+    expect(bringsMarks([{ ...starter, favoriteAt: 9 }], [{ ...starter, favorite: true, favoriteAt: 5 }])).toBe(false);
+    expect(bringsMarks([starter], [starter, recipe({ favorite: true })])).toBe(false);
+  });
+
+  it('טלפון חדש הוא טלפון שיש בו רק את מתכוני הפתיחה', () => {
+    expect(isNewBook([starter])).toBe(true);
+    for (const touched of [recipe(), { ...starter, updatedAt: 10 }, { ...starter, favorite: true }, { ...starter, cookedCount: 1 }]) expect(isNewBook([starter, touched])).toBe(false);
   });
 });
 

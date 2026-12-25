@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Recipe } from '../types';
+import type { CopyContent } from '../lib/backup';
+import { restoreDraft } from '../lib/drafts';
 import { takeSnapshot } from '../lib/snapshots';
-import { announceChange, deleteRecipe, mergeRecipes, onOtherWindowChange, openBook, readBook, restoreDeleted, saveRecipe, updateRecipe, type Book } from '../lib/storage';
+import { announceChange, bringBack, deleteRecipe, mergeRecipes, onOtherWindowChange, openBook, readBook, restoreDeleted, saveRecipe, updateRecipe, type Book } from '../lib/storage';
 
 const SNAPSHOT_DELAY = 3000;
 
@@ -67,10 +69,20 @@ export function useRecipes() {
       },
       [refresh],
     ),
-    /** מחזיר מתכונים מתוך עותק */
+    /** מחזיר גרסה קודמת של מתכון, ומחזיר את הגרסה שהיא החליפה */
+    bringBack: useCallback(
+      async (version: Recipe) => {
+        const { recipe, replaced } = await bringBack(version);
+        showSaved(recipe);
+        return replaced;
+      },
+      [showSaved],
+    ),
+    /** מחזיר מתכונים מתוך עותק, גם כאלה שעוד לא הספיקה לסיים */
     merge: useCallback(
-      async (list: Recipe[]) => {
-        const result = await mergeRecipes(list);
+      async ({ recipes, unfinished }: CopyContent, newPhone = false) => {
+        for (const draft of unfinished) await restoreDraft(draft);
+        const result = await mergeRecipes(recipes, { newPhone });
         await refresh();
         announceChange();
         return result;
@@ -81,3 +93,7 @@ export function useRecipes() {
 }
 
 export type BookApi = ReturnType<typeof useRecipes>;
+
+/** לרכיב קטן בתוך מסך, שצריך לשמור בספר בלי שכל המסכים בדרך יעבירו לו את זה */
+export const BookContext = createContext<BookApi | null>(null);
+export const useBook = () => useContext(BookContext)!;

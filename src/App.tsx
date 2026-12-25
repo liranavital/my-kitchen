@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Recipe, RecipeDraft } from './types';
 import { goBack, navigate, useHashRoute, type Route } from './hooks/useHashRoute';
-import { useRecipes } from './hooks/useRecipes';
+import { BookContext, useRecipes } from './hooks/useRecipes';
 import { useShoppingList } from './hooks/useShoppingList';
 import { TimersProvider } from './hooks/useTimers';
 import { cookingNow } from './lib/cookProgress';
@@ -55,9 +55,14 @@ function Kitchen() {
   }, [withTabs]);
 
   // רק בדף הבית: קבלת הפנים לא עומדת בין אמא לבין מתכון ששלחו לה בקישור
-  if (showWelcome && route.name === 'home') return <Welcome book={book} onDone={() => setShowWelcome(false)} />;
+  if (showWelcome && route.name === 'home')
+    return (
+      <BookContext.Provider value={book}>
+        <Welcome book={book} onDone={() => setShowWelcome(false)} />
+      </BookContext.Provider>
+    );
   return (
-    <>
+    <BookContext.Provider value={book}>
       <main className="app">
         {book.recipes ? (
           <Screen route={route} visit={visit} book={book} recipes={book.recipes} shopping={shopping} />
@@ -67,7 +72,7 @@ function Kitchen() {
       </main>
       <TimerDock route={route} />
       {withTabs && <TabBar route={route} shoppingCount={shopping.items.filter((i) => !i.checked).length} onHome={closeSearch} />}
-    </>
+    </BookContext.Provider>
   );
 }
 

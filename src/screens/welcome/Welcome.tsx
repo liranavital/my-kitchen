@@ -36,7 +36,6 @@ export default function Welcome({ book: { recipes, merge }, onDone }: { book: Pi
     }
     window.scrollTo(0, 0);
     onDone();
-    petalRain({ count: 18 });
   };
   return (
     <main className="welcome">
@@ -54,7 +53,13 @@ export default function Welcome({ book: { recipes, merge }, onDone }: { book: Pi
         <h1>שלום, {PROFILE.name}</h1>
         <p>{isBack ? 'הספר שלך התחדש. המתכונים שלך כאן, כמו שהשארת אותם.' : 'זה הספר שלך. כל המתכונים שאת אוהבת, במקום אחד.'}</p>
         <TextSizeChoice title="באיזה גודל נוח לך לקרוא?" />
-        <button className="btn btn-primary btn-xl" onClick={enter}>
+        <button
+          className="btn btn-primary btn-xl"
+          onClick={() => {
+            enter();
+            petalRain({ count: 18 });
+          }}
+        >
           לספר המתכונים
         </button>
         {recipes && !isBack && (
@@ -68,8 +73,9 @@ export default function Welcome({ book: { recipes, merge }, onDone }: { book: Pi
           newPhone
           recipes={recipes!}
           onClose={() => setRestoring(false)}
-          onRestore={async (list) => {
-            await merge(list);
+          onRestore={async (copy) => {
+            await merge(copy, true);
+            // בלי עלי כותרת: היא מחפשת עכשיו אם הכול חזר, והם עוברים על שמות המתכונים
             toast('המתכונים שלך חזרו לספר');
             enter();
           }}

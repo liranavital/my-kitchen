@@ -3,13 +3,23 @@
  * וחוזר לספר בלי למחוק שום דבר.
  */
 import type { Recipe } from '../types';
-import { STARTER_RECIPES } from '../data/recipes';
 import { PROFILE } from '../data/profile';
 import { timeAgo } from './cooked';
 import { getMeta, setMeta } from './db';
+import { parseDrafts, type StoredDraft } from './drafts';
 import { isIOS } from './install';
 import { normalizeRecipe } from './recipe';
-import { compareToBook, type MergeResult } from './storage';
+import { addsMarks, compareToBook, isHers, isUntouched, type MergeResult } from './storage';
+import { sameContent } from './versions';
+
+export { isHers };
+
+/** מה שחוזר מתוך עותק */
+export interface CopyContent {
+  recipes: Recipe[];
+  /** מתכונים שהתחילה ועוד לא שמרה בספר. בעותקים ישנים אין */
+  unfinished: StoredDraft[];
+}
 
 /** גרסה 1 היא המבנה הישן של מתכון (קטגוריה אחת, secretNotes). normalizeRecipe פותח את שתיהן */
 export interface BookCopy {
@@ -19,6 +29,7 @@ export interface BookCopy {
   version: 2;
   exportedAt: string;
   recipes: Recipe[];
+  unfinished: StoredDraft[];
 }
 
 /** הודעה שאפשר להציג לאמא כמו שהיא */
@@ -26,8 +37,8 @@ export class CopyError extends Error {}
 
 const MAX_BYTES = 200 * 1024 * 1024;
 
-export const buildCopy = (recipes: Recipe[], now = Date.now()): string =>
-  JSON.stringify({ 'מה זה': copyLetter(now), app: 'my-kitchen', version: 2, exportedAt: new Date(now).toISOString(), recipes } satisfies BookCopy);
+export const buildCopy = (recipes: Recipe[], now = Date.now(), unfinished: StoredDraft[] = []): string =>
+  JSON.stringify({ 'מה זה': copyLetter(now), app: 'my-kitchen', version: 2, exportedAt: new Date(now).toISOString(), recipes, unfinished } satisfies BookCopy);
 
 const dateOf = (now: number) => new Date(now).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: 'numeric' });
 
@@ -51,7 +62,9 @@ export const copyLetter = (now = Date.now(), address = location.origin) =>
 export const RESTORE_BOOK = 'כבר יש לי ספר. להחזיר אותו';
 
 /** פותח עותק, חדש או ישן. מתכון שמופיע פעמיים נשאר פעם אחת, בגרסה החדשה */
-export function parseCopy(text: string): Recipe[] {
+export const parseCopy = (text: string): Recipe[] => openCopy(text).recipes;
+
+export function openCopy(text: string): CopyContent {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -66,22 +79,22 @@ export function parseCopy(text: string): Recipe[] {
     if (r && compareToBook(r, byId.get(r.id)) !== 'kept') byId.set(r.id, r);
   }
   if (byId.size === 0) throw new CopyError('לא מצאתי מתכונים בעותק הזה.');
-  return [...byId.values()];
+  return { recipes: [...byId.values()], unfinished: parseDrafts((data as Partial<BookCopy>).unfinished) };
 }
 
-export async function readCopy(file: File): Promise<Recipe[]> {
+export async function readCopy(file: File): Promise<CopyContent> {
   if (file.size > MAX_BYTES) throw new CopyError('זה לא עותק של הספר. אפשר לבחור אחר.');
-  return parseCopy(await file.text());
+  return openCopy(await file.text());
 }
 
 export type SendResult = 'sent' | 'downloaded' | 'cancelled';
 
 /**
  * פותח את חלון השיתוף של הטלפון עם העותק. בלי await לפני השיתוף: הטלפון מרשה אותו רק מיד אחרי הלחיצה.
- * אין שיתוף? העותק יורד לטלפון.
+ * אין שיתוף? העותק יורד לטלפון, וזה לא נרשם כשליחה: אם הטלפון ילך לאיבוד, גם הוא ילך.
  */
-export async function sendCopy(recipes: Recipe[], now = Date.now()): Promise<SendResult> {
-  const content = buildCopy(recipes, now);
+export async function sendCopy(recipes: Recipe[], now = Date.now(), unfinished: StoredDraft[] = []): Promise<SendResult> {
+  const content = buildCopy(recipes, now, unfinished);
   // כרום באנדרואיד לא מוכן לשתף json, אבל טקסט כן. התוכן זהה
   const files = [new File([content], `${copyName(now)}.json`, { type: 'application/json' }), new File([content], `${copyName(now)}.txt`, { type: 'text/plain' })];
   // באייפון שולחים רק את העותק: יש גרסאות שבהן וואטסאפ מקבל את המילים וזורק את מה שמצורף, והיא הייתה חושבת שהספר נשלח
@@ -97,7 +110,7 @@ export async function sendCopy(recipes: Recipe[], now = Date.now()): Promise<Sen
     if ((e as DOMException).name === 'AbortError') return 'cancelled';
   }
   if (result === 'downloaded') download(files[0]);
-  await setMeta('lastCopyAt', now).catch(() => undefined);
+  await setMeta(result === 'sent' ? 'lastCopyAt' : 'lastDownloadAt', now).catch(() => undefined);
   return result;
 }
 
@@ -116,12 +129,17 @@ function download(file: File) {
 
 export const lastCopyAt = (): Promise<number | undefined> => getMeta('lastCopyAt').catch(() => undefined);
 
+/** עותק שירד לטלפון ועוד לא נשלח ממנו, או undefined */
+export async function waitingCopyAt(): Promise<number | undefined> {
+  const [downloaded = 0, sent = 0] = await Promise.all([getMeta('lastDownloadAt').catch(() => 0), lastCopyAt()]);
+  return downloaded > sent ? downloaded : undefined;
+}
+/** היא שלחה אותו בעצמה, מתוך ההורדות. האפליקציה לא יכולה לראות את זה, ולכן היא מספרת לנו */
+export const copyWasSent = (downloadedAt: number): Promise<void> => setMeta('lastCopyAt', downloadedAt);
+
 export const lastCopyText = (at: number | undefined, now = Date.now()): string => (at ? `עותק אחרון: ${timeAgo(at, now)}` : 'עוד לא שלחת עותק');
 
 const DAY = 24 * 60 * 60 * 1000;
-const starterIds = new Set(STARTER_RECIPES.map((r) => r.id));
-/** מתכון שהיא כתבה, או מתכון דוגמה שהיא שינתה */
-export const isHers = (r: Recipe) => !starterIds.has(r.id) || r.updatedAt > r.createdAt;
 
 /** תזכורת עדינה, או null. רק כשיש מה לאבד: חמישה מתכונים שלה, ושינוי שעוד לא נמצא באף עותק */
 export function copyReminder(recipes: Recipe[], lastCopy: number | undefined, now = Date.now()): string | null {
@@ -139,6 +157,25 @@ export function previewMerge(book: Recipe[], copy: Recipe[]): MergeResult {
   for (const r of copy) result[compareToBook(r, byId.get(r.id))]++;
   return result;
 }
+
+/** טלפון חדש: יש בו רק את מתכוני הפתיחה, כמו שהגיעו */
+export const isNewBook = (book: Recipe[]): boolean => book.every(isUntouched);
+
+/** מתכונים שבעותק יש להם גרסה ישנה ושונה. היא אף פעם לא חוזרת מעצמה, אבל היא יכולה לבחור בה */
+export function olderVersions(book: Recipe[], copy: Recipe[]): { version: Recipe; now: Recipe }[] {
+  const byId = new Map(book.map((r) => [r.id, r]));
+  return copy.flatMap((version) => {
+    const now = byId.get(version.id);
+    if (!now || compareToBook(version, now) !== 'kept' || (isUntouched(version) && isUntouched(now)) || sameContent(version, now)) return [];
+    return [{ version, now }];
+  });
+}
+
+/** יש בעותק לבבות או בישולים שחסרים במתכונים שנשארים כמו שהם */
+export const bringsMarks = (book: Recipe[], copy: Recipe[]): boolean => {
+  const byId = new Map(book.map((r) => [r.id, r]));
+  return copy.some((r) => compareToBook(r, byId.get(r.id)) === 'kept' && addsMarks(r, byId.get(r.id)!));
+};
 
 export const recipesCount = (n: number): string => (n === 1 ? 'מתכון אחד' : n === 2 ? 'שני מתכונים' : `${n} מתכונים`);
 

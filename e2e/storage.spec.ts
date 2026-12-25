@@ -160,7 +160,9 @@ test('עותק שנשלח מחזיר הכול לטלפון חדש: תמונה, �
   await app.getByRole('button', { name: 'לשלוח עותק' }).click();
   expect(await name).toMatch(/^המטבח של אמא .+\.json$/);
   const download = await downloading;
-  await expect(app.getByText('עותק אחרון: היום')).toBeVisible();
+  // ירד לטלפון, אבל לא יצא ממנו: זה עוד לא עותק ששומר עליה
+  await expect(app.getByText('עותק אחרון')).toHaveCount(0);
+  await expect(app.getByText('העותק ירד לטלפון, ועוד לא נשלח')).toBeVisible();
   // ההסבר איפה העותק נשאר על המסך, ולא נעלם אחרי כמה שניות
   await expect(app.getByRole('status').filter({ hasText: 'למקום שנקרא הורדות' })).toContainText('המטבח של אמא - עותק של הספר');
   const path = await download.path();
@@ -170,10 +172,10 @@ test('עותק שנשלח מחזיר הכול לטלפון חדש: תמונה, �
   await go(app, '/settings');
   await app.getByRole('button', { name: 'להחזיר מתוך עותק' }).click();
   await app.getByLabel('בחירת עותק').setInputFiles(path);
-  await expect(app.getByText('מתכון אחד יחזור לספר')).toBeVisible();
+  await expect(app.getByText(/^בעותק יש \d+ מתכונים, וכולם יהיו בספר$/)).toBeVisible();
   await expect(app.getByRole('dialog').getByText('הקציצות של סבתא')).toBeVisible();
   await app.getByRole('button', { name: 'להחזיר לספר' }).click();
-  await expect(app.getByRole('status').filter({ hasText: /נוסף מתכון אחד, .*כבר היו בספר/ })).toBeVisible();
+  await expect(app.getByRole('status').filter({ hasText: 'המתכונים שלך חזרו לספר' })).toBeVisible();
 
   await app.reload();
   await go(app, '/');

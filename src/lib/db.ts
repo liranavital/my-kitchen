@@ -119,7 +119,7 @@ export const extraDb = database('my-kitchen-extra', 1, (db) => {
   db.createObjectStore('meta');
 });
 
-type MetaKey = 'seedVersion' | 'lastCopyAt';
+type MetaKey = 'seedVersion' | 'lastCopyAt' | 'lastDownloadAt';
 export const getMeta = (key: MetaKey): Promise<number | undefined> => extraDb.run('meta', 'readonly', (t) => ask(t.objectStore('meta').get(key)));
 export const setMeta = async (key: MetaKey, value: number): Promise<void> => {
   await extraDb.run('meta', 'readwrite', (t) => ask(t.objectStore('meta').put(value, key)));
