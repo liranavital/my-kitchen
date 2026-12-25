@@ -350,7 +350,7 @@ textarea.input {
   border-radius: 999px;
 }
 .tab-label {
-  font-size: min(1rem, 4.6vw);
+  font-size: min(1rem, max(15px, 4.6vw));
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
