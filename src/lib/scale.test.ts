@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { formatQuantity, parseIngredient, scaleIngredient, scaleIngredients, servingsFactor } from './scale';
+import { STARTER_RECIPES } from '../data/recipes';
+import { formatQuantity, parseIngredient, scaleIngredient, scaleIngredients, servingsFactor, splitAtAmount } from './scale';
+import { ratio } from './units';
 
 describe('formatQuantity', () => {
   it('formats whole numbers and nice fractions', () => {
@@ -83,5 +85,141 @@ describe('servingsFactor', () => {
     expect(servingsFactor(4, 2)).toBe(0.5);
     expect(servingsFactor(0, 4)).toBe(1);
     expect(servingsFactor(4, 0)).toBe(1);
+  });
+});
+
+/** שורות כמו שכותבים בבית, ומה יוצא מהן כפול ובחצי */
+describe('שורות של מטבח אמיתי', () => {
+  const check = (cases: [line: string, doubled: string, halved: string][]) => {
+    for (const [line, doubled, halved] of cases) {
+      expect(scaleIngredient(line, 2), `${line} ×2`).toBe(doubled);
+      expect(scaleIngredient(line, 0.5), `${line} ×½`).toBe(halved);
+    }
+  };
+
+  it('יחידה בלי מספר היא אחת', () => {
+    check([
+      ['כוס סוכר', '2 כוסות סוכר', '½ כוס סוכר'],
+      ['כפית מלח', '2 כפיות מלח', '½ כפית מלח'],
+      ['קילו תפוחי אדמה', '2 קילו תפוחי אדמה', '½ קילו תפוחי אדמה'],
+      ['חבילת שמרים', '2 חבילות שמרים', '½ חבילת שמרים'],
+      ['שן שום', '2 שיני שום', '½ שן שום'],
+      ['כף אחת דבש', '2 כפות דבש', '½ כף דבש'],
+      ['בצל גדול אחד', '2 בצלים גדולים', '½ בצל גדול'],
+      ['תפוח אדמה אחד', '2 תפוחי אדמה', '½ תפוח אדמה'],
+    ]);
+  });
+  it('שבר שבא אחרי היחידה', () => {
+    check([
+      ['2 כוסות וחצי קמח', '5 כוסות קמח', '1¼ כוסות קמח'],
+      ['שתי כוסות ורבע חלב', '4½ כוסות חלב', 'כוס ו-2 כפות חלב'],
+      ['כוס ושליש מים', '2⅔ כוסות מים', '⅔ כוס מים'],
+      ['כוס ושלושת רבעי קמח', '3½ כוסות קמח', '¾ כוס ו-2 כפות קמח'],
+      ['כוס אחת וחצי סוכר', '3 כוסות סוכר', '¾ כוס סוכר'],
+      ['קילו וחצי עוף', '3 קילו עוף', '¾ קילו עוף'],
+      ['לימון וחצי', '3 לימונים', '¾ לימון'],
+    ]);
+  });
+  it('טווח, בכל דרך שכותבים אותו', () => {
+    for (const line of ['2-3 שיני שום', '2 - 3 שיני שום', '2–3 שיני שום', '2 עד 3 שיני שום', '2 או 3 שיני שום', 'שתיים-שלוש שיני שום', 'שתיים שלוש שיני שום'])
+      check([[line, '4-6 שיני שום', '1-1½ שיני שום']]);
+    check([
+      ['כף או שתיים סוכר', '2-4 כפות סוכר', '½-1 כף סוכר'],
+      ['חצי עד שלושת רבעי כוס מים', '1-1½ כוסות מים', '¼-⅓ כוס מים'],
+      ['כוס עד כוס וחצי מים', '2-3 כוסות מים', '½-¾ כוס מים'],
+    ]);
+  });
+  it('"בערך" נשאר בערך', () => {
+    check([
+      ['כחצי כוס מים', 'כ-1 כוס מים', 'כ-¼ כוס מים'],
+      ['כשתי כפות שמן', 'כ-4 כפות שמן', 'כ-1 כף שמן'],
+      ['כ 3 כוסות קמח', 'כ-6 כוסות קמח', 'כ-1½ כוסות קמח'],
+      ['בערך 2 כוסות מים', 'בערך 4 כוסות מים', 'בערך 1 כוס מים'],
+    ]);
+  });
+  it('הכמות אחרי שם המצרך', () => {
+    check([
+      ['קמח - 2 כוסות', 'קמח - 4 כוסות', 'קמח - 1 כוס'],
+      ['סוכר: 3 כפות', 'סוכר: 6 כפות', 'סוכר: 1½ כפות'],
+      ['שמן חצי כוס', 'שמן 1 כוס', 'שמן ¼ כוס'],
+      ['ביצים 3', 'ביצים 6', 'ביצים 1½'],
+    ]);
+  });
+  it('כמה כמויות בשורה אחת גדלות יחד', () => {
+    check([
+      ['2 כוסות + 2 כפות קמח', '4¼ כוסות קמח', 'כוס וכף קמח'],
+      ['כוס ו-2 כפות סוכר', '2¼ כוסות סוכר', '½ כוס וכף סוכר'],
+      ['4 ביצים + חלמון אחד', '8 ביצים + 2 חלמונים', '2 ביצים + ½ חלמון'],
+      ['2 כפות שמן או 30 גרם חמאה', '4 כפות שמן או 60 גרם חמאה', '1 כף שמן או 15 גרם חמאה'],
+      ['3 כפות שמן זית ועוד 2 כפות לטיגון', '6 כפות שמן זית ועוד 4 כפות לטיגון', '1½ כפות שמן זית ועוד 1 כף לטיגון'],
+      ['מיץ מחצי לימון', 'מיץ מ-1 לימון', 'מיץ מ-¼ לימון'],
+      ['1 עוף שלם חתוך ל-8 חלקים (או 1.5 ק"ג כרעיים)', '2 עופות שלמים חתוכים ל-8 חלקים (או 3 ק"ג כרעיים)', '½ עוף שלם חתוך ל-8 חלקים (או ¾ ק"ג כרעיים)'],
+    ]);
+  });
+  it('בסוגריים: המשקל של כל קופסה נשאר, והכמות עצמה גדלה', () => {
+    check([
+      ['2 קופסאות טונה (160 גרם)', '4 קופסאות טונה (160 גרם)', '1 קופסת טונה (160 גרם)'],
+      ['1 כוס (200 גרם) סוכר', '2 כוסות (400 גרם) סוכר', '½ כוס (100 גרם) סוכר'],
+      ['חצי חבילה חמאה (100 גרם)', '1 חבילה חמאה (200 גרם)', '¼ חבילה חמאה (50 גרם)'],
+      ['200 גרם חמאה (חבילה)', '400 גרם חמאה (2 חבילות)', '100 גרם חמאה (½ חבילה)'],
+    ]);
+  });
+  it('מספר שהוא לא כמות לא משתנה', () => {
+    for (const line of ['7% שמנת', 'קמח תופח 70%', 'מלח', 'קורט מלח', 'בצל', 'ביצה להברשה', 'שמן לטיגון', 'מים לפי הצורך', 'תבנית 26', 'לבצק:'])
+      expect(scaleIngredient(line, 2), line).toBe(line);
+    expect(scaleIngredient('250 גרם גבינה לבנה 5%', 2)).toBe('500 גרם גבינה לבנה 5%');
+  });
+  it('מה שחושב פעם אחת אפשר לקרוא שוב: "כוס ו-2 כפות" היא כמות אחת', () => {
+    expect(parseIngredient('כוס ו-2 כפות סוכר')).toMatchObject({ qty: 1.125, kind: 'cup', rest: 'כוס סוכר' });
+    expect(parseIngredient('קצת פחות מ-½ כפית מלח')).toMatchObject({ qty: 0.5, kind: 'tsp' });
+    expect(parseIngredient('קצת יותר מכפית מלח')).toMatchObject({ qty: 1, kind: 'tsp' });
+    expect(parseIngredient('1 ק"ג ו-200 גרם עוף').qty).toBeCloseTo(1.2, 6);
+  });
+});
+
+describe('splitAtAmount', () => {
+  it('מוצא את מה שצריך להדגיש, בלי לשנות אף אות', () => {
+    const cases: [string, string | null][] = [
+      ['2 כוסות קמח', '2'], ['כוס וחצי קמח', 'כוס וחצי'], ['כוס ו-2 כפות סוכר', 'כוס ו-2 כפות'], ['קמח - 2 כוסות', '2'],
+      ['כ-3 ביצים', 'כ-3'], ['2-3 שיני שום', '2-3'], ['מלח לפי הטעם', null], ['לבצק:', null],
+    ];
+    for (const [line, amount] of cases) {
+      const parts = splitAtAmount(line);
+      expect(parts?.[1] ?? null, line).toBe(amount);
+      if (parts) expect(parts.join('')).toBe(line);
+    }
+  });
+});
+
+describe('כל מתכוני האפליקציה, בכל מספר מנות', () => {
+  const lines = [...new Set(STARTER_RECIPES.flatMap((r) => r.ingredients))];
+
+  it('אין נקודה עשרונית, והכמות הכתובה קרובה לכמות המדויקת', () => {
+    expect(lines.length).toBeGreaterThan(80);
+    for (const line of lines)
+      for (const factor of [0.25, 0.5, 0.75, 1.5, 1.75, 2, 3]) {
+        const text = scaleIngredient(line, factor);
+        const why = `${line} ×${factor} = ${text}`;
+        expect(text, why).not.toMatch(/\d\.\d|NaN|undefined| 0 |  /);
+        const before = parseIngredient(line);
+        if (before.qty === null) {
+          expect(parseIngredient(text).qty, why).toBeNull();
+          continue;
+        }
+        const after = parseIngredient(text);
+        const exact = before.qty * factor;
+        if (after.qty === null) {
+          expect(text, why).toMatch(/^קורט /);
+          expect(exact * ratio(before.kind!, 'tsp')!, why).toBeLessThanOrEqual(0.15);
+          continue;
+        }
+        const written = after.qty * (after.kind === before.kind ? 1 : ratio(after.kind!, before.kind!)!);
+        if (after.prefix.startsWith('קצת יותר')) expect(exact, why).toBeGreaterThan(written);
+        else if (after.prefix.startsWith('קצת פחות')) expect(exact, why).toBeLessThan(written);
+        else expect(Math.abs(written - exact) / exact, why).toBeLessThanOrEqual(0.07);
+      }
+  });
+  it('בלי שינוי במנות השורה נשארת כמו שנכתבה', () => {
+    for (const line of lines) expect(scaleIngredient(line, 1)).toBe(line);
   });
 });

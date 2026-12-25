@@ -95,3 +95,18 @@ describe('מה שיש בבית', () => {
     expect(['ביצה', 'תפוח אדמה', 'בצל', 'שום'].map(spokenLabel)).toEqual(['ביצים', 'תפוחי אדמה', 'בצל', 'שום']);
   });
 });
+
+describe('שמות על הכפתורים', () => {
+  const labels = (...ingredients: string[]) => pantryVocabulary([{ ...recipes[0], ingredients }]).map((v) => v.label);
+
+  it('שם מורכב נשאר כמו שאומרים אותו, והשאר ביחיד', () => {
+    expect(labels('8 כרעי עוף')).toEqual(['כרעי עוף']);
+    expect(labels('1 ק"ג כנפי עוף')).toEqual(['כנפי עוף']);
+    expect(labels('5 תפוחי אדמה')).toEqual(['תפוח אדמה']);
+    expect(labels('3 בצלים גדולים')).toEqual(['בצל']);
+  });
+  it('שני כתיבים של עגבנייה הם אותו כפתור', () => {
+    expect(ingredientKey('עגבניה')).toBe(ingredientKey('עגבנייה'));
+    expect(labels('2 עגבניות', '1 עגבניה', 'עגבנייה בשלה')).toHaveLength(1);
+  });
+});

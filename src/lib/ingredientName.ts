@@ -5,15 +5,8 @@
 import { parseIngredient } from './scale';
 import { normalize } from './search';
 
-/** יחידות מידה וכלים, ביחיד וברבים. שם המצרך מתחיל אחריהן. */
-export const UNITS = [
-  'כוס', 'כוסות', 'כוסית', 'כף', 'כפות', 'כפית', 'כפיות', 'גרם', "גר'", 'ג', 'ק"ג', 'קג', 'קילו', 'מ"ל', 'מל', 'ליטר',
-  'שן', 'שיני', 'חבילה', 'חבילת', 'חבילות', 'שקית', 'שקיות', 'קופסה', 'קופסת', 'קופסאות', 'פחית', 'פרוסה', 'פרוסות',
-  'צרור', 'צרורות', 'חופן', 'קורט', 'קמצוץ', 'יחידה', 'יחידות', 'ענף', 'ענפי', 'חתיכה', 'חתיכות', 'מגש', 'סלסלה',
-];
-const UNIT_SET = new Set(UNITS);
 /** מידות שבאות בלי מספר */
-const LOOSE_MEASURES = new Set(['קורט', 'קמצוץ', 'חופן', 'צרור', 'מעט', 'קצת', 'כמה']);
+const LOOSE_MEASURES = new Set(['קורט', 'קמצוץ', 'מעט', 'קצת', 'כמה']);
 /** תחילת שם מצרך מורכב ("אבקת סוכר", "רסק עגבניות") – השם הוא שתי המילים */
 export const COMPOUND_HEADS = new Set([
   'אבקת', 'גרידת', 'רסק', 'מיץ', 'ממרח', 'ציר', 'פירורי', 'רוטב', 'שמנת', 'גבינת', 'קרם', 'תמצית', 'סילאן',
@@ -30,7 +23,7 @@ const DESCRIPTORS = new Set([
   'פרוסות', 'פרוסה', 'חתוך', 'חתוכה', 'חתוכים', 'חתוכות', 'כתוש', 'כתושה', 'כתושים', 'כתושות', 'גרוס', 'גרוסה', 'דק', 'דקה', 'דקים', 'דקות',
   'שטוף', 'שטופה', 'שטופים', 'שטופות', 'מופשר', 'מופשרת', 'מופשרים', 'קר', 'קרה', 'קרים', 'קרות', 'חם', 'חמה', 'חמים', 'חמימים',
   'מסונן', 'מסוננת', 'מסוננים', 'סחוטים', 'מבושל', 'מבושלת', 'מבושלים', 'מבושלות', 'קלוי', 'קלויים', 'קלויות', 'פושרת', 'גדושה', 'גדושות',
-  'מגולען', 'מגולענים', 'מגולענות', 'מפורק', 'מפוררת', 'מפורר', 'מנוקה', 'מנוקים', 'מוקצף', 'מוקצפת', 'רכות', 'שלמות', 'שלוק', 'שלוקים', 'מקולפים', 'מקולפות',
+  'מגולען', 'מגולענים', 'מגולענות', 'מפורק', 'מפוררת', 'מפורר', 'מנוקה', 'מנוקים', 'מוקצף', 'מוקצפת', 'רכות', 'שלמות', 'שלוק', 'שטוחה', 'שטוחות', 'מלאה', 'מלאות', 'שלוקים', 'מקולפים', 'מקולפות',
 ]);
 /** גם "וסחוט" ב"מגורר וסחוט" */
 const isDescriptor = (w: string) => DESCRIPTORS.has(w) || (w.startsWith('ו') && DESCRIPTORS.has(w.slice(1)));
@@ -39,6 +32,8 @@ const INSTRUCTION = /^(לפי|לקישוט|להגשה|לטיגון|להברשה|
 
 export interface IngredientParts {
   qty: number | null;
+  /** סוף טווח: ב-"2-3 עגבניות" קונים שלוש */
+  qtyMax?: number;
   unit: string;
   name: string;
 }
@@ -46,23 +41,19 @@ export interface IngredientParts {
 export function splitIngredient(line: string): IngredientParts {
   const p = parseIngredient(line);
   let rest = p.rest
+    .slice(p.unit.length)
     .replace(/\(.*?\)/g, ' ') // הערות בסוגריים
-    .split(/[,،]/)[0] // מה שאחרי פסיק הוא בדרך כלל הוראת הכנה
+    .replace(/^\s*=\s*\S+\s+\S+/, ' ') // "כוס = 200 גרם קמח"
+    .split(/[,،+]/)[0] // מה שאחרי פסיק הוא בדרך כלל הוראת הכנה
     .replace(/\s+/g, ' ')
     .trim();
-  let unit = '';
   const first = rest.split(' ')[0];
-  if (p.qty !== null && UNIT_SET.has(first)) {
-    unit = first;
-    rest = rest.slice(first.length).trim();
-  } else if (p.qty === null && LOOSE_MEASURES.has(first) && rest.includes(' ')) {
-    // "קורט מלח", "חופן פטרוזיליה" – מידה בלי מספר
-    rest = rest.slice(first.length).trim();
-  }
+  // "קורט מלח", "מעט שמן" – מידה בלי מספר
+  if (p.qty === null && LOOSE_MEASURES.has(first) && rest.includes(' ')) rest = rest.slice(first.length).trim();
   const words = rest.split(' ').filter((w) => w && !isDescriptor(w));
   const cut = words.findIndex((w) => INSTRUCTION.test(w));
   const name = (cut > 0 ? words.slice(0, cut) : words).join(' ');
-  return { qty: p.qty, unit, name: name || rest };
+  return { qty: p.qty, qtyMax: p.qtyMax ?? undefined, unit: p.unit, name: name || rest };
 }
 
 const PREFIX = '(?:^|\\s)(?:[והבלמשכ]{0,3})';

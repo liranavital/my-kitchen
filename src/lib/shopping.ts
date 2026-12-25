@@ -1,9 +1,10 @@
 /**
- * רשימת קניות: הוספת מצרכים ממתכונים, איחוד כפילויות (אותו מצרך + אותה יחידה) וחלוקה למחלקות בסופר.
+ * רשימת קניות: הוספת מצרכים ממתכונים, איחוד כפילויות (אותו מצרך, ביחידות שאפשר לחבר) וחלוקה למחלקות בסופר.
  */
-import { adjustUnit, formatQuantity, isHeaderLine } from './scale';
 import { splitIngredient } from './ingredientName';
+import { isHeaderLine, writeAmount } from './scale';
 import { normalize } from './search';
+import { adjustUnit, ratio, readUnit } from './units';
 
 export type AisleId = 'produce' | 'meat' | 'dairy' | 'pantry' | 'spices' | 'other';
 
@@ -59,8 +60,25 @@ export function isBuyable(line: string): boolean {
   return !!line.trim() && !isHeaderLine(line) && !NOT_BOUGHT.test(normalize(splitIngredient(line).name));
 }
 
-/** מפתח איחוד: "כוסות"="כוס", "ביצים"="ביצה" */
-const keyOf = (name: string, unit: string) => `${normalize(adjustUnit(name, 1))}|${normalize(adjustUnit(unit, 1))}`;
+/** "ביצים"="ביצה", "עגבניה"="עגבנייה" */
+const nameKey = (name: string) => normalize(adjustUnit(name, 1)).replace(/([יו])\1/g, '$1');
+
+/** כמה to יש ב-from אחת: "כוסות" ו"כוס" הן 1, קילו הוא 1000 גרם. null כשאי אפשר לחבר (גרם וכף) */
+function unitRatio(from: string, to: string): number | null {
+  const [a, b] = [readUnit(from)?.unit, readUnit(to)?.unit];
+  if (!a || !b) return normalize(from) === normalize(to) ? 1 : null;
+  return ratio(a.kind, b.kind) ?? (a.many === b.many ? 1 : null);
+}
+
+/** מוסיף כמות לפריט שכבר ברשימה, ביחידה הגדולה מבין השתיים. false כשהן לא מתחברות */
+function addAmount(item: ShoppingItem, qty: number | null, unit: string): boolean {
+  if (qty === null) return true; // "מלח לפי הטעם" כשכבר יש כפית מלח ברשימה
+  const r = item.qty === null ? 0 : unitRatio(unit, item.unit);
+  if (r === null) return false;
+  if (item.qty !== null && r <= 1) item.qty += qty * r;
+  else Object.assign(item, { qty: qty + (item.qty === null ? 0 : item.qty / r), unit });
+  return true;
+}
 
 let counter = 0;
 const makeId = () => `s${Date.now().toString(36)}${(counter++).toString(36)}`;
@@ -70,13 +88,11 @@ export function addToList(list: ShoppingItem[], lines: string[], recipeTitle?: s
   const result = list.map((i) => ({ ...i, from: [...i.from] }));
   for (const line of lines) {
     if (!isBuyable(line)) continue;
-    const { qty, unit, name } = splitIngredient(line);
+    const { qty: from, qtyMax, unit, name } = splitIngredient(line);
+    const qty = qtyMax ?? from;
     if (!name) continue;
-    const key = keyOf(name, unit);
-    const existing = result.find((i) => keyOf(i.name, i.unit) === key && !i.checked);
+    const existing = result.find((i) => !i.checked && nameKey(i.name) === nameKey(name) && addAmount(i, qty, unit));
     if (existing) {
-      if (existing.qty !== null && qty !== null) existing.qty += qty;
-      else if (existing.qty === null && qty !== null) existing.qty = qty;
       if (recipeTitle && !existing.from.includes(recipeTitle)) existing.from.push(recipeTitle);
       continue;
     }
@@ -121,13 +137,7 @@ export function addManual(list: ShoppingItem[], text: string): ShoppingItem[] {
   return addToList(list, [text]);
 }
 
-export function itemLabel(item: ShoppingItem): string {
-  if (item.qty === null) return item.note ?? item.name;
-  const unit = item.unit ? `${adjustUnit(item.unit, item.qty)} ` : '';
-  // "2 ביצה" → "2 ביצים"
-  const name = item.unit ? item.name : adjustUnit(item.name, item.qty);
-  return `${formatQuantity(item.qty)} ${unit}${name}`;
-}
+export const itemLabel = ({ qty, unit, name, note }: ShoppingItem): string => (qty === null ? (note ?? name) : writeAmount(qty, unit, name));
 
 export function groupByAisle(list: ShoppingItem[]) {
   return AISLES.map((a) => ({

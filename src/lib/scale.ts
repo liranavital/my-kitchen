@@ -1,107 +1,178 @@
 /**
- * לוגיקת חישוב כמויות: זיהוי הכמות בתחילת שורת מצרך, הכפלה/חלוקה ועיצוב יפה של התוצאה.
- * העיקרון: בפקטור 1 השורה חוזרת בדיוק כפי שנכתבה.
+ * חישוב כמויות לפי מספר המנות: מוצאים את הכמויות שבשורת המצרך, מכפילים וכותבים במידות של מטבח.
+ * העיקרון: בפקטור 1 השורה חוזרת בדיוק כפי שנכתבה, וכמות שלא בטוחים בה לא משנים.
  */
+import { readAndFraction, readNumber } from './hebrewNumber';
+import { inKitchen, roughly, type Measured } from './measure';
+import { inflect, meansOne, plain, ratio, readUnit, unitOf, type Kind, type UnitRead } from './units';
 
-const UNICODE_FRACTIONS: Record<string, number> = {
-  '¼': 1 / 4,
-  '½': 1 / 2,
-  '¾': 3 / 4,
-  '⅓': 1 / 3,
-  '⅔': 2 / 3,
-  '⅛': 1 / 8,
-  '⅜': 3 / 8,
-  '⅝': 5 / 8,
-  '⅞': 7 / 8,
-  '⅕': 1 / 5,
-};
+/* ---------- קריאה ---------- */
 
-/** מילות כמות בעברית שיכולות לפתוח שורת מצרך. סדר: הארוכות קודם. */
-const HEBREW_NUMBER_WORDS: [string, number][] = [
-  ['שלושת רבעי', 3 / 4],
-  ['שני שליש', 2 / 3],
-  ['שני שלישי', 2 / 3],
-  ['חצי', 1 / 2],
-  ['רבע', 1 / 4],
-  ['שליש', 1 / 3],
-  ['אחד', 1],
-  ['אחת', 1],
-  ['שתיים', 2],
-  ['שניים', 2],
-  ['שתי', 2],
-  ['שני', 2],
-  ['שלושה', 3],
-  ['שלושת', 3],
-  ['שלוש', 3],
-  ['ארבעה', 4],
-  ['ארבעת', 4],
-  ['ארבע', 4],
-  ['חמישה', 5],
-  ['חמש', 5],
-  ['שישה', 6],
-  ['שש', 6],
-  ['שבעה', 7],
-  ['שבע', 7],
-  ['שמונה', 8],
-  ['תשעה', 9],
-  ['תשע', 9],
-  ['עשרה', 10],
-  ['עשר', 10],
-];
+interface Amount {
+  /** המקום בשורה שהכמות (עם היחידה שלה) תופסת */
+  start: number;
+  end: number;
+  /** סוף המספר עצמו. ב"כוס וחצי" המספר והיחידה מעורבבים, וזה כמו end */
+  numberEnd: number;
+  /** "כ-", "~", "בערך " */
+  prefix: string;
+  qty: number;
+  /** סוף טווח, למשל 3-4 */
+  max: number | null;
+  unit: UnitRead | null;
+  unitAt: number;
+  /** תואר שנכתב בין השם למספר: "בצל גדול אחד" */
+  between: string;
+  /** נכתב מספר, ולא רק "כוס סוכר" */
+  explicit: boolean;
+}
 
-const SUFFIX_FRACTIONS: Record<string, number> = { חצי: 1 / 2, רבע: 1 / 4 };
+const APPROX = /^(?:(?:בערך|לערך|כמעט|עד)\s+|(?:קצת|מעט)\s+(?:יותר|פחות)\s+מ-?|כ-\s*|כ\s+(?=\d)|~\s*)/;
+const NOT_AMOUNT = /^\s*(?:%|אחוז|מעלות|דק(?:ות|ה)|שעות|ס"מ|סמ(?![א-ת])|מ"מ)/;
 
-/** יחידה/מצרך ביחיד ← ברבים, כדי ש"חצי כוס" ×4 יהפוך ל"2 כוסות". הארוכים קודם. */
-const PLURALS: [string, string][] = [
-  ['תפוח אדמה', 'תפוחי אדמה'],
-  ['שן שום', 'שיני שום'],
-  ['כוס', 'כוסות'],
-  ['כפית', 'כפיות'],
-  ['כף', 'כפות'],
-  ['ביצה', 'ביצים'],
-  ['חבילה', 'חבילות'],
-  ['קופסה', 'קופסאות'],
-  ['שקית', 'שקיות'],
-  ['פרוסה', 'פרוסות'],
-  ['חתיכה', 'חתיכות'],
-  ['יחידה', 'יחידות'],
-  ['צרור', 'צרורות'],
-  ['ענף', 'ענפי'],
-  ['בצל', 'בצלים'],
-  ['עגבנייה', 'עגבניות'],
-  ['עגבניה', 'עגבניות'],
-  ['גזר', 'גזרים'],
-  ['תפוח', 'תפוחים'],
-  ['מלפפון', 'מלפפונים'],
-  ['פלפל', 'פלפלים'],
-  ['קישוא', 'קישואים'],
-  ['חציל', 'חצילים'],
-  ['לימון', 'לימונים'],
-  ['תפוז', 'תפוזים'],
-  ['כרע', 'כרעיים'],
-  ['שוק', 'שוקיים'],
-  ['כנף', 'כנפיים'],
-];
+function readMeasure(s: string, start: number): Omit<Amount, 'prefix' | 'max'> | null {
+  const number = readNumber(s.slice(start));
+  const afterNumber = start + (number?.length ?? 0);
+  if (number && NOT_AMOUNT.test(s.slice(afterNumber))) return null;
+  const gap = number ? s.slice(afterNumber).match(/^\s*/)![0].length : 0;
+  const unit = readUnit(s.slice(afterNumber + gap));
+  if (!unit) return number && { start, end: afterNumber, numberEnd: afterNumber, qty: number.value, unit, unitAt: 0, between: '', explicit: true };
 
-const END = '(?=[\\s,.)]|$)';
-const NUM = '\\d+(?:\\.\\d+)?';
-const UNI = `[${Object.keys(UNICODE_FRACTIONS).join('')}]`;
-// 1 1/2 | 1½ | 1/2 | ½ | 1.5
-const AMOUNT = `(?:\\d+\\s+\\d+\\/\\d+|\\d+\\s*${UNI}|\\d+\\/\\d+|${UNI}|${NUM})`;
-const AMOUNT_RE = new RegExp(`^(${AMOUNT})(?:\\s*ו[-־]?(חצי|רבע)${END})?`);
-const RANGE_RE = new RegExp(`^\\s*[-–]\\s*(${AMOUNT})`);
-const APPROX_RE = /^(כ[-־]\s?|כ(?=\d)|~\s?)/;
+  const unitAt = afterNumber + gap;
+  let end = unitAt + unit.form.length;
+  let numberEnd = number ? afterNumber : end;
+  let qty = number?.value ?? 1;
+  let between = '';
+  let explicit = !!number;
+  if (!number) {
+    // "כף אחת", "בצל אחד", "עגבנייה גדולה אחת"
+    const one = s.slice(end).match(/^((?:\s+[א-ת]+){0,2})\s+(?:אחד|אחת)(?![א-ת])/);
+    if (one && !/(^|\s)(?:או|של|כל|ו\S+)(\s|$)/.test(one[1])) {
+      between = one[1];
+      end += one[0].length;
+      explicit = true;
+    }
+  }
+  // "2 כוסות וחצי", "כוס ורבע". ב"2 כוסות וחצי כפית" החצי שייך לכפית
+  const more = Number.isInteger(qty) ? readAndFraction(s.slice(end)) : null;
+  const next = more && readUnit(s.slice(end + more.length).trimStart());
+  if (more && (!next || next.unit.kind === unit.unit.kind || next.unit.kind === 'count')) {
+    qty += more.value;
+    end += more.length;
+    if (next && next.unit.kind !== 'count') end += s.slice(end).match(/^\s*/)![0].length + next.form.length; // "כוס ורבע כוס"
+    explicit = true;
+    numberEnd = end;
+  }
+  if (!number) numberEnd = end;
+  if (!explicit && !meansOne(unit)) return null;
+  // "1,250 ק"ג" הוא קילו ורבע
+  if ((unit.unit.kind === 'kilo' || unit.unit.kind === 'liter') && qty >= 1000 && s.slice(start, afterNumber).includes(',')) qty /= 1000;
+  return { start, end, numberEnd, qty, unit, unitAt, between, explicit };
+}
 
-export function parseAmountToken(token: string): number {
-  const t = token.trim();
-  let m = t.match(/^(\d+)\s+(\d+)\/(\d+)$/);
-  if (m) return Number(m[1]) + Number(m[2]) / Number(m[3]);
-  m = t.match(new RegExp(`^(\\d+)\\s*(${UNI})$`));
-  if (m) return Number(m[1]) + UNICODE_FRACTIONS[m[2]];
-  m = t.match(/^(\d+)\/(\d+)$/);
-  if (m) return Number(m[2]) === 0 ? NaN : Number(m[1]) / Number(m[2]);
-  if (UNICODE_FRACTIONS[t] !== undefined) return UNICODE_FRACTIONS[t];
-  return Number(t);
+/** "2 כוסות ו-2 כפות", "כוס ועוד כף": שתי מידות של אותה כמות */
+function readCompound(s: string, start: number): ReturnType<typeof readMeasure> {
+  const first = readMeasure(s, start);
+  const plus = first?.unit && s.slice(first.end).match(/^\s*(?:\+|ועוד(?=\s)|פלוס(?=\s)|ו-?)\s*/);
+  const extra = plus && readMeasure(s, first.end + plus[0].length);
+  const part = extra?.unit && ratio(extra.unit.unit.kind, first!.unit!.unit.kind);
+  return part && part < 1 ? { ...first!, qty: first!.qty + extra.qty * part, end: extra.end, numberEnd: extra.end } : first;
+}
+
+function readAmount(s: string, at: number): Amount | null {
+  let prefix = s.slice(at).match(APPROX)?.[0] ?? '';
+  let first = readCompound(s, at + prefix.length);
+  // "כחצי כוס", "כשתי כוסות", "ככוס"
+  if (!first && !prefix && s[at] === 'כ') {
+    first = readCompound(s, at + 1);
+    prefix = 'כ';
+  }
+  if (!first) return null;
+  const amount: Amount = { ...first, start: at, prefix, max: null };
+
+  const range = s.slice(first.end).match(/^\s*(?:-|עד(?=\s)|או(?=\s))\s*/);
+  const top = range && readCompound(s, first.end + range[0].length);
+  if (top) {
+    const sameUnit = !first.unit || (top.unit && ratio(top.unit.unit.kind, first.unit.unit.kind)) || (!top.unit && (!/או/.test(range[0]) || first.unit.unit.kind !== 'count'));
+    const max = first.unit && top.unit ? top.qty * (ratio(top.unit.unit.kind, first.unit.unit.kind) ?? 0) : top.qty;
+    if (sameUnit && max > first.qty && (first.unit || top.explicit)) {
+      const simple = !first.unit && top.numberEnd < top.end;
+      return { ...amount, max, unit: first.unit ?? top.unit, unitAt: first.unit ? first.unitAt : top.unitAt, end: top.end, numberEnd: simple ? top.numberEnd : top.end };
+    }
+  }
+  // "שניים שלושה בצלים"
+  if (!first.unit && /^[א-ת]/.test(s.slice(first.start))) {
+    const next = s.slice(first.end).match(/^\s+(?=[א-ת])/) && readMeasure(s, first.end + 1);
+    if (next && next.explicit && next.qty === first.qty + 1) return { ...amount, max: next.qty, unit: next.unit, unitAt: next.unitAt, end: next.end, numberEnd: next.numberEnd };
+  }
+  return amount;
+}
+
+const LEAD = /^(?:[\s•·*▪●◦-]*)(?:\d{1,2}[.)]\s+)?/;
+/** מצרך לא מוכר שנכתב עם "אחד" או "וחצי": "אבוקדו אחד", "מנגו וחצי" */
+const UNKNOWN_ONE = /^([א-ת"']+)(?:\s+(?:אחד|אחת)(?![א-ת])|\s+(?=ו-?(?:חצי|רבע)(?![א-ת])))/;
+
+function leadingAmount(s: string): Amount | null {
+  const at = s.match(LEAD)![0].length;
+  const amount = readAmount(s, at);
+  if (amount) return amount;
+  const m = s.slice(at).match(UNKNOWN_ONE);
+  if (!m) return null;
+  const fraction = readAndFraction(s.slice(at + m[1].length));
+  const end = at + m[1].length + (fraction?.length ?? m[0].length - m[1].length);
+  if (fraction && readUnit(s.slice(end).trimStart())) return null; // "מלח וחצי כפית פלפל"
+  const word = { kind: 'count' as const, one: m[1], many: m[1], oneOf: m[1], manyOf: m[1] };
+  return { start: at, end, numberEnd: end, prefix: '', qty: 1 + (fraction?.value ?? 0), max: null, unit: { unit: word, form: m[1] }, unitAt: at, between: '', explicit: true };
+}
+
+/** "קמח - 2 כוסות", "סוכר: 3 כפות", "ביצים 3", "שמן חצי כוס" */
+function trailingAmount(s: string): Amount | null {
+  for (const m of s.matchAll(/(?<=[א-ת"'])\s*([-:,])?\s+|(?<=[א-ת"'])[-:]/g)) {
+    const before = s.slice(0, m.index);
+    if (/[\d(+]|(?:^|\s)(?:של|מידה|מספר|מס'|סוג|גודל|בגודל|קוטר|בקוטר|תבנית|או)(?:\s|$)/.test(before)) return null;
+    const amount = readAmount(s, m.index + m[0].length);
+    if (!amount) continue;
+    const last = !s.slice(amount.end).trim();
+    if (amount.unit && amount.unit.unit.kind !== 'count' && (amount.explicit || last)) return amount;
+    if (amount.explicit && last && (m[1] || readUnit(before.trimStart())?.unit.kind === 'count')) return amount;
+  }
+  return null;
+}
+
+/** כמויות נוספות בשורה: "או 30 גרם חמאה", "+ חלמון אחד", "(200 גרם)". מחזיר רק את מה שבאמת גדל עם המנות */
+function moreAmounts(s: string, from: number, main: Amount | null): Amount[] {
+  const found: Amount[] = [];
+  // "2 קופסאות (160 גרם)" הוא המשקל של כל קופסה. "חצי חבילה (100 גרם)" ו"כוס (200 גרם)" הם הכמות עצמה
+  const perItem = main?.unit?.unit.kind === 'pack' && Number.isInteger(main.qty);
+  const partOf = /^\s*(?:מיץ|גריד|קליפ)/.test(s);
+  const links = /(?<=^|[\s(])(?:\+|או|ועוד|פלוס|=|עד)\s+|(?<=^|[\s(])ו-?|(?<=\s)(?:של\s+|מ-?)|[,(]\s*/g;
+  links.lastIndex = from;
+  for (let m = links.exec(s); m; m = links.exec(s)) {
+    const at = m.index + m[0].length;
+    const link = m[0].trim();
+    const amount = readAmount(s, at);
+    if (!amount) continue;
+    const measured = !!amount.unit && amount.unit.unit.kind !== 'count';
+    const describes = link === '(' || link === '=' || link === ',';
+    if (describes && (perItem || /כל(?![א-ת])/.test(s.slice(at).split(/[),]/)[0]))) continue;
+    if (link === ',' && !(measured && amount.explicit)) continue;
+    if (/^(?:של|מ-?)$/.test(link) && !(partOf && amount.explicit)) continue;
+    if (/^ו/.test(link) && !measured && !/^\d/.test(s.slice(at)) && !(amount.unit && amount.explicit)) continue;
+    found.push(amount);
+    links.lastIndex = amount.end;
+  }
+  return found;
+}
+
+function findAmounts(line: string): { main: Amount | null; more: Amount[] } {
+  const s = plain(line);
+  const as = (a: Amount): Amount => (a.unit ? { ...a, unit: { ...a.unit, typed: line.slice(a.unitAt, a.unitAt + a.unit.form.length) } } : a);
+  const main = leadingAmount(s) ?? trailingAmount(s);
+  if (!main) return { main, more: moreAmounts(s, 0, null).map(as) };
+  const more = moreAmounts(s, main.end, main).map(as);
+  // "מלח, פלפל, כפית פפריקה": הכמות גדלה, אבל היא לא של המצרך הראשון
+  const ofAnother = main.start > 0 && /,.*,/.test(s.slice(0, main.start)) && /^\s*[א-ת]/.test(s.slice(main.end));
+  return ofAnother ? { main: null, more: [as(main), ...more] } : { main: as(main), more };
 }
 
 export interface ParsedIngredient {
@@ -114,7 +185,10 @@ export interface ParsedIngredient {
   qty: number | null;
   /** סוף טווח, למשל 3-4 */
   qtyMax: number | null;
-  /** שאר השורה אחרי הכמות (כולל היחידה) */
+  /** היחידה כמו שנכתבה, או '' כשסופרים את המצרך עצמו */
+  unit: string;
+  kind: Kind | null;
+  /** שאר השורה בלי הכמות (כולל היחידה) */
   rest: string;
 }
 
@@ -124,108 +198,109 @@ export function isHeaderLine(line: string): boolean {
 }
 
 export function parseIngredient(line: string): ParsedIngredient {
-  const original = line;
-  const base: ParsedIngredient = { original, isHeader: false, prefix: '', qty: null, qtyMax: null, rest: line.trim() };
-  let s = line.trim();
-  if (!s) return base;
-  if (isHeaderLine(s)) return { ...base, isHeader: true };
-
-  let prefix = '';
-  const approx = s.match(APPROX_RE);
-  if (approx) {
-    prefix = approx[0].replace(/\s+$/, '');
-    s = s.slice(approx[0].length);
-  }
-
-  // 1) כמות מספרית
-  const m = s.match(AMOUNT_RE);
-  if (m) {
-    let qty = parseAmountToken(m[1]);
-    if (m[2]) qty += SUFFIX_FRACTIONS[m[2]];
-    let after = s.slice(m[0].length);
-    let qtyMax: number | null = null;
-    const r = after.match(RANGE_RE);
-    if (r) {
-      qtyMax = parseAmountToken(r[1]);
-      after = after.slice(r[0].length);
-    }
-    if (Number.isFinite(qty)) {
-      return { ...base, prefix, qty, qtyMax, rest: after.trim() };
-    }
-  }
-
-  // 2) מילת כמות בעברית: "חצי כוס סוכר", "שתי ביצים"
-  for (const [word, value] of HEBREW_NUMBER_WORDS) {
-    if (new RegExp(`^${word}${END}`).test(s)) {
-      return { ...base, prefix, qty: value, rest: s.slice(word.length).trim() };
-    }
-  }
-
-  // 3) "כוס וחצי סוכר" / "כף ורבע"
-  const unitFrac = s.match(new RegExp(`^(\\S+)\\s+ו[-־]?(חצי|רבע)${END}`));
-  if (unitFrac) {
-    const rest = `${unitFrac[1]}${s.slice(unitFrac[0].length)}`;
-    return { ...base, prefix, qty: 1 + SUFFIX_FRACTIONS[unitFrac[2]], rest: rest.trim() };
-  }
-
-  // 4) "ביצה אחת", "בצל אחד גדול"
-  const oneAfter = s.match(new RegExp(`^(\\S+)\\s+(אחד|אחת)${END}`));
-  if (oneAfter) {
-    const rest = `${oneAfter[1]}${s.slice(oneAfter[0].length)}`;
-    return { ...base, prefix, qty: 1, rest: rest.trim() };
-  }
-
-  return { ...base, prefix };
+  const base: ParsedIngredient = { original: line, isHeader: false, prefix: '', qty: null, qtyMax: null, unit: '', kind: null, rest: line.trim() };
+  if (!base.rest) return base;
+  if (isHeaderLine(line)) return { ...base, isHeader: true };
+  const { main } = findAmounts(line);
+  if (!main) return base;
+  const { unit, qty, max, prefix } = main;
+  // השם יכול לבוא גם לפני הכמות: "קמח - 2 כוסות"
+  const name = line.slice(0, main.start).replace(LEAD, '').replace(/[\s\-–:,]+$/, '');
+  const rest = [unit?.typed ?? '', name, main.between.trim(), line.slice(main.end).trim()].filter(Boolean).join(' ');
+  const measured = !!unit && unit.unit.kind !== 'count';
+  return { ...base, prefix, qty, qtyMax: max, unit: measured ? unit.typed! : '', kind: measured ? unit.unit.kind : null, rest };
 }
 
-const NICE_FRACTIONS: [number, string][] = [
-  [1 / 4, '¼'],
-  [1 / 3, '⅓'],
-  [1 / 2, '½'],
-  [2 / 3, '⅔'],
-  [3 / 4, '¾'],
+/** השורה בשלושה חלקים, כדי להדגיש את הכמות. null כשאין כמות */
+export function splitAtAmount(line: string): [before: string, amount: string, after: string] | null {
+  const main = isHeaderLine(line) ? null : findAmounts(line).main;
+  return main && [line.slice(0, main.start), line.slice(main.start, main.numberEnd), line.slice(main.numberEnd)];
+}
+
+/* ---------- כתיבה ---------- */
+
+const NICE_FRACTIONS: [number, string, number][] = [
+  [1 / 4, '¼', 0.04],
+  [1 / 3, '⅓', 0.04],
+  [1 / 2, '½', 0.04],
+  [2 / 3, '⅔', 0.04],
+  [3 / 4, '¾', 0.04],
+  [1 / 8, '⅛', 0.01],
 ];
 
 /** מעצב מספר לתצוגה ידידותית: 1.5 → "1½", 0.333 → "⅓", 2.0 → "2", 333.3 → "333" */
 export function formatQuantity(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return '0';
   if (n >= 20) return String(Math.round(n));
-  let whole = Math.floor(n);
+  const whole = Math.floor(n);
   const frac = n - whole;
   if (frac < 0.04) return String(whole);
   if (frac > 0.96) return String(whole + 1);
-  for (const [value, glyph] of NICE_FRACTIONS) {
-    if (Math.abs(frac - value) < 0.04) return whole ? `${whole}${glyph}` : glyph;
+  for (const [value, glyph, room] of NICE_FRACTIONS) {
+    if (Math.abs(frac - value) < room) return whole ? `${whole}${glyph}` : glyph;
   }
-  if (n >= 10) return String(Math.round(n));
-  const rounded = Math.round(n * 10) / 10;
-  whole = Math.floor(rounded);
-  return rounded === whole ? String(whole) : String(rounded);
+  return String(n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 }
 
-/** מתאים יחיד/רבים של המילה הראשונה לכמות החדשה */
-export function adjustUnit(rest: string, qty: number): string {
-  for (const [singular, plural] of PLURALS) {
-    const from = qty > 1 ? singular : plural;
-    const to = qty > 1 ? plural : singular;
-    if (rest === from || rest.startsWith(`${from} `) || rest.startsWith(`${from},`)) {
-      return to + rest.slice(from.length);
-    }
+const inUnit = (kind: Kind, unit: UnitRead | null): UnitRead => (unit?.unit.kind === kind ? unit : { unit: unitOf(kind), form: unitOf(kind).one });
+
+/** "2 כוסות", "כוס ו-2 כפות", "קצת פחות מ-½ כפית", ואחריהם שאר השורה */
+function write({ hedge, parts }: Measured, unit: UnitRead | null, after: string, prefix = ''): string {
+  if (parts.length === 0) return `קורט${after}`;
+  if (parts.length > 1) {
+    const words = parts.map(({ n, kind }, i) => {
+      const u = inUnit(kind, unit);
+      const word = n > 1 ? u.unit.many : u.unit.one;
+      const bare = n === 1 && !(i === 0 && prefix) && !word.includes('"');
+      return `${i ? (bare ? 'ו' : 'ו-') : ''}${bare ? '' : `${formatQuantity(n)} `}${word}`;
+    });
+    return `${prefix}${words.join(' ')}${after}`;
   }
-  return rest;
+  const [{ n, kind }] = parts;
+  const start = prefix || (hedge && `${hedge}-`);
+  if (!unit) return `${start}${formatQuantity(n)}${after && /^\s/.test(after) ? '' : after && ' '}${after}`;
+  const u = inUnit(kind, unit);
+  const spoken = hedge && !prefix && n === 1 && meansOne(u);
+  return `${spoken ? hedge : `${start}${formatQuantity(n)} `}${inflect(u, after, n)}`;
+}
+
+/** כמות עם היחידה והשם שלה, למשל לרשימת הקניות */
+export function writeAmount(qty: number, unit: string, name: string): string {
+  const read = readUnit(unit || name);
+  const after = unit ? ` ${name}` : name.slice(read?.form.length ?? 0);
+  return write(inKitchen(qty, read?.unit.kind ?? 'count'), read, read || !after ? after : ` ${after}`);
+}
+
+function writeScaled(a: Amount, factor: number, after: string): string {
+  const kind = a.unit?.unit.kind ?? 'count';
+  const prefix = /^כ/.test(a.prefix) && !/^כמעט/.test(a.prefix) ? 'כ-' : a.prefix.replace(/מ$/, 'מ-');
+  const tail = a.between + after;
+  if (a.max === null) return write(inKitchen(a.qty * factor, kind), a.unit, tail, prefix);
+  const low = roughly(a.qty * factor, kind);
+  const high = roughly(a.max * factor, kind);
+  const [from] = low.parts;
+  const [to] = high.parts;
+  if (from && low.parts.length === 1 && high.parts.length === 1 && from.kind === to.kind) {
+    const same = from.n === to.n ? '' : `${formatQuantity(from.n)}-`;
+    return write({ hedge: '', parts: [to] }, a.unit, tail, prefix + same);
+  }
+  return `${write(low, a.unit, '', prefix)} עד ${write(high, a.unit, tail)}`;
 }
 
 /** מחשב מחדש שורת מצרך לפי פקטור. בפקטור 1 – מחזיר את השורה כמות שהיא. */
 export function scaleIngredient(line: string, factor: number): string {
-  if (factor === 1 || !Number.isFinite(factor) || factor <= 0) return line;
-  const p = parseIngredient(line);
-  if (p.isHeader || p.qty === null) return line;
-  const qty = p.qty * factor;
-  const qtyMax = p.qtyMax !== null ? p.qtyMax * factor : null;
-  const amount = qtyMax !== null ? `${formatQuantity(qty)}-${formatQuantity(qtyMax)}` : formatQuantity(qty);
-  const rest = adjustUnit(p.rest, qtyMax ?? qty);
-  const prefix = p.prefix ? (p.prefix.endsWith('-') || p.prefix === '~' ? p.prefix : `${p.prefix}-`) : '';
-  return `${prefix}${amount}${rest ? ` ${rest}` : ''}`;
+  if (factor === 1 || !Number.isFinite(factor) || factor <= 0 || isHeaderLine(line)) return line;
+  const { main, more } = findAmounts(line);
+  // מהסוף להתחלה, כדי שהמקומות של הכמויות הקודמות לא יזוזו
+  return [main, ...more]
+    .filter((a) => a !== null)
+    .sort((a, b) => b.start - a.start)
+    .reduce((text, a) => {
+      const before = text.slice(0, a.start);
+      const scaled = writeScaled(a, factor, text.slice(a.end));
+      // "וחצי כפית" ← "ו-1 כפית"
+      return `${before}${/(^|\s)[ומ]$/.test(before) && /^[^א-ת]/.test(scaled) ? '-' : ''}${scaled}`;
+    }, line);
 }
 
 export function scaleIngredients(lines: string[], factor: number): string[] {

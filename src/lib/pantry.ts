@@ -2,9 +2,10 @@
  * "מה יש לי במקרר?": בוחרים מה יש בבית, ומקבלים מתכונים מדורגים לפי כמה מהמצרכים כבר יש – ומה חסר.
  */
 import type { Recipe } from '../types';
-import { adjustUnit, isHeaderLine } from './scale';
 import { COMPOUND_HEADS, splitIngredient } from './ingredientName';
+import { isHeaderLine } from './scale';
 import { normalize } from './search';
+import { adjustUnit } from './units';
 
 /**
  * מצרכים שכמעט תמיד יש בבית, ולכן אף פעם לא "חסרים".
@@ -40,11 +41,14 @@ export function ingredientWords(name: string): string {
   return COMPOUND_HEADS.has(words[0]) && words[1] ? `${words[0]} ${words[1]}` : (words[0] ?? '');
 }
 
+/** "ביצים" ← "ביצה". שם מורכב ("כנפי עוף", "עלי דפנה") אומרים תמיד ברבים */
+const single = (words: string): string => (/^תפוחי אדמה/.test(words) || !COMPOUND_HEADS.has(words.split(' ')[0]) ? adjustUnit(words, 1) : words);
+
 /** מפתח השוואה למצרך: ביחיד, בלי סיומות רבים/נקבה */
 export function ingredientKey(name: string): string {
-  const words = normalize(adjustUnit(ingredientWords(name), 1)).split(' ');
+  const words = normalize(single(ingredientWords(name))).split(' ');
   if (words.length > 1) return words.join(' ');
-  const first = words[0] ?? '';
+  const first = (words[0] ?? '').replace(/([יו])\1/g, '$1'); // "עגבניה" = "עגבנייה"
   return first.length > 3 ? first.replace(/(ות|ימ|ה|ת)$/, '') : first;
 }
 
@@ -66,7 +70,7 @@ export function pantryVocabulary(recipes: Recipe[]): PantryItem[] {
       const key = ingredientKey(name);
       if (!key || key.length < 2 || isStapleName(name) || seen.has(key)) continue;
       seen.add(key);
-      const label = adjustUnit(ingredientWords(name), 1);
+      const label = single(ingredientWords(name));
       const item = map.get(key);
       if (item) item.count++;
       else map.set(key, { key, label, count: 1 });
