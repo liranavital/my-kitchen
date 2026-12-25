@@ -148,3 +148,23 @@ test('גרסה חדשה מחכה שהיא תסיים: לא באמצע כתיבה
   await expect.poll(() => version(page).catch(() => 'טוען')).toBe('2');
   await expect(page.getByRole('button', { name: /התחלת לכתוב. להמשיך\?/ })).toContainText('באמצע המילה');
 });
+
+test('חלון אחר החליף גרסה: החלון שהיא כותבת בו לא נטען מחדש עד שהיא מסיימת', async ({ phone: { page, publishNewVersion }, context }) => {
+  const other = await context.newPage();
+  await other.goto(new URL('/', page.url()).href);
+  await expect(other.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+  await go(page, '/new/mid');
+  await page.getByLabel('איך קוראים למתכון?').fill('באמצע המילה');
+  const replaced = page.evaluate(() => new Promise<void>((done) => navigator.serviceWorker.addEventListener('controllerchange', () => done())));
+  await publishNewVersion();
+  await setVisible(other, 'hidden');
+  await replaced;
+  await expect.poll(() => version(other).catch(() => 'טוען')).toBe('2');
+  await expect(page.getByLabel('איך קוראים למתכון?')).toHaveValue('באמצע המילה');
+  await go(page, '/');
+  await expect(page.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+  expect(await version(page)).toBe('1');
+
+  await setVisible(page, 'hidden');
+  await expect.poll(() => version(page).catch(() => 'טוען')).toBe('2');
+});
