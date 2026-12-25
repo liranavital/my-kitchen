@@ -1,0 +1,45 @@
+/** שורות העורך (מצרכים או שלבים). המזהה שומר על השדה הנכון בפוקוס כשמוסיפים ומסירים שורות */
+export interface Line {
+  id: number;
+  text: string;
+}
+
+let nextId = 1;
+export const newLine = (text = ''): Line => ({ id: nextId++, text });
+
+/** תמיד יש לפחות שורה ריקה אחת, כדי שיהיה איפה להתחיל לכתוב */
+export const toLines = (texts: string[] = []): Line[] => (texts.length ? texts.map(newLine) : [newLine()]);
+
+export const fromLines = (lines: Line[]): string[] => lines.map((l) => l.text.replace(/\s+/g, ' ').trim()).filter(Boolean);
+
+/** טקסט של כמה שורות שהודבק לשורה אחת: מפצל, ומוריד תבליטים ומספור */
+export function splitPasted(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(?:[•·*▪●◦‣\-–]\s*|\d{1,2}[.)]\s+)/, '').trim())
+    .filter(Boolean);
+}
+
+/** מחליף שורה אחת בכמה שורות */
+export function replaceLine(lines: Line[], id: number, texts: string[]): Line[] {
+  return lines.flatMap((l) => (l.id === id ? texts.map((text, i) => (i === 0 ? { ...l, text } : newLine(text))) : [l]));
+}
+
+export function insertAfter(lines: Line[], id: number | null, line: Line): Line[] {
+  const at = lines.findIndex((l) => l.id === id);
+  return at < 0 ? [...lines, line] : [...lines.slice(0, at + 1), line, ...lines.slice(at + 1)];
+}
+
+export function removeLine(lines: Line[], id: number): Line[] {
+  const rest = lines.filter((l) => l.id !== id);
+  return rest.length ? rest : [newLine()];
+}
+
+export function moveLine(lines: Line[], id: number, by: 1 | -1): Line[] {
+  const from = lines.findIndex((l) => l.id === id);
+  const to = from + by;
+  if (from < 0 || to < 0 || to >= lines.length) return lines;
+  const next = [...lines];
+  [next[from], next[to]] = [next[to], next[from]];
+  return next;
+}

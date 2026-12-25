@@ -1,236 +1,249 @@
-import { useEffect, useRef, useState } from 'react';
-import { CATEGORIES, type CategoryId, type Recipe, type RecipeDraft } from '../../types';
-import { saveDraft } from '../../lib/drafts';
-import { compressImage } from '../../lib/image';
-import { draftToRecipe } from '../../lib/recipe';
-import './form.css';
+import { useMemo, useRef, useState } from 'react';
+import { CATEGORIES, SUGGESTED_TAGS, type Recipe, type RecipeDraft } from '../../types';
 import BackHeader from '../../components/BackHeader';
-import { petalRain } from '../../lib/celebrate';
-import { PROFILE } from '../../data/profile';
-import { OCCASIONS, type OccasionId } from '../../lib/hebcal';
-import RecipeImage from '../../components/RecipeImage';
+import Icon from '../../components/Icon';
+import Sheet from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
+import { PROFILE } from '../../data/profile';
+import { goBack } from '../../hooks/useHashRoute';
+import { petalRain } from '../../lib/celebrate';
+import { OCCASIONS } from '../../lib/hebcal';
+import { draftHasContent, draftToRecipe } from '../../lib/recipe';
+import ChipPicker from './ChipPicker';
+import { fromLines, toLines } from './lines';
+import LinesEditor from './LinesEditor';
+import PhotoField from './PhotoField';
+import { useDraftSaver } from './useDraftSaver';
+import './form.css';
 
 interface Props {
   draftId: string;
   draft: RecipeDraft;
   /** קיים כשעורכים מתכון שכבר בספר */
   recipe?: Recipe;
+  /** הטופס נפתח על שינויים מפעם קודמת, שלא נשמרו בספר */
+  resumed?: boolean;
   onSave: (r: Recipe) => Promise<void>;
-  /** זה המתכון הראשון שהיא מוסיפה בעצמה – חוגגים */
+  /** מוותרים על הטיוטה */
+  onDiscard: () => Promise<void>;
+  /** המתכון הראשון שהיא מוסיפה בעצמה: חוגגים */
   isFirstOwn?: boolean;
 }
 
-const toLines = (text: string) =>
-  text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean);
+const OCCASION_OPTIONS = Object.values(OCCASIONS).map(({ id, label }) => ({ id, label }));
 
-export default function RecipeForm({ draftId, draft: initial, recipe, onSave, isFirstOwn = false }: Props) {
+export default function RecipeForm({ draftId, draft: initial, recipe, resumed = false, onSave, onDiscard, isFirstOwn = false }: Props) {
   const toast = useToast();
-  const [title, setTitle] = useState(initial.title ?? '');
-  const [category, setCategory] = useState<CategoryId>(initial.categories?.[0] ?? 'mains');
-  const [prep, setPrep] = useState(initial.prepMinutes ? String(initial.prepMinutes) : '');
-  const [cook, setCook] = useState(initial.cookMinutes ? String(initial.cookMinutes) : '');
-  const [servings, setServings] = useState(String(initial.servings ?? 4));
-  const [ingredients, setIngredients] = useState(initial.ingredients?.join('\n') ?? '');
-  const [steps, setSteps] = useState(initial.steps?.join('\n') ?? '');
-  const [secret, setSecret] = useState(initial.notes ?? '');
-  const [from, setFrom] = useState(initial.from ?? '');
-  const [occasions, setOccasions] = useState<OccasionId[]>(initial.occasions ?? []);
-  const [story, setStory] = useState(initial.story ?? '');
-  const [image, setImage] = useState<string | undefined>(initial.image);
-  const [uncertain, setUncertain] = useState<string[]>(initial.uncertain ?? []);
-  const [error, setError] = useState('');
-  const [dirty, setDirty] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [fields, setFields] = useState(() => ({ ...initial, categories: initial.categories ?? [], tags: initial.tags ?? [], occasions: initial.occasions ?? [], servings: initial.servings ?? 4 }));
+  const [ingredients, setIngredients] = useState(() => toLines(initial.ingredients));
+  const [steps, setSteps] = useState(() => toLines(initial.steps));
+  const [missingName, setMissingName] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // נקבע פעם אחת, כדי שהחלק הזה לא ייסגר לה באמצע מחיקה של הערה
+  const [showMore] = useState(!!(fields.notes || fields.from || fields.story || fields.tags.length || fields.occasions.length));
+  const nameRef = useRef<HTMLInputElement>(null);
+  const set = (change: Partial<RecipeDraft>) => setFields((f) => ({ ...f, ...change }));
 
-  const mark =
-    <T,>(setter: (v: T) => void) =>
-    (v: T) => {
-      setter(v);
-      setDirty(true);
-    };
-
-  const pickImage = async (file?: File) => {
-    if (!file) return;
-    try {
-      setImage(await compressImage(file));
-      setDirty(true);
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  };
-
-  const current: RecipeDraft = {
-    ...initial,
-    title,
-    categories: [category],
-    prepMinutes: Number(prep) || 0,
-    cookMinutes: Number(cook) || 0,
-    servings: Number(servings) || 4,
-    ingredients: toLines(ingredients),
-    steps: toLines(steps),
-    notes: secret,
-    from,
-    story,
-    occasions,
-    image,
-    uncertain,
-  };
-  useEffect(() => {
-    if (dirty) saveDraft(draftId, current, recipe?.id);
-  });
+  const draft = useMemo<RecipeDraft>(() => ({ ...fields, ingredients: fromLines(ingredients), steps: fromLines(steps) }), [fields, ingredients, steps]);
+  const first = useRef(draft);
+  const changed = resumed || draft !== first.current;
+  const saver = useDraftSaver(draftId, draft, recipe?.id);
 
   const save = async () => {
-    const ready = draftToRecipe(current, recipe);
+    const ready = draftToRecipe(draft, recipe);
     if (!ready) {
-      setError('איך קוראים למתכון? 🙂');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setAsking(false);
+      setMissingName(true);
+      nameRef.current?.focus();
+      nameRef.current?.scrollIntoView({ block: 'center' });
       return;
     }
+    setSaving(true);
+    saver.stop();
     try {
       await onSave(ready);
     } catch {
+      saver.resume();
+      setSaving(false);
+      setAsking(false);
       toast('לא הצלחתי לשמור. מה שכתבת עדיין כאן, אפשר לנסות שוב.');
       return;
     }
     if (isFirstOwn) petalRain({ count: 28 });
-    toast(isFirstOwn ? `המתכון הראשון שלך בספר, ${PROFILE.name}!` : 'המתכון נשמר בספר');
+    toast(isFirstOwn ? `המתכון הראשון שלך בספר, ${PROFILE.name}!` : recipe ? 'השינויים נשמרו' : 'המתכון נשמר בספר');
+  };
+
+  const leave = async () => {
+    if (recipe && changed) return setAsking(true);
+    if (!recipe && draftHasContent(draft)) {
+      await saver.flush();
+      toast('מה שכתבת מחכה לך ב"הוספה"');
+    }
+    goBack(recipe ? `/recipe/${encodeURIComponent(recipe.id)}` : '/add');
   };
 
   return (
-    <div className="form-page page">
-      <BackHeader title={recipe ? 'עריכת מתכון' : 'מתכון חדש'} />
+    <div className="page form-page">
+      <BackHeader title={recipe ? 'עריכת המתכון' : 'מתכון חדש'} onBack={leave} />
 
-      <div className="form">
-        <div className="image-picker" onClick={() => fileRef.current?.click()} role="button" tabIndex={0}>
-          <RecipeImage recipe={{ title, categories: [category], occasions, image }} />
-          <span className="image-picker-label">📷 {image ? 'החלפת תמונה' : 'הוספת תמונה'}</span>
-          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickImage(e.target.files?.[0])} />
-        </div>
-        {image && (
-          <button className="link-btn" onClick={() => mark(setImage)(undefined)}>
-            הסרת התמונה
+      {resumed && recipe && (
+        <div className="form-note">
+          <p>אלה שינויים שהתחלת ועוד לא נשמרו בספר.</p>
+          <button className="link-btn" onClick={onDiscard}>
+            לחזור למתכון כמו שהיה
           </button>
+        </div>
+      )}
+      {fields.uncertain && fields.uncertain.length > 0 && (
+        <div className="form-note">
+          <p>
+            לא הייתי בטוחה במילים האלה: <strong>{fields.uncertain.join(', ')}</strong>. כדאי לבדוק אותן.
+          </p>
+          <button className="link-btn" onClick={() => set({ uncertain: undefined })}>
+            בדקתי
+          </button>
+        </div>
+      )}
+
+      <label className="field">
+        <span>איך קוראים למתכון?</span>
+        <input
+          ref={nameRef}
+          value={fields.title ?? ''}
+          onChange={(e) => {
+            set({ title: e.target.value });
+            setMissingName(false);
+          }}
+          placeholder="למשל: הקציצות של אמא"
+          enterKeyHint="next"
+          aria-invalid={missingName}
+          aria-describedby={missingName ? 'name-missing' : undefined}
+        />
+        {missingName && (
+          <em id="name-missing" className="field-missing" role="alert">
+            רק חסר שם למתכון
+          </em>
         )}
+      </label>
 
+      <PhotoField draft={fields} onChange={(image) => set({ image })} />
+
+      <section>
+        <h2 className="section-title">מצרכים</h2>
+        <LinesEditor lines={ingredients} onChange={setIngredients} item="מצרך" placeholder="למשל: 2 כוסות קמח" addLabel="עוד מצרך" />
+      </section>
+
+      <section>
+        <h2 className="section-title">איך מכינים</h2>
+        <LinesEditor lines={steps} onChange={setSteps} item="שלב" placeholder="למשל: מערבבים הכול בקערה" addLabel="עוד שלב" numbered />
+      </section>
+
+      <section>
+        <h2 className="section-title">איזה סוג?</h2>
+        <ChipPicker label="סוג המתכון" options={CATEGORIES} value={fields.categories} onChange={(categories) => set({ categories })} />
+      </section>
+
+      <section>
+        <h2 className="section-title">כמה מנות, וכמה זמן?</h2>
+        <div className="form-numbers">
+          <NumberField label="מנות" value={fields.servings} onChange={(n) => set({ servings: n || undefined })} />
+          <NumberField label="דקות עבודה" value={fields.prepMinutes} onChange={(prepMinutes) => set({ prepMinutes })} />
+          <NumberField label="דקות על האש או בתנור" value={fields.cookMinutes} onChange={(cookMinutes) => set({ cookMinutes })} />
+        </div>
+      </section>
+
+      <details className="form-more" open={showMore}>
+        <summary>
+          עוד פרטים <span>לא חובה</span>
+          <Icon name="chevron" />
+        </summary>
         <label className="field">
-          <span>שם המתכון *</span>
-          <input
-            value={title}
-            onChange={(e) => {
-              mark(setTitle)(e.target.value);
-              setError('');
-            }}
-            placeholder="למשל: הקציצות של אמא"
-            aria-invalid={!!error}
-          />
-          {error && <em className="field-error">{error}</em>}
+          <span>ההערות שלי</span>
+          <textarea rows={3} value={fields.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} placeholder="הטריק הקטן שעושה את ההבדל" />
         </label>
-
-        <div className="field">
-          <span>קטגוריה</span>
-          <div className="cat-picker">
-            {CATEGORIES.map((c) => (
-              <button key={c.id} type="button" className={`filter-chip ${category === c.id ? 'active' : ''}`} onClick={() => mark(setCategory)(c.id)}>
-                {c.emoji} {c.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="field">
-          <span>חגים ומועדים</span>
-          <small className="field-hint">המתכון יופיע במסך הבית כשהחג מתקרב</small>
-          <div className="cat-picker">
-            {Object.values(OCCASIONS).map((o) => {
-              const on = occasions.includes(o.id);
-              return (
-                <button
-                  key={o.id}
-                  type="button"
-                  className={`filter-chip ${on ? 'active' : ''}`}
-                  aria-pressed={on}
-                  onClick={() => mark(setOccasions)(on ? occasions.filter((x) => x !== o.id) : [...occasions, o.id])}
-                >
-                  {o.emoji} {o.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="field-row">
-          <label className="field">
-            <span>הכנה (דק')</span>
-            <input type="number" inputMode="numeric" min="0" value={prep} onChange={(e) => mark(setPrep)(e.target.value)} placeholder="15" />
-          </label>
-          <label className="field">
-            <span>בישול (דק')</span>
-            <input type="number" inputMode="numeric" min="0" value={cook} onChange={(e) => mark(setCook)(e.target.value)} placeholder="30" />
-          </label>
-          <label className="field">
-            <span>מנות</span>
-            <input type="number" inputMode="numeric" min="1" value={servings} onChange={(e) => mark(setServings)(e.target.value)} />
-          </label>
-        </div>
-
-        {uncertain.length > 0 && (
-          <div className="uncertain-banner" role="note">
-            <span>
-              ⚠️ היה קשה לקרוא את המילים: <strong>{uncertain.join(' · ')}</strong> – כדאי לבדוק אותן למטה.
-            </span>
-            <button className="mini-btn dark" onClick={() => setUncertain([])} aria-label="הבנתי">
-              ✓
-            </button>
-          </div>
-        )}
-
         <label className="field">
-          <span>🧺 מצרכים</span>
-          <small className="field-hint">מצרך בכל שורה. שורה שמסתיימת בנקודתיים היא כותרת (למשל "לבצק:")</small>
-          <textarea rows={8} value={ingredients} onChange={(e) => mark(setIngredients)(e.target.value)} placeholder={'2 כוסות קמח\nחצי כוס סוכר\n3 ביצים'} />
+          <span>של מי המתכון?</span>
+          <input value={fields.from ?? ''} onChange={(e) => set({ from: e.target.value })} placeholder="למשל: סבתא, השכנה" />
         </label>
-
         <label className="field">
-          <span>👣 שלבי הכנה</span>
-          <small className="field-hint">שלב בכל שורה. זמנים כמו "20 דקות" יהפכו לטיימר במצב בישול</small>
-          <textarea rows={8} value={steps} onChange={(e) => mark(setSteps)(e.target.value)} placeholder={'מחממים תנור ל-180 מעלות\nמערבבים הכל בקערה\nאופים 30 דקות'} />
+          <span>הסיפור של המתכון</span>
+          <textarea rows={3} value={fields.story ?? ''} onChange={(e) => set({ story: e.target.value })} placeholder="מאיפה הוא הגיע? מתי מכינים אותו?" />
         </label>
+        <h3>לאיזה חג הוא מתאים?</h3>
+        <ChipPicker label="חגים" options={OCCASION_OPTIONS} value={fields.occasions} onChange={(occasions) => set({ occasions })} />
+        <h3>מילים שיעזרו למצוא אותו</h3>
+        <TagPicker value={fields.tags} onChange={(tags) => set({ tags })} />
+      </details>
 
-        <div className="field-row two">
-          <label className="field">
-            <span>📜 של מי המתכון?</span>
-            <input value={from} onChange={(e) => mark(setFrom)(e.target.value)} placeholder="למשל: מהשכנה, מחברת ישנה…" list="from-suggestions" />
-            <datalist id="from-suggestions">
-              <option value="אמא" />
-              <option value="סבתא" />
-              <option value="סבא" />
-              <option value="דודה" />
-              <option value="שכנה" />
-            </datalist>
-          </label>
-        </div>
-
-        <label className="field story-field">
-          <span>📖 הסיפור של המתכון</span>
-          <small className="field-hint">מאיפה הוא הגיע? מתי מכינים אותו?</small>
-          <textarea rows={3} value={story} onChange={(e) => mark(setStory)(e.target.value)} placeholder="את המתכון הזה קיבלתי מ…" />
-        </label>
-
-        <label className="field secret-field">
-          <span>💛 הסודות של אמא</span>
-          <textarea rows={3} value={secret} onChange={(e) => mark(setSecret)(e.target.value)} placeholder="הטריק הקטן שעושה את כל ההבדל…" />
-        </label>
-      </div>
-
-      <div className="save-bar">
-        <button className="btn btn-primary btn-xl" onClick={save}>
-          שמירה בספר
+      <div className="form-save">
+        <button className="btn btn-primary btn-xl" onClick={save} disabled={saving}>
+          {saving ? 'שומרת…' : 'לשמור בספר'}
         </button>
       </div>
+
+      {asking && (
+        <Sheet title="לשמור את השינויים?" onClose={() => setAsking(false)}>
+          <button className="btn btn-primary btn-xl" onClick={save} disabled={saving}>
+            לשמור
+          </button>
+          <button
+            className="btn btn-ghost btn-block"
+            onClick={async () => {
+              saver.stop();
+              await onDiscard();
+              goBack(`/recipe/${encodeURIComponent(recipe!.id)}`);
+            }}
+          >
+            לא לשמור
+          </button>
+        </Sheet>
+      )}
     </div>
+  );
+}
+
+function NumberField({ label, value, onChange }: { label: string; value?: number; onChange: (n: number) => void }) {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <input inputMode="numeric" value={value || ''} onFocus={(e) => e.target.select()} onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, '').slice(0, 4)))} />
+    </label>
+  );
+}
+
+/** תגיות מוכנות בלחיצה, ומילה משלה */
+function TagPicker({ value, onChange }: { value: string[]; onChange: (tags: string[]) => void }) {
+  const [own, setOwn] = useState('');
+  const options = [...new Set([...SUGGESTED_TAGS, ...value])].map((t) => ({ id: t, label: t }));
+  const add = () => {
+    const tag = own.trim();
+    if (tag && !value.includes(tag)) onChange([...value, tag]);
+    setOwn('');
+  };
+  return (
+    <>
+      <ChipPicker label="תגיות" options={options} value={value} onChange={onChange} />
+      <div className="tag-own">
+        <input
+          className="input"
+          value={own}
+          onChange={(e) => setOwn(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault();
+            add();
+          }}
+          // מילה שנכתבה בלי ללחוץ "להוסיף" לא הולכת לאיבוד
+          onBlur={add}
+          placeholder="מילה משלך"
+          aria-label="מילה משלך"
+          enterKeyHint="done"
+        />
+        <button type="button" className="btn btn-sm" onClick={add}>
+          להוסיף
+        </button>
+      </div>
+    </>
   );
 }

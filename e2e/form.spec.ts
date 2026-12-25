@@ -1,0 +1,89 @@
+import { expect, go, test } from './app';
+
+test('כותבים מתכון חדש: שם, מצרכים ושלבים, והוא נשמר בספר', async ({ app }) => {
+  await go(app, '/add');
+  await app.getByRole('button', { name: /לכתוב מתכון/ }).click();
+  await app.getByLabel('איך קוראים למתכון?').fill('עוגיות של שבת');
+  // Enter פותח שורה חדשה ומעביר אליה
+  await app.getByLabel('מצרך 1', { exact: true }).fill('2 כוסות קמח');
+  await app.keyboard.press('Enter');
+  await app.keyboard.type('חצי כוס סוכר');
+  await app.getByLabel('שלב 1', { exact: true }).fill('מערבבים');
+  await app.getByRole('button', { name: 'עוד שלב' }).click();
+  await app.keyboard.type('אופים 12 דקות');
+  await app.getByRole('group', { name: 'סוג המתכון' }).getByRole('button', { name: 'קינוחים' }).click();
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+
+  await expect(app.getByRole('heading', { level: 1 })).toHaveText('עוגיות של שבת');
+  await app.reload();
+  await expect(app.locator('.ing-text')).toHaveText(['2 כוסות קמח', 'חצי כוס סוכר']);
+  await expect(app.locator('.steps li')).toHaveCount(2);
+  await go(app, '/category/desserts');
+  await expect(app.getByText('עוגיות של שבת')).toBeVisible();
+});
+
+test('הדבקה של רשימה שלמה מתפצלת לשורות', async ({ app }) => {
+  await go(app, '/new/paste-test');
+  await app.getByLabel('מצרך 1', { exact: true }).fill('• 3 ביצים\n• כוס סוכר\n• 2 כוסות קמח');
+  await expect(app.getByLabel('מצרך 1', { exact: true })).toHaveValue('3 ביצים');
+  await expect(app.getByLabel('מצרך 3', { exact: true })).toHaveValue('2 כוסות קמח');
+});
+
+test('בלי שם לא שומרים, ומסבירים מה חסר', async ({ app }) => {
+  await go(app, '/new/no-name');
+  await app.getByLabel('מצרך 1', { exact: true }).fill('מלח');
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await expect(app.getByRole('alert')).toHaveText('רק חסר שם למתכון');
+  await expect(app.getByLabel('איך קוראים למתכון?')).toBeFocused();
+});
+
+test('יציאה באמצע כתיבה לא מאבדת כלום', async ({ app }) => {
+  await go(app, '/new/unfinished');
+  await app.getByLabel('איך קוראים למתכון?').fill('מרק של אמצע הלילה');
+  await app.getByLabel('מצרך 1', { exact: true }).fill('בצל');
+  await app.getByRole('button', { name: 'חזרה' }).click();
+  await app.reload();
+  await go(app, '/add');
+  await app.getByRole('button', { name: /מרק של אמצע הלילה/ }).first().click();
+  await expect(app.getByLabel('מצרך 1', { exact: true })).toHaveValue('בצל');
+});
+
+test('סגירה של האפליקציה באמצע כתיבה לא מאבדת כלום', async ({ app }) => {
+  await go(app, '/new/closed');
+  await app.getByLabel('איך קוראים למתכון?').fill('עוגה שלא נגמרה');
+  await app.waitForTimeout(700);
+  await app.reload();
+  await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('עוגה שלא נגמרה');
+});
+
+test('עריכה: אפשר לא לשמור, והמתכון נשאר כמו שהיה', async ({ app }) => {
+  await go(app, '/recipe/seed-challah');
+  await app.getByRole('button', { name: 'עריכה' }).click();
+  await app.getByLabel('איך קוראים למתכון?').fill('משהו אחר');
+  await app.getByRole('button', { name: 'חזרה' }).click();
+  await app.getByRole('dialog').getByRole('button', { name: 'לא לשמור' }).click();
+  await expect(app.getByRole('heading', { level: 1 })).toHaveText('חלה מתוקה לשבת');
+  await app.getByRole('button', { name: 'עריכה' }).click();
+  await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('חלה מתוקה לשבת');
+});
+
+test('עריכה שנקטעה ממשיכה מאותו מקום, ואפשר גם לוותר עליה', async ({ app }) => {
+  await go(app, '/recipe/seed-challah/edit');
+  await app.getByLabel('איך קוראים למתכון?').fill('חלה של סבתא');
+  await app.waitForTimeout(700);
+  await app.reload();
+  await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('חלה של סבתא');
+  await app.getByRole('button', { name: 'לחזור למתכון כמו שהיה' }).click();
+  await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('חלה מתוקה לשבת');
+});
+
+test('תמונה שמוסיפים נשמרת עם המתכון', async ({ app }) => {
+  await go(app, '/recipe/seed-rice/edit');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await app.locator('input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
+  await expect(app.getByRole('button', { name: 'להחליף תמונה' })).toBeVisible();
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await expect(app.locator('img.recipe-hero')).toBeVisible();
+  await app.reload();
+  await expect(app.locator('img.recipe-hero')).toHaveAttribute('src', /^data:image\/jpeg/);
+});

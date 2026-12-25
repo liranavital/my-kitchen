@@ -789,3 +789,19 @@ textarea.input {
   color: var(--label-3);
   text-decoration: line-through;
 }
+
+/* מספר של שלב (דף המתכון, הטופס) */
+.step-num {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1;
+}
