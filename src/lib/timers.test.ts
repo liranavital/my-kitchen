@@ -27,6 +27,53 @@ describe('detectDurations', () => {
   });
 });
 
+describe('זמנים כמו שכותבים בבית', () => {
+  const MINUTES: [string, number[]][] = [
+    ['אופים 1/2 שעה', [30]],
+    ['אופים כ-3/4 שעה', [45]],
+    ['אופים ½ שעה', [30]],
+    ['אופים 1½ שעות', [90]],
+    ['אופים 1.5 שעות', [90]],
+    ['אופים 1:30 שעות', [90]],
+    ['אופים ארבעים וחמש דקות', [45]],
+    ['אופים שעה ו-20 דקות', [80]],
+    ['אופים שעה ועשרים דקות', [80]],
+    ['אופים שעתיים ורבע', [135]],
+    ['אופים שלושת רבעי שעה', [45]],
+    ['אופים רבע שעה', [15]],
+    ['אופים 45 דק', [45]],
+    ['אופים 45 דק׳', [45]],
+    ['אופים עשרים דקות', [20]],
+    ['אופים ארבע שעות', [240]],
+    ['אופים שתי דקות וחצי', [2.5]],
+    ['מקציפים 5 דקות ו-30 שניות', [5.5]],
+    ['מקציפים 30-40 שניות', [0.5]],
+    // טווח הוא זמן אחד, מהקצה הנמוך
+    ['אופים שעה עד שעה וחצי', [60]],
+    ['אופים חצי שעה-שעה', [30]],
+    ['אופים 50 דקות עד שעה', [50]],
+    ['אופים שלושים עד ארבעים דקות', [30]],
+    ['אופים 10–15 דקות', [10]],
+    ['אופים בין 10 ל-15 דקות', [10]],
+    // שני זמנים
+    ['לשים 10 דקות, מכסים ומתפיחים שעה.', [10, 60]],
+    ['מטגנים 3 דקות מכל צד ועוד דקה עם המכסה', [3, 1]],
+    ['אופים 20 דקות ב-200 מעלות ואז 40 דקות ב-160', [20, 40]],
+  ];
+  it('קורא את הזמן הנכון', () => {
+    for (const [text, minutes] of MINUTES) expect(secs(text).map((s) => s / 60), text).toEqual(minutes);
+  });
+  it('לא ממציא זמנים', () => {
+    for (const text of ['קוצצים 2 בצלים דק דק', 'מרדדים לשכבה דקה', 'מחממים תנור ל-180 מעלות', 'חותכים ל-4 חלקים', 'מצננים שעות ספורות', 'שלב 3', 'דקים מאוד']) expect(secs(text), text).toEqual([]);
+  });
+  it('הטקסט והמקום הם של מה שכתוב בשלב', () => {
+    const text = 'אופים כ־35–40 דקות עד שזהוב';
+    const [d] = detectDurations(text);
+    expect(d.text).toBe('כ־35–40 דקות');
+    expect(text.slice(d.index, d.index + d.text.length)).toBe(d.text);
+  });
+});
+
 describe('formatting', () => {
   it('formats a clock', () => {
     expect(formatClock(125)).toBe('2:05');
@@ -61,9 +108,21 @@ describe('טיימרים אחרי שהאפליקציה נסגרה', () => {
     expect(t.ringing).toBe(false);
     expect(remainingSeconds(t, 5000 * MIN)).toBe(90);
   });
+  it('השעון של הטלפון זז אחורה: לא מחכים יותר ממה שביקשה', () => {
+    const t = revive(timer({ endAt: 500 * MIN }), 4 * MIN);
+    expect(remainingSeconds(t, 4 * MIN)).toBe(600);
+    expect(t.endAt).toBe(14 * MIN);
+    expect(remainingSeconds(timer({ endAt: 500 * MIN }), 4 * MIN)).toBe(600);
+  });
   it('survives broken data', () => {
     expect(reviveTimers(null, 0)).toEqual([]);
     expect(reviveTimers('{', 0)).toEqual([]);
     expect(reviveTimers('[null, {"id":5}]', 0)).toEqual([]);
+    expect(reviveTimers('{"a":1}', 0)).toEqual([]);
+    expect(reviveTimers('5', 0)).toEqual([]);
+    // בלי שם, ועם שדות מסוג אחר
+    const [t] = reviveTimers('[{"id":"a","total":60,"endAt":60000,"label":{"x":1},"pausedRemaining":"5"}]', 0);
+    expect(t).toMatchObject({ label: 'טיימר', pausedRemaining: null, ringing: false });
+    expect(remainingSeconds(t, 0)).toBe(60);
   });
 });
