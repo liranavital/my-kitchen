@@ -18,23 +18,26 @@ src/types.ts          מודל הנתונים (Recipe, RecipeDraft)
 src/lib/              לוגיקה טהורה, בלי React. לכל קובץ יש קובץ בדיקות לידו
   recipe.ts           normalizeRecipe: השער היחיד לכל מתכון שמגיע מבחוץ
   db.ts, storage.ts   שמירה בטלפון. snapshots.ts עותק יומי, backup.ts עותק לשליחה, drafts.ts מתכון באמצע כתיבה
-  scale.ts            כמויות בעברית: פענוח, חישוב מחדש וניסוח. shopping.ts, pantry.ts ו-stepIngredients.ts נשענים עליו
+  scale.ts            כמויות בעברית: פענוח, חישוב מחדש וניסוח. נשען על hebrewNumber.ts, units.ts ו-measure.ts (0.4 כוס = 6 כפות)
+  ingredientName.ts   מה שם המצרך בשורה. shopping.ts, pantry.ts ו-stepIngredients.ts נשענים עליו
+  portions.ts         כמה מנות בחרה ומה כבר הוציאה. cookProgress.ts באיזה שלב היא
+  layers.ts           חלון פתוח הוא תחנה בהיסטוריה, כדי שחזרה תסגור אותו
   webImport.ts, pasted.ts, smartPaste.ts, paragraph.ts, shareLink.ts    כל דרכי ההבאה של מתכון
   search.ts           חיפוש בספר. words.ts צורות של מילה וטעויות הקלדה, meanings.ts מילים כמו "משהו מתוק"
   recipeSearch/       הממשק RecipeSearch והמימושים שלו. demo.ts גם מציע רעיונות שעוד לא בספר
   recommend.ts        "מה לבשל?". basics.ts לפי מה שיש בבית, season.ts עונות, hebcal.ts חגים, passover.ts חמץ, sky.ts זריחה ושקיעה
-  timers.ts, waiting.ts    זמנים מתוך טקסט: טיימר לשלב, וכמה זמן המתכון מחכה. timerAbout.ts על מה הטיימר
+  timers.ts, waiting.ts    זמנים מתוך טקסט: טיימר לשלב, וכמה זמן המתכון מחכה. timerAbout.ts על מה הטיימר, ringing.ts מתי מצלצלים
   canRefresh.ts       מתי מותר לעבור לגרסה חדשה (appUpdate.ts)
   art.ts              איזה איור מתאים למתכון
 src/hooks/            useRecipes (הספר), useTimers, useShoppingList, useHashRoute
 src/screens/<מסך>/    כל מסך בתיקייה משלו, עם קובץ CSS משלו
-src/components/       רכיבים משותפים לכמה מסכים. Rescue הוא המסך שמוצג כשמשהו נשבר
+src/components/       רכיבים משותפים לכמה מסכים. Rescue הוא המסך שמוצג כשמשהו נשבר. כל טקסט עם כמויות עובר ב-Words
 src/styles/           tokens (צבעים וגדלים), base, components, print (מתכון על דף)
 src/data/             פרופיל, מתכוני האפליקציה, משפטי היום
 src/test/fixtures.ts  מתכונים קבועים לבדיקות. לא להשתמש במתכוני האפליקציה בבדיקות
 server/               לוגיקת שרת טהורה, נבדקת ב-Vitest
 functions/api/        מעטפת דקה ל-Cloudflare Pages Functions
-e2e/                  בדיקות Playwright. audit.ts בודק ניגודיות, חיתוך וגודל כפתורים בכל מסך
+e2e/                  בדיקות Playwright. audit.ts בודק ניגודיות, חיתוך וגודל כפתורים בכל מסך (layout, states)
 scripts/              אייקונים (npm run icons) וצילומי מסך לדוח (npm run screenshots)
 ```
 
