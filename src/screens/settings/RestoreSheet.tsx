@@ -1,25 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Recipe } from '../../types';
+import HowTo from '../../components/HowTo';
 import Icon from '../../components/Icon';
 import Sheet from '../../components/Sheet';
+import { PROFILE } from '../../data/profile';
 import { CopyError, previewMerge, readCopy, recipesCount } from '../../lib/backup';
 import { timeAgo } from '../../lib/cooked';
+import { isIOS } from '../../lib/install';
 import { listSnapshots, readSnapshot, type SnapshotInfo } from '../../lib/snapshots';
 
 interface Props {
   recipes: Recipe[];
+  /** טלפון חדש: אין בו עוד שום דבר שלה, ולכן גם לא מציעים עותקים שהוא שמר לבד */
+  newPhone?: boolean;
   onClose: () => void;
   onRestore: (list: Recipe[]) => Promise<void>;
 }
 
 /** להחזיר מתכונים מתוך עותק: בוחרים עותק, רואים מה יקרה, ורק אז מאשרים */
-export default function RestoreSheet({ recipes, onClose, onRestore }: Props) {
+export default function RestoreSheet({ recipes, newPhone = false, onClose, onRestore }: Props) {
   const [snapshots, setSnapshots] = useState<SnapshotInfo[]>([]);
   const [copy, setCopy] = useState<Recipe[] | null>(null);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  useEffect(() => void listSnapshots().then(setSnapshots, () => undefined), []);
+  useEffect(() => {
+    if (!newPhone) listSnapshots().then(setSnapshots, () => undefined);
+  }, []);
 
   /** פעולה אחת בכל פעם, עם הסבר אם היא לא הצליחה */
   const attempt = async (job: () => Promise<void>) => {
@@ -41,7 +48,7 @@ export default function RestoreSheet({ recipes, onClose, onRestore }: Props) {
 
   return (
     <Sheet
-      title="להחזיר מתוך עותק"
+      title={newPhone ? 'להחזיר את הספר' : 'להחזיר מתוך עותק'}
       onClose={onClose}
       canClose={!busy}
       foot={
@@ -79,7 +86,7 @@ export default function RestoreSheet({ recipes, onClose, onRestore }: Props) {
                   <strong>{plan.updated === 1 ? 'מתכון אחד יתעדכן' : `${recipesCount(plan.updated)} יתעדכנו`}, כי בעותק יש גרסה חדשה יותר</strong>
                 </li>
               )}
-              {plan.kept > 0 && (
+              {plan.kept > 0 && !newPhone && (
                 <li>
                   <Icon name="check" />
                   <span>{plan.kept === 1 ? 'מתכון אחד כבר בספר, ויישאר כמו שהוא' : `${recipesCount(plan.kept)} כבר בספר, ויישארו כמו שהם`}</span>
@@ -96,10 +103,23 @@ export default function RestoreSheet({ recipes, onClose, onRestore }: Props) {
         </div>
       ) : (
         <>
-          <button className="btn btn-ghost btn-xl" disabled={busy} onClick={() => picker.current?.click()}>
-            לבחור עותק ששלחת
-          </button>
-          <p className="hint">העותק נמצא בוואטסאפ או במייל? קודם שומרים אותו בטלפון, ואז בוחרים אותו כאן.</p>
+          <HowTo
+            steps={[
+              <>
+                מוצאים בוואטסאפ או במייל את העותק ששלחת. קוראים לו <b>{PROFILE.appTitle}</b>
+              </>,
+              isIOS() ? (
+                <>
+                  לוחצים עליו, אחר כך על סימן השיתוף <Icon name="share" size={22} />, ואז על <b>שמירה בקבצים</b>. וחוזרים לכאן
+                </>
+              ) : (
+                'לוחצים עליו, והוא יורד לטלפון. ואז חוזרים לכאן'
+              ),
+              <button className={`btn ${newPhone ? 'btn-primary' : 'btn-ghost'}`} disabled={busy} onClick={() => picker.current?.click()}>
+                לבחור את העותק
+              </button>,
+            ]}
+          />
           {/* בלי accept: יש טלפונים שמסתירים בגללו גם עותק תקין. התוכן נבדק אחרי הבחירה */}
           <input
             ref={picker}

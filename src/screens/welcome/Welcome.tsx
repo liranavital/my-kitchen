@@ -1,22 +1,35 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Bloom from '../../components/Bloom';
+import { useToast } from '../../components/Toast';
 import { PROFILE } from '../../data/profile';
+import type { BookApi } from '../../hooks/useRecipes';
 import { categoryArt } from '../../lib/art';
+import { RESTORE_BOOK } from '../../lib/backup';
 import { petalRain } from '../../lib/celebrate';
+import RestoreSheet from '../settings/RestoreSheet';
 import TextSizeChoice from '../settings/TextSizeChoice';
 import './welcome.css';
 
 const WELCOME_KEY = 'mk:welcomed';
-export const hasWelcomed = () => !!localStorage.getItem(WELCOME_KEY);
+/** עולה כשהספר משתנה כל כך שכדאי לומר שלום שוב. 1 הייתה הגרסה הקודמת של האפליקציה */
+const WELCOME = '2';
+export const hasWelcomed = () => localStorage.getItem(WELCOME_KEY) === WELCOME;
 
-/** קבלת הפנים: מסך אחד, פעם אחת. אפשר לראות אותו שוב מההגדרות */
-export default function Welcome({ onDone }: { onDone: () => void }) {
+/** קבלת הפנים: מסך אחד, פעם אחת. מי שכבר היו לה מתכונים צריכה לדעת מיד שהם כאן, ומי שהחליפה טלפון צריכה דרך להחזיר אותם */
+export default function Welcome({ book: { recipes, merge }, onDone }: { book: Pick<BookApi, 'recipes' | 'merge'>; onDone: () => void }) {
+  const toast = useToast();
+  const [restoring, setRestoring] = useState(false);
+  // לפי הסימון ולא לפי המתכונים: בטלפון חדש אולי כבר נכנס לספר מתכון אחד מקישור, והספר שלה עוד מחכה בעותק
+  const [knewOldApp] = useState(() => localStorage.getItem(WELCOME_KEY) !== null);
+  // כל עוד הספר לא נפתח לא מבטיחים כלום
+  const isBack = !!recipes && knewOldApp;
+
   // בסוגריים: בדפדפנים חדשים scrollTo מחזיר Promise, ו-useEffect היה מנסה להפעיל אותו כניקוי
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
   const enter = () => {
-    localStorage.setItem(WELCOME_KEY, '1');
+    localStorage.setItem(WELCOME_KEY, WELCOME);
     window.scrollTo(0, 0);
     onDone();
     petalRain({ count: 18 });
@@ -35,12 +48,29 @@ export default function Welcome({ onDone }: { onDone: () => void }) {
       <div className="gingham scallops" />
       <div className="welcome-text">
         <h1>שלום, {PROFILE.name}</h1>
-        <p>זה הספר שלך. כל המתכונים שאת אוהבת, במקום אחד.</p>
+        <p>{isBack ? 'הספר שלך התחדש. המתכונים שלך כאן, כמו שהשארת אותם.' : 'זה הספר שלך. כל המתכונים שאת אוהבת, במקום אחד.'}</p>
         <TextSizeChoice title="באיזה גודל נוח לך לקרוא?" />
         <button className="btn btn-primary btn-xl" onClick={enter}>
           לספר המתכונים
         </button>
+        {recipes && !isBack && (
+          <button className="link-btn" onClick={() => setRestoring(true)}>
+            {RESTORE_BOOK}
+          </button>
+        )}
       </div>
+      {restoring && (
+        <RestoreSheet
+          newPhone
+          recipes={recipes!}
+          onClose={() => setRestoring(false)}
+          onRestore={async (list) => {
+            await merge(list);
+            toast('המתכונים שלך חזרו לספר');
+            enter();
+          }}
+        />
+      )}
     </main>
   );
 }

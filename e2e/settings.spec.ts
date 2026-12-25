@@ -30,12 +30,23 @@ test.describe('קבלת הפנים', () => {
     expect(await noSideScroll(page)).toBe(true);
   });
 
-  test('אפשר לראות אותה שוב מההגדרות', async ({ app }) => {
-    await go(app, '/settings');
-    await app.getByRole('button', { name: 'לראות שוב את ברוכים הבאים' }).click();
-    await expect(app.getByRole('heading', { name: 'שלום, פרח' })).toBeInViewport();
-    await app.getByRole('button', { name: 'לספר המתכונים' }).click();
-    await expect(app.getByRole('heading', { name: 'הגדרות' })).toBeVisible();
+  test('מי שהכירה את הגרסה הקודמת רואה אותה פעם אחת, ויודעת מיד שהמתכונים שלה כאן', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'שלום, פרח' })).toBeVisible();
+    await page.evaluate(() => localStorage.setItem('mk:welcomed', '1'));
+    await page.reload();
+    await expect(page.getByText('המתכונים שלך כאן, כמו שהשארת אותם')).toBeVisible();
+    await expect(page.getByRole('button', { name: /כבר יש לי ספר/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'לספר המתכונים' }).click();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+  });
+
+  test('היא לא עומדת לפני מתכון שנפתח מקישור, ומחכה בדף הבית', async ({ page }) => {
+    await page.goto('/#/import/abcdefabcdefabcdefabcdef');
+    await expect(page.getByRole('heading', { name: 'הקישור לא שלם' })).toBeVisible();
+    await page.getByRole('button', { name: 'לספר המתכונים' }).click();
+    await expect(page.getByRole('heading', { name: 'שלום, פרח' })).toBeVisible();
   });
 });
 
@@ -113,7 +124,10 @@ test('עותק שנשלח דרך הטלפון נרשם, וביטול לא נרש
 
 test('הוספה למסך הבית: כפתור אחד כשהטלפון מאפשר, אחרת שלושה צעדים', async ({ app }) => {
   await go(app, '/settings');
+  await expect(app.locator('.install-steps')).toBeHidden();
+  await app.getByText('איך עושים את זה?').click();
   await expect(app.locator('.install-steps li')).toHaveCount(3);
+  await expect(app.locator('.install-steps')).toBeVisible();
   await app.evaluate(() => {
     const e = Object.assign(new Event('beforeinstallprompt'), { prompt: async () => undefined, userChoice: Promise.resolve({ outcome: 'accepted' }) });
     window.dispatchEvent(e);

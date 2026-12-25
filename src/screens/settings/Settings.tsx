@@ -12,10 +12,9 @@ interface Props {
   damaged: number;
   onMerge: BookApi['merge'];
   onRestore: BookApi['restore'];
-  onReplayWelcome: () => void;
 }
 
-export default function Settings({ recipes, damaged, onMerge, onRestore, onReplayWelcome }: Props) {
+export default function Settings({ recipes, damaged, onMerge, onRestore }: Props) {
   return (
     <div className="page settings">
       <BackHeader title="הגדרות" />
@@ -25,9 +24,6 @@ export default function Settings({ recipes, damaged, onMerge, onRestore, onRepla
       <CopyPanel recipes={recipes} damaged={damaged} onMerge={onMerge} />
       <DeletedPanel recipes={recipes} onRestore={onRestore} />
       <InstallPanel recipes={recipes} />
-      <button className="link-btn settings-welcome" onClick={onReplayWelcome}>
-        לראות שוב את ברוכים הבאים
-      </button>
     </div>
   );
 }

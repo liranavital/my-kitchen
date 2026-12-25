@@ -27,7 +27,7 @@ async function phone({ scheme = 'light', size = 'normal', time = '2026-12-22T09:
   const page = await context.newPage();
   await page.clock.setFixedTime(new Date(time));
   await page.addInitScript(([w, s]) => {
-    if (w) localStorage.setItem('mk:welcomed', '1');
+    if (w) localStorage.setItem('mk:welcomed', '2');
     localStorage.setItem('mk:textSize', s);
   }, [welcomed, size]);
   await page.route('**/api/search*', (r) => r.fulfill({ json: { enabled: false } }));

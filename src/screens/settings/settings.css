@@ -4,10 +4,6 @@
 .settings h2 + .hint {
   margin-top: 6px;
 }
-.settings-welcome {
-  display: block;
-  margin: 20px auto 0;
-}
 
 /* הערה רגועה בתוך כרטיס: תזכורת, או משהו שלא הצליח */
 .copy-note {
@@ -17,21 +13,26 @@
   background: var(--gold-soft);
   font-size: var(--text-m);
 }
+.copy-send {
+  margin-top: 16px;
+}
+.copy-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 16px;
+  margin-top: 8px;
+}
 .copy-status {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 1.6rem;
-  margin: 16px 0 12px;
   color: var(--label-2);
-  font-weight: 700;
+  font-size: var(--text-m);
 }
 .copy-status.done {
   color: var(--olive-text);
-}
-.copy-restore {
-  display: block;
-  margin: 8px auto -8px;
 }
 
 /* ---------- שורות: מתכונים שנמחקו, עותקים אוטומטיים ---------- */
@@ -76,8 +77,10 @@
 }
 
 /* ---------- גיליון ההחזרה ---------- */
-.sheet-content .btn + .hint {
-  margin-top: 12px;
+.how-to .icon {
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--accent-text);
 }
 .sheet-content > .copy-note {
   margin: 0 0 16px;
@@ -107,10 +110,30 @@
 .install-now {
   margin-top: 16px;
 }
+.install-how summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  margin-top: 6px;
+  color: var(--accent-text);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.install-how summary::-webkit-details-marker {
+  display: none;
+}
+.install-how summary .icon {
+  transform: rotate(-90deg);
+}
+.install-how[open] summary .icon {
+  transform: rotate(90deg);
+}
 .install-steps {
   display: grid;
   gap: 16px;
-  margin-top: 18px;
+  margin-top: 10px;
 }
 .install-steps li {
   display: flex;

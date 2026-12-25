@@ -147,6 +147,39 @@ test.describe('קישור או הודעה', () => {
     await expect(box(app)).toHaveValue('');
   });
 
+  test('הודעה שהיא לא מתכון: אומרים את זה, לא פותחים טופס, ואפשר להמשיך בכל זאת', async ({ app }) => {
+    await pasteByHand(app, 'כל הכבוד על העוגה! היה טעים מאוד');
+    await expect(app.getByRole('status').filter({ hasText: 'אולי הועתקה הודעה אחרת?' })).toBeVisible();
+    await expect(box(app)).toHaveValue('כל הכבוד על העוגה! היה טעים מאוד');
+    await expect(button(app, 'להמשיך')).toHaveCount(1); // רק "זה כן מתכון, להמשיך איתו"
+
+    await box(app).fill(MESSAGE);
+    await expect(app.getByText('אולי הועתקה הודעה אחרת?')).toHaveCount(0);
+    await box(app).fill('המרק של אמא');
+    await button(app, 'להמשיך').click();
+    await button(app, 'זה כן מתכון').click();
+    await expect(form(app).title).toHaveValue('המרק של אמא');
+    await expect(app.getByText('נשאר להשלים את המצרכים')).toBeVisible();
+  });
+
+  test('מתכון בפסקה אחת מתחלק לשם, מצרכים ושלבים', async ({ app }) => {
+    await pasteByHand(app, 'עוגת גזר. 3 גזרים, 2 כוסות קמח וכוס סוכר. מגררים את הגזר. מערבבים הכול ואופים 40 דקות. בהצלחה! ❤️');
+    await expect(form(app).title).toHaveValue('עוגת גזר');
+    await expectLines(app, ingredient, ['3 גזרים', '2 כוסות קמח', 'כוס סוכר']);
+    await expectLines(app, step, ['מגררים את הגזר.', 'מערבבים הכול ואופים 40 דקות.']);
+    await expect(app.getByText('מילאתי בשבילך')).toBeVisible();
+  });
+
+  test('אתר שחסם ולא נקרא ממנו כלום: "לכתוב בעצמי" פותח טופס ולא נתקע', async ({ app }) => {
+    await app.route('**/api/import*', (r) => r.fulfill({ status: 422, json: { error: 'blocked' } }));
+    await pasteByHand(app, LINK);
+    await button(app, 'לכתוב את המתכון בעצמי').click();
+    await form(app).title.fill('קוגל שהעתקתי');
+    await form(app).save.click();
+    await expect(app).toHaveURL(/#\/recipe\//);
+    expect((await inBook(app)).some((r) => r.title === 'קוגל שהעתקתי')).toBe(true);
+  });
+
   test('אין מקום בטלפון: המתכון נפתח, והשמירה אומרת את האמת ולא מאבדת כלום', async ({ app }) => {
     await app.evaluate(() => {
       const full = () => {
@@ -194,7 +227,7 @@ test.describe('לחפש רעיון', () => {
   test('בלי חיפוש ברשת: אומרים שהמתכונים מהאפליקציה, ובוחרים אחד', async ({ page }) => {
     // ספר ריק, כדי שכל הרעיונות יהיו חדשים בשבילה
     await page.addInitScript(() => {
-      localStorage.setItem('mk:welcomed', '1');
+      localStorage.setItem('mk:welcomed', '2');
       localStorage.setItem('my-kitchen:seeded', '1');
     });
     await page.route('**/api/search*', (r) => r.fulfill({ json: { enabled: false } }));

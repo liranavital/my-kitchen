@@ -94,6 +94,9 @@
 .welcome-text .btn {
   margin-top: 22px;
 }
+.welcome-text .link-btn {
+  margin-top: 8px;
+}
 
 @media (prefers-color-scheme: dark) {
   .welcome-scene,

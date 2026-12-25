@@ -131,7 +131,7 @@ test('לב שלא נשמר לא נראה כאילו נשמר, לא בהוספה 
 
 test('ספר שלא נקרא אומר שהוא לא נפתח, ונפתח בניסיון הבא', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('mk:welcomed', '1');
+    localStorage.setItem('mk:welcomed', '2');
     const real = IDBFactory.prototype.open;
     IDBFactory.prototype.open = function () {
       if (!(window as { healthy?: boolean }).healthy) throw new DOMException('test', 'UnknownError');
@@ -161,6 +161,8 @@ test('עותק שנשלח מחזיר הכול לטלפון חדש: תמונה, �
   expect(await name).toMatch(/^המטבח של אמא .+\.json$/);
   const download = await downloading;
   await expect(app.getByText('עותק אחרון: היום')).toBeVisible();
+  // ההסבר איפה העותק נשאר על המסך, ולא נעלם אחרי כמה שניות
+  await expect(app.getByRole('status').filter({ hasText: 'למקום שנקרא הורדות' })).toContainText('המטבח של אמא - עותק של הספר');
   const path = await download.path();
 
   await wipePhone(app);
@@ -184,7 +186,7 @@ test('עותק שנשלח מחזיר הכול לטלפון חדש: תמונה, �
 
 test('שינוי בחלון אחד מופיע מיד גם בחלון השני', async ({ app, context }) => {
   const other = await context.newPage();
-  await other.addInitScript(() => localStorage.setItem('mk:welcomed', '1'));
+  await other.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
   await other.goto('/');
   await expect(card(other, 'שקשוקה')).toHaveCount(1);
   await app.bringToFront();

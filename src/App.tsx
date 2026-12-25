@@ -44,12 +44,13 @@ function Kitchen() {
     document.documentElement.classList.toggle('has-tabbar', withTabs);
   }, [withTabs]);
 
-  if (showWelcome) return <Welcome onDone={() => setShowWelcome(false)} />;
+  // רק בדף הבית: קבלת הפנים לא עומדת בין אמא לבין מתכון ששלחו לה בקישור
+  if (showWelcome && route.name === 'home') return <Welcome book={book} onDone={() => setShowWelcome(false)} />;
   return (
     <>
       <main className="app">
         {book.recipes ? (
-          <Screen route={route} book={book} recipes={book.recipes} shopping={shopping} onReplayWelcome={() => setShowWelcome(true)} />
+          <Screen route={route} book={book} recipes={book.recipes} shopping={shopping} />
         ) : (
           book.failed && <CannotOpen onRetry={book.retry} />
         )}
@@ -65,10 +66,9 @@ interface ScreenProps {
   recipes: Recipe[];
   book: ReturnType<typeof useRecipes>;
   shopping: ReturnType<typeof useShoppingList>;
-  onReplayWelcome: () => void;
 }
 
-function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps) {
+function Screen({ route, recipes, book, shopping }: ScreenProps) {
   const toast = useToast();
   /** מספר המנות שנבחר לכל מתכון: משותף לדף המתכון ולמצב הבישול */
   const [servingsById, setServingsById] = useState<Record<string, number>>(() => Object.fromEntries(cookingNow().flatMap((p) => (p.servings ? [[p.recipeId, p.servings]] : []))));
@@ -109,7 +109,7 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
     case 'shopping':
       return <ShoppingList list={shopping} />;
     case 'settings':
-      return <Settings recipes={recipes} damaged={book.damaged} onMerge={book.merge} onRestore={book.restore} onReplayWelcome={onReplayWelcome} />;
+      return <Settings recipes={recipes} damaged={book.damaged} onMerge={book.merge} onRestore={book.restore} />;
     case 'import':
       return <ImportRecipe data={route.data} recipes={recipes} onImport={save} />;
     case 'new':

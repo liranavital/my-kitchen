@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Recipe } from '../../types';
 import Icon from '../../components/Icon';
 import { useToast } from '../../components/Toast';
-import { isHers } from '../../lib/backup';
+import { isHers, RESTORE_BOOK } from '../../lib/backup';
 import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from '../../lib/install';
 
 /** מה מחפשים על המסך, ומה עושים איתו */
@@ -50,28 +50,35 @@ export default function InstallPanel({ recipes }: { recipes: Recipe[] }) {
   if (isStandalone()) return null;
   return (
     <section className="panel">
-      <h2>לשים את האפליקציה במסך הבית</h2>
-      <p className="hint">ככה פותחים את הספר בלחיצה אחת, והמתכונים שמורים בו טוב יותר.</p>
+      <h2>הספר במסך הבית</h2>
+      <p className="hint">ככה הוא נפתח בלחיצה אחת, כמו וואטסאפ. וגם המתכונים שמורים בו טוב יותר.</p>
       {/* באייפון לאפליקציה שבמסך הבית יש זיכרון נפרד מהדפדפן. בלי ההסבר היה נראה שהכול נמחק */}
       {isIOS() && recipes.some(isHers) && (
-        <p className="copy-note">המתכונים שכתבת כאן לא עוברים לשם לבד. קודם שולחים עותק, ואחרי ההוספה מחזירים אותו בהגדרות של האפליקציה החדשה.</p>
+        <p className="copy-note">
+          המתכונים שכתבת כאן לא עוברים לשם לבד. קודם שולחים עותק. אחרי ההוספה פותחים את הספר ממסך הבית, ולוחצים שם "{RESTORE_BOOK}".
+        </p>
       )}
       {oneTap ? (
         <button className="btn btn-olive btn-xl install-now" onClick={async () => (await promptInstall()) && toast('האפליקציה מחכה לך במסך הבית')}>
           <Icon name="plus" /> להוסיף למסך הבית
         </button>
       ) : (
-        <ol className="install-steps">
-          {(isIOS() ? IPHONE : ANDROID).map(([sign, text], i) => (
-            <li key={i}>
-              <span className="install-sign" aria-hidden="true">
-                {sign}
-                <i>{i + 1}</i>
-              </span>
-              <span>{text}</span>
-            </li>
-          ))}
-        </ol>
+        <details className="install-how">
+          <summary>
+            איך עושים את זה? <Icon name="chevron" size={22} />
+          </summary>
+          <ol className="install-steps">
+            {(isIOS() ? IPHONE : ANDROID).map(([sign, text], i) => (
+              <li key={i}>
+                <span className="install-sign" aria-hidden="true">
+                  {sign}
+                  <i>{i + 1}</i>
+                </span>
+                <span>{text}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
       )}
     </section>
   );

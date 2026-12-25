@@ -38,7 +38,7 @@ test('הכמויות של השלב מחושבות לפי מספר המנות ש�
 });
 
 test('טיימר של שלב רץ בכל מסך, מצלצל, וממשיך גם אחרי סגירה של האפליקציה', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '1'));
+  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
   await page.clock.install({ time: new Date('2026-12-22T10:00:00+02:00') });
   await page.goto(`/#${COOK}`);
   await page.getByRole('button', { name: 'טיימר ל-5 דקות' }).click();
@@ -60,7 +60,7 @@ test('טיימר של שלב רץ בכל מסך, מצלצל, וממשיך גם �
 
 test('המסך נשאר דלוק כל עוד מבשלים, ומשתחרר ביציאה', async ({ page }) => {
   await page.addInitScript(() => {
-    localStorage.setItem('mk:welcomed', '1');
+    localStorage.setItem('mk:welcomed', '2');
     const w = window as unknown as { locks: number };
     w.locks = 0;
     const request = async () => {
