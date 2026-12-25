@@ -36,11 +36,12 @@ function anyWord(recipes: Recipe[], query: string): Recipe[] {
  * מתכונים של האפליקציה שמתאימים לחיפוש ועוד לא נמצאים בספר שלה.
  * book יכול לכלול גם את מה שהיא הוציאה, כדי שלא יוצע גם להחזיר אותו וגם להוסיף אותו.
  * typo: לסלוח גם על טעות הקלדה. רק כשאין בספר שום דבר קרוב, אחרת זה ניחוש על גבי ניחוש.
+ * beyond: כמה קרוב מה שנמצא בספר (Found.fit). רעיון שמתאים רק לחלק מהמילים מוצע רק אם הוא קרוב יותר.
  */
-export function ideasOutsideBook(query: string, book: Pick<Recipe, 'id' | 'title'>[], { limit = 4, typo = false } = {}): Recipe[] {
+export function ideasOutsideBook(query: string, book: Pick<Recipe, 'id' | 'title'>[], { limit = 4, typo = false, beyond = Infinity } = {}): Recipe[] {
   if (searchTerms(query).join('').length < 2) return [];
-  const { recipes, how } = findRecipes(ideas, query);
-  if (how === 'inside' || (how === 'slip' && !typo)) return [];
+  const { recipes, how, fit } = findRecipes(ideas, query);
+  if (how === 'inside' || (how === 'slip' && !typo) || (how === 'near' && fit <= beyond)) return [];
   return notIn(book, recipes).slice(0, limit);
 }
 

@@ -29,8 +29,8 @@ export default function SearchResults({ query, recipes, onToggleFavorite, onRest
     if (found.how === 'exact') return { back: [], ideas: [] };
     const nothingClose = found.recipes.length === 0;
     const out = findRecipes(removed, query);
-    const back = out.how === 'exact' || (out.how === 'slip' && nothingClose) ? out.recipes : [];
-    return { back, ideas: back.length > 0 ? [] : ideasOutsideBook(query, [...recipes, ...removed], { typo: nothingClose }) };
+    const back = out.how === 'exact' || (out.how === 'slip' && nothingClose) || (out.how === 'near' && out.fit > found.fit) ? out.recipes : [];
+    return { back, ideas: back.length > 0 ? [] : ideasOutsideBook(query, [...recipes, ...removed], { typo: nothingClose, beyond: found.fit }) };
   }, [found, removed, recipes, query]);
 
   const grid = <RecipeGrid recipes={found.recipes} onToggleFavorite={onToggleFavorite} />;
@@ -43,7 +43,9 @@ export default function SearchResults({ query, recipes, onToggleFavorite, onRest
     );
 
   const { back, ideas } = elsewhere;
-  const nothing = back.length + ideas.length + found.recipes.length === 0;
+  // ליד פשטידת קישואים אין טעם להציע גם מרק שיש בו קישוא אחד
+  const close = found.how === 'near' && found.fit < 3 && back.length + ideas.length > 0 ? [] : found.recipes;
+  const nothing = back.length + ideas.length + close.length === 0;
   return (
     <>
       {back.length > 0 && <Removed recipes={back} onRestore={onRestore} />}
@@ -53,9 +55,9 @@ export default function SearchResults({ query, recipes, onToggleFavorite, onRest
           <IdeaRows ideas={ideas} onAdd={onAdd} />
         </section>
       )}
-      {found.recipes.length > 0 && (
+      {close.length > 0 && (
         <section>
-          <Heading>{found.how === 'slip' ? 'אולי התכוונת לזה?' : 'המילה הזו כתובה בתוך המתכון'}</Heading>
+          <Heading>{found.how === 'near' ? (close.length === 1 ? 'אין בדיוק כזה. אולי זה?' : 'אין בדיוק כזה. אולי אחד מאלה?') : found.how === 'slip' ? 'אולי התכוונת לזה?' : 'המילה הזו כתובה בתוך המתכון'}</Heading>
           {grid}
         </section>
       )}
