@@ -1,4 +1,4 @@
-import { expect, test } from './app';
+import { expect, go, test } from './app';
 
 test('כל ארבע הלשוניות נפתחות בלחיצה אחת', async ({ app }) => {
   const tabs = app.getByRole('navigation', { name: 'ניווט ראשי' });
@@ -31,5 +31,58 @@ test('חיפוש לפי מצרך מוצא מתכון, וניקוי מחזיר א
   await expect(app.getByRole('status').filter({ hasText: 'מצאתי' })).toBeVisible();
   expect(await app.locator('.recipe-card').count()).toBeGreaterThan(0);
   await app.getByRole('button', { name: 'למחוק' }).click();
+  await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+});
+
+test('חזרה של הטלפון סוגרת את החלון הפתוח, ולא מוציאה מהמסך', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka');
+  await app.getByRole('button', { name: 'לקניות' }).click();
+  await expect(app.getByRole('dialog')).toBeVisible();
+  await app.goBack();
+  await expect(app.getByRole('dialog')).toBeHidden();
+  await expect(app).toHaveURL(/#\/recipe\/seed-shakshuka$/);
+  // וחזרה נוספת כבר יוצאת מהמתכון
+  await app.goBack();
+  await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+});
+
+test('חלון שנסגר בכפתור לא משאיר אחריו חזרה מיותרת', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka');
+  for (const name of ['לקניות', 'לשלוח']) {
+    await app.getByRole('button', { name, exact: true }).click();
+    await app.getByRole('dialog').getByRole('button', { name: 'סגירה' }).click();
+    await expect(app.getByRole('dialog')).toBeHidden();
+  }
+  await app.goBack();
+  await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+});
+
+test('מעבר למסך אחר מתוך חלון, וחזרה ממנו', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka/cook');
+  await app.getByRole('button', { name: /^טיימר ל/ }).first().click();
+  await go(app, '/shopping');
+  await app.getByRole('region', { name: 'טיימרים' }).getByRole('button').click();
+  await app.getByRole('button', { name: 'לחזור לבישול' }).click();
+  await expect(app.locator('.cook-text')).toBeVisible();
+  await expect(app.getByRole('dialog')).toBeHidden();
+  await app.goBack();
+  await expect(app.getByRole('heading', { level: 1 })).toContainText('קניות');
+  // הוצאה מהספר מתוך חלון חוזרת לספר, וחזרה משם לא פותחת מתכון שכבר איננו
+  await go(app, '/recipe/seed-shakshuka');
+  await app.getByRole('button', { name: 'להוציא מהספר' }).click();
+  await app.getByRole('button', { name: 'כן, להוציא' }).click();
+  await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+  await expect(app).toHaveURL(/#\/$/);
+  await app.goBack();
+  await expect(app).toHaveURL(/#\/shopping$/);
+});
+
+test('רענון של הדף כשחלון פתוח', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka');
+  await app.getByRole('button', { name: 'לקניות' }).click();
+  await expect(app.getByRole('dialog')).toBeVisible();
+  await app.reload();
+  await expect(app.getByRole('heading', { level: 1 })).toContainText('שקשוקה');
+  await app.goBack();
   await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
 });

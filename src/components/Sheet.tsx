@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { openLayer } from '../lib/layers';
 import Portal from './Portal';
 
 let openSheets = 0;
 
 /**
- * גיליון שעולה מלמטה. נסגר בכפתור "סגירה", בלחיצה מחוץ לו או ב-Escape.
+ * גיליון שעולה מלמטה. נסגר בכפתור "סגירה", בלחיצה מחוץ לו, בחזרה של הטלפון או ב-Escape.
  * foot = הכפתור הראשי, שנשאר תמיד גלוי בתחתית.
  */
 export default function Sheet({
@@ -28,10 +29,16 @@ export default function Sheet({
   const latest = useRef({ onClose, canClose });
   latest.current = { onClose, canClose };
 
-  const close = () => {
-    if (!latest.current.canClose) return;
+  const leaving = useRef(false);
+
+  /** false: עכשיו אסור לסגור */
+  const close = (): boolean => {
+    if (!latest.current.canClose) return false;
+    if (leaving.current) return true;
+    leaving.current = true;
     setClosing(true);
     window.setTimeout(() => latest.current.onClose(), 200);
+    return true;
   };
 
   useEffect(() => {
@@ -42,9 +49,11 @@ export default function Sheet({
     document.body.style.overflow = 'hidden';
     // רק אם שום שדה בפנים לא קיבל כבר פוקוס (autoFocus)
     if (!sheetRef.current?.contains(document.activeElement)) sheetRef.current?.focus({ preventScroll: true });
+    const closeLayer = openLayer(close);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     window.addEventListener('keydown', onKey);
     return () => {
+      closeLayer();
       window.removeEventListener('keydown', onKey);
       openSheets--;
       if (openSheets === 0) {

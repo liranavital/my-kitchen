@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { watchLayers, withoutLayers } from '../lib/layers';
 import { CATEGORIES, type CategoryId } from '../types';
 
 export type Route =
@@ -95,10 +96,12 @@ export function useHashRoute(): Route {
     const onNav = () => apply(pending);
     // בהחלקה מהקצה בספארי הדפדפן כבר מנפיש את החזרה – אז בלי אנימציה נוספת משלנו
     const onPop = (e: Event) => apply((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition ? 'none' : 'back');
+    const unwatch = watchLayers();
     window.addEventListener('hashchange', onPop);
     window.addEventListener('popstate', onPop);
     window.addEventListener(ROUTE_EVENT, onNav);
     return () => {
+      unwatch();
       window.removeEventListener('hashchange', onPop);
       window.removeEventListener('popstate', onPop);
       window.removeEventListener(ROUTE_EVENT, onNav);
@@ -109,11 +112,14 @@ export function useHashRoute(): Route {
 
 /** לרכיבים שרק צריכים לדעת שעברו מסך. מחזיר פונקציה שמפסיקה להקשיב */
 export function onLeaveScreen(leave: () => void): () => void {
-  window.addEventListener(ROUTE_EVENT, leave);
-  window.addEventListener('popstate', leave);
+  const here = location.hash;
+  // סגירה של חלון היא גם "חזרה", אבל המסך נשאר אותו מסך
+  const check = () => location.hash !== here && leave();
+  window.addEventListener(ROUTE_EVENT, check);
+  window.addEventListener('popstate', check);
   return () => {
-    window.removeEventListener(ROUTE_EVENT, leave);
-    window.removeEventListener('popstate', leave);
+    window.removeEventListener(ROUTE_EVENT, check);
+    window.removeEventListener('popstate', check);
   };
 }
 
@@ -123,19 +129,21 @@ function depth(): number {
 
 /** replace=true: בלי להוסיף להיסטוריה (מעבר בין לשוניות, או אחרי שמירה) */
 export function navigate(path: string, replace = false) {
-  const hash = `#${path}`;
-  pending = replace ? 'tab' : 'forward';
-  if (replace) history.replaceState({ d: depth() }, '', hash);
-  else history.pushState({ d: depth() + 1 }, '', hash);
-  window.dispatchEvent(new Event(ROUTE_EVENT));
+  withoutLayers(() => {
+    const hash = `#${path}`;
+    pending = replace ? 'tab' : 'forward';
+    if (replace) history.replaceState({ d: depth() }, '', hash);
+    else history.pushState({ d: depth() + 1 }, '', hash);
+    window.dispatchEvent(new Event(ROUTE_EVENT));
+  });
 }
 
 /** חזרה אחורה בתוך האפליקציה – או למסך הבית אם נכנסו ישירות לקישור */
 export function goBack(fallback = '/') {
-  if (depth() > 0) history.back();
-  else {
+  withoutLayers(() => {
+    if (depth() > 0) return history.back();
     pending = 'back';
     history.replaceState({ d: 0 }, '', `#${fallback}`);
     window.dispatchEvent(new Event(ROUTE_EVENT));
-  }
+  });
 }
