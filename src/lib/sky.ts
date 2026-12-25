@@ -29,10 +29,40 @@ export function hebrewDayOfMonth(d: Date): number {
   return hebrewDate(d).day;
 }
 
+const MINUTE = 60_000;
+const RAD = Math.PI / 180;
+/** מרכז הארץ. ההבדל בין צפון לדרום הוא דקות בודדות */
+const [LAT, LON] = [32, 34.9];
+
+/** זריחה ושקיעה בישראל, בדיוק של כמה דקות, בלי אינטרנט ובלי לדעת איפה היא */
+export function sunTimes(d: Date): { sunrise: number; sunset: number } {
+  const midnight = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const dayOfYear = (midnight - Date.UTC(d.getFullYear(), 0, 0)) / 86_400_000;
+  const b = (2 * Math.PI * (dayOfYear - 81)) / 364;
+  const equationOfTime = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b);
+  const declination = 23.44 * RAD * Math.sin(b);
+  const halfDay = Math.acos((Math.sin(-0.833 * RAD) - Math.sin(LAT * RAD) * Math.sin(declination)) / (Math.cos(LAT * RAD) * Math.cos(declination)));
+  const noon = 12 * 60 - LON * 4 - equationOfTime;
+  const half = (halfDay / RAD) * 4;
+  return { sunrise: midnight + (noon - half) * MINUTE, sunset: midnight + (noon + half) * MINUTE };
+}
+
+export type SkySlot = 'morning' | 'day' | 'evening' | 'night';
+
+export function skySlot(d: Date): SkySlot {
+  const { sunrise, sunset } = sunTimes(d);
+  const now = d.getTime();
+  if (now < sunrise - 40 * MINUTE || now > sunset + 35 * MINUTE) return 'night';
+  if (now > sunset - 70 * MINUTE) return 'evening';
+  return now < sunrise + 4 * 60 * MINUTE ? 'morning' : 'day';
+}
+
+/** הזמן להדליק: בחול בשקיעה, ובערב שבת לפניה */
+const candlesTime = (d: Date) => sunTimes(d).sunset - (d.getDay() === 5 ? 40 * MINUTE : 0);
+
 /** כמה נרות חנוכה דולקים הערב (0 אם לא חנוכה). היום העברי מתחיל בשקיעה. */
 export function hanukkahCandlesTonight(d: Date): number {
-  const evening = d.getHours() >= 16;
-  if (!evening) return 0;
+  if (d.getTime() < candlesTime(d)) return 0;
   const m = nextHoliday(d, 1);
   if (!m || m.occasion.id !== 'hanukkah') return 0;
   if (m.daysUntil === 1) return 1; // ערב החג – נר ראשון
@@ -40,15 +70,18 @@ export function hanukkahCandlesTonight(d: Date): number {
   return 0;
 }
 
-/** ערב שבת: שישי מהשעה 16 */
-/** שעה משוערת של צאת השבת בישראל לפי חודש (כולל שעון קיץ) */
-const SHABBAT_END_HOUR = [17.5, 17.9, 18.4, 19.6, 20, 20.3, 20.3, 19.9, 19.2, 18.5, 17.4, 17.25];
-
 /** מוצאי שבת: שבת כבר יצאה */
-export function shabbatOver(d: Date): boolean {
-  return d.getDay() === 6 && d.getHours() + d.getMinutes() / 60 >= SHABBAT_END_HOUR[d.getMonth()];
-}
+export const shabbatOver = (d: Date): boolean => d.getDay() === 6 && d.getTime() >= sunTimes(d).sunset + 42 * MINUTE;
 
-export function shabbatCandlesTonight(d: Date): boolean {
-  return d.getDay() === 5 && d.getHours() >= 16;
+/** ערב שבת, מהדלקת הנרות */
+export const shabbatCandlesTonight = (d: Date): boolean => d.getDay() === 5 && d.getTime() >= candlesTime(d);
+
+/** מה אומרים כשנכנסים הביתה. "לילה טוב" אומרים רק כשהולכים לישון */
+export function greetingFor(d: Date): string {
+  if (shabbatOver(d)) return 'שבוע טוב';
+  if (d.getDay() === 6 || shabbatCandlesTonight(d)) return 'שבת שלום';
+  const hour = d.getHours();
+  if (hour >= 5 && hour < 12) return 'בוקר טוב';
+  if (hour >= 12 && hour < 17) return 'צהריים טובים';
+  return hour >= 17 && hour < 23 ? 'ערב טוב' : 'לילה טוב';
 }

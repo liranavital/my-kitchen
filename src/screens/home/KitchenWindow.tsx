@@ -1,22 +1,4 @@
-import { hanukkahCandlesTonight, hebrewDayOfMonth, moonPath, shabbatCandlesTonight, shabbatOver } from '../../lib/sky';
-import { daysUntilShabbat } from '../../lib/hebcal';
-
-export type SkySlot = 'morning' | 'day' | 'evening' | 'night';
-
-export function skySlot(d: Date): SkySlot {
-  const h = d.getHours() + d.getMinutes() / 60;
-  if (h >= 5 && h < 11) return 'morning';
-  if (h >= 11 && h < 16.5) return 'day';
-  if (h >= 16.5 && h < 19.5) return 'evening';
-  return 'night';
-}
-
-export function greetingFor(d: Date): string {
-  if (shabbatOver(d)) return 'שבוע טוב';
-  const shabbat = daysUntilShabbat(d) === 0 && (d.getDay() === 6 || d.getHours() >= 16);
-  if (shabbat) return 'שבת שלום';
-  return { morning: 'בוקר טוב', day: 'צהריים טובים', evening: 'ערב טוב', night: 'לילה טוב' }[skySlot(d)];
-}
+import { hanukkahCandlesTonight, hebrewDayOfMonth, moonPath, shabbatCandlesTonight, skySlot, type SkySlot } from '../../lib/sky';
 
 /** שמיים למעלה, שמיים באופק, גבעות */
 const SKY: Record<SkySlot, [string, string, string, string]> = {

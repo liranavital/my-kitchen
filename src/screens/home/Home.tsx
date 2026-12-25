@@ -15,8 +15,8 @@ import { getCookProgress } from '../../lib/cookProgress';
 import { hebrewDateLabel, isQuietDay } from '../../lib/hebcal';
 import { suggestForToday } from '../../lib/recommend';
 import { searchRecipes } from '../../lib/search';
-import { shabbatOver } from '../../lib/sky';
-import KitchenWindow, { greetingFor, skySlot } from './KitchenWindow';
+import { greetingFor, hanukkahCandlesTonight, skySlot } from '../../lib/sky';
+import KitchenWindow from './KitchenWindow';
 import './home.css';
 
 export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[]; onToggleFavorite: (r: Recipe) => void }) {
@@ -26,7 +26,7 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
 
   const now = useNow();
   // מתעדכן רק כשמתחלף היום או חלק היום, לא כל דקה
-  const dayKey = `${now.toDateString()}-${skySlot(now)}-${now.getHours() >= 16}-${shabbatOver(now)}`;
+  const dayKey = `${now.toDateString()}-${skySlot(now)}-${greetingFor(now)}-${hanukkahCandlesTonight(now)}`;
   const today = useMemo(() => now, [dayKey]);
   const suggestion = useMemo(() => suggestForToday(recipes, { now: today, limit: 1 })[0], [recipes, today]);
   // בישול שנקטע: האפליקציה נסגרה או שיצאנו באמצע

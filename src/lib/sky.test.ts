@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hanukkahCandlesTonight, moonPath, shabbatCandlesTonight } from './sky';
+import { greetingFor, hanukkahCandlesTonight, moonPath, shabbatCandlesTonight, skySlot, sunTimes } from './sky';
 
 describe('moonPath', () => {
   it('is dark at the start of the Hebrew month and full in the middle', () => {
@@ -35,5 +35,41 @@ describe('shabbatOver', () => {
     expect(shabbatOver(new Date(2026, 11, 19, 12))).toBe(false);
     expect(shabbatOver(new Date(2026, 11, 19, 22))).toBe(true);
     expect(shabbatOver(new Date(2026, 11, 18, 22))).toBe(false);
+  });
+});
+
+/** שעון ישראל, לא משנה באיזה אזור זמן הבדיקות רצות */
+const israel = (iso: string, offset: '+02:00' | '+03:00') => new Date(`${iso}:00${offset}`);
+
+describe('sunTimes', () => {
+  const near = (actual: number, iso: string, offset: '+02:00' | '+03:00') => expect(Math.abs(actual - israel(iso, offset).getTime())).toBeLessThan(6 * 60_000);
+  it('knows sunrise and sunset in Israel in every season, within a few minutes', () => {
+    near(sunTimes(israel('2026-12-25T12:00', '+02:00')).sunset, '2026-12-25T16:41', '+02:00');
+    near(sunTimes(israel('2026-12-25T12:00', '+02:00')).sunrise, '2026-12-25T06:36', '+02:00');
+    near(sunTimes(israel('2026-06-21T12:00', '+03:00')).sunset, '2026-06-21T19:49', '+03:00');
+    near(sunTimes(israel('2026-06-21T12:00', '+03:00')).sunrise, '2026-06-21T05:34', '+03:00');
+    near(sunTimes(israel('2026-03-20T12:00', '+02:00')).sunset, '2026-03-20T17:51', '+02:00');
+  });
+});
+
+describe('skySlot', () => {
+  it('19:00 is already night in December and still sunny in June', () => {
+    expect(skySlot(israel('2026-12-25T19:00', '+02:00'))).toBe('night');
+    expect(skySlot(israel('2026-06-21T19:00', '+03:00'))).toBe('evening');
+    expect(skySlot(israel('2026-06-21T18:00', '+03:00'))).toBe('day');
+  });
+  it('covers the whole day', () => {
+    expect(['03:00', '07:00', '13:00', '16:30', '22:00'].map((t) => skySlot(israel(`2026-12-22T${t}`, '+02:00')))).toEqual(['night', 'morning', 'day', 'evening', 'night']);
+  });
+});
+
+describe('greetingFor', () => {
+  // לפי השעון של הטלפון, ולכן בשעון המקומי
+  const at = (day: number, hour: number) => greetingFor(new Date(2026, 11, day, hour));
+  it('says what one says when coming in', () => {
+    expect([at(22, 8), at(22, 13), at(22, 18), at(22, 21), at(22, 23), at(22, 3)]).toEqual(['בוקר טוב', 'צהריים טובים', 'ערב טוב', 'ערב טוב', 'לילה טוב', 'לילה טוב']);
+  });
+  it('Shabbat from candle lighting until it is over', () => {
+    expect([at(25, 10), at(25, 18), at(26, 9), at(26, 21), at(27, 9)]).toEqual(['בוקר טוב', 'שבת שלום', 'שבת שלום', 'שבוע טוב', 'בוקר טוב']);
   });
 });

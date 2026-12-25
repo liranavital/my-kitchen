@@ -42,7 +42,7 @@ export function lineOfTheDay(date = new Date()): string {
 }
 
 import type { Recipe } from '../types';
-import { hanukkahCandlesTonight } from '../lib/sky';
+import { hanukkahCandlesTonight, shabbatCandlesTonight } from '../lib/sky';
 import { nextHoliday } from '../lib/hebcal';
 
 const ORDINAL = ['', 'ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שביעי', 'שמיני'];
@@ -54,7 +54,7 @@ const ORDINAL = ['', 'ראשון', 'שני', 'שלישי', 'רביעי', 'חמי
 export function contextLine(now: Date, recipes: Recipe[]): string | null {
   const candles = hanukkahCandlesTonight(now);
   if (candles) return `הערב מדליקים נר ${ORDINAL[candles]} של חנוכה 🕎`;
-  if (now.getDay() === 5) return now.getHours() >= 16 ? 'שבת נכנסת – שבת שלום 🕯️' : 'ערב שבת היום – זמן טוב לחלה 🕯️';
+  if (now.getDay() === 5) return shabbatCandlesTonight(now) ? 'שבת נכנסת – שבת שלום 🕯️' : 'ערב שבת היום – זמן טוב לחלה 🕯️';
   const holiday = nextHoliday(now, 1);
   if (holiday && holiday.daysUntil === 1 && holiday.occasion.id !== 'shabbat') return `מחר ${holiday.occasion.label} ${holiday.occasion.emoji}`;
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toDateString();
