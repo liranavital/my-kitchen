@@ -56,6 +56,7 @@ describe('מהירות', () => {
     ['נתונים מקוננים', `<script type="application/json">${'['.repeat(400_000)}</script>`],
     ['המון פסקאות בנתונים', json(Array(60_000).fill({ type: 'paragraph', text: 'מצרכים' }))],
     ['המון דפים בתוך הנתונים', json(Array(3000).fill('<p>מצרכים</p><p>2 ביצים</p>'.repeat(5)))],
+    ['זמן הכנה שלא נגמר', `<script type="application/ld+json">${JSON.stringify({ '@type': 'Recipe', name: 'א', totalTime: '1 שעה '.repeat(150_000), recipeIngredient: ['2 ביצים'], recipeInstructions: ['מערבבים'] })}</script>`],
     ['המון נתונים שבורים', '<script type="application/json">{"a"</script>'.repeat(20_000)],
     ['אותו מצרך שוב ושוב, מול רשימה ארוכה', flatList + '<p>0 ביצים</p><p>1 ביצים</p><p>2 ביצים</p>'.repeat(40_000)],
   ])('דף עוין לא תוקע את השרת: %s', (_name, html) => {

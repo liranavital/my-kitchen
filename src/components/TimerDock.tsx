@@ -141,10 +141,13 @@ function TimeIsUp({ timers, dish, onStop, onMore, onBack }: { timers: KitchenTim
   // חזרה של הטלפון עוצרת את הצלצול. בלי זה המסך שמאחור היה מתחלף, והצלצול ממשיך
   useEffect(
     () =>
-      openLayer(() => {
-        latest.current();
-        return true;
-      }),
+      openLayer(
+        () => {
+          latest.current();
+          return true;
+        },
+        { top: true },
+      ),
     [],
   );
   useEffect(() => {

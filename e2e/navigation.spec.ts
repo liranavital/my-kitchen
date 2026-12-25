@@ -116,3 +116,48 @@ test('חזרה של הטלפון סוגרת קודם את החיפוש. ממתכ
   await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
   await expect(search).toHaveValue('');
 });
+
+test('לחיצה כפולה מהירה על "מתכונים" מגיעה לספר, ולא יוצאת מהאפליקציה', async ({ app }) => {
+  const tabs = app.getByRole('navigation', { name: 'ניווט ראשי' });
+  await tabs.getByRole('button', { name: 'קניות' }).click();
+  await expect(app).toHaveURL(/#\/shopping$/);
+  await tabs.getByRole('button', { name: 'מתכונים' }).evaluate((tab: HTMLElement) => {
+    tab.click();
+    tab.click();
+  });
+  await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+  // ואחר כך הלשוניות ממשיכות לעבוד
+  await tabs.getByRole('button', { name: 'קניות' }).click();
+  await expect(app).toHaveURL(/#\/shopping$/);
+});
+
+test('מתכון שיוצא מהספר אחרי שנכנסו דרך סוג: מגיעים לספר', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
+  await page.goto('/#/category/desserts');
+  await page.locator('.recipe-card').first().getByRole('button').first().click();
+  await page.getByRole('button', { name: 'להוציא מהספר' }).click();
+  await page.getByRole('button', { name: 'כן, להוציא' }).click();
+  await expect(page.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+});
+
+test('רענון בזמן צלצול מעל חיפוש: חזרה עוצרת את הצלצול, והחיפוש נשאר', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka/cook');
+  await app.getByRole('button', { name: 'טיימר', exact: true }).click();
+  await app.getByRole('dialog').getByRole('button', { name: '10 דקות', exact: true }).click();
+  await sheetGone(app);
+  await go(app, '/');
+  await app.getByRole('searchbox').fill('עוגה');
+  await expect(app.locator('.home-searching')).toBeVisible();
+  // בלי שעון מדומה, כי הבאג היה בסדר שבו הדברים נפתחים אחרי רענון
+  await app.evaluate(() => {
+    const timers = JSON.parse(localStorage.getItem('mk:timers')!) as { endAt: number }[];
+    localStorage.setItem('mk:timers', JSON.stringify(timers.map((t) => ({ ...t, endAt: Date.now() - 1000 }))));
+  });
+  await app.reload();
+  const alert = app.getByRole('alertdialog', { name: 'הזמן נגמר' });
+  await expect(alert).toBeVisible();
+  await expect(app.locator('.home-searching')).toBeAttached();
+  await app.goBack();
+  await expect(alert).toBeHidden();
+  await expect(app.getByRole('searchbox')).toHaveValue('עוגה');
+});

@@ -2,7 +2,8 @@
  * קריאת טקסט חופשי של מתכון (בדרך כלל הודעת WhatsApp) וחלוקה שלו לשם, מצרכים, שלבים והערות.
  * העיקרון: שורה שלא ברור לאן היא שייכת נכנסת למקום הסביר, ואף פעם לא נזרקת.
  */
-import { dishNameIn, isChatter, isIngredientOnly, isPlainName, isTalk, nicknameIn, STARTS_WITH_LAMED, withoutFor, withoutHello } from './dishName';
+import { dishNameIn, isChatter, isIngredientOnly, isPlainName, isTalk, nicknameIn, withoutFor, withoutHello } from './dishName';
+import { STARTS_WITH_LAMED } from './ingredientName';
 import { AFTER_EMOJI, keepNotes, hasMeasure, hasVerb, inAmount, isAmount, isVerb, amountInName, quantityIn, splitAmounts, splitNamedList, splitParagraph, splitSteps, VERB_START, VERBS, withoutTake, withoutTakeAtEnd } from './paragraph';
 import { isHeaderLine } from './scale';
 import { isPantryBasic } from './pantry';
@@ -522,7 +523,9 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
       if (!rest) continue;
       text = rest;
     }
-    const unnamed = !cooking && !result.title && unsorted.length === 0 && !looksLikeIngredient(text) && !isFoodList(text) && !PART.test(text.replace(/\s*[-–:]+$/, ''));
+    // "פסטה, עגבניות, מוצרלה" הוא שם כשמתחתיו כל מצרך כתוב בשורה משלו עם כמות
+    const listed = isFoodList(text) && !(i === 0 && lines.slice(1, 4).filter((l) => quantityIn(l.text) !== null).length > 1);
+    const unnamed = !cooking && !result.title && unsorted.length === 0 && !looksLikeIngredient(text) && !listed && !PART.test(text.replace(/\s*[-–:]+$/, ''));
     // "בננה קפואה, כף חמאת בוטנים, חצי כוס חלב": הרשימה התחילה בלי שם
     if (unnamed && /,$/.test(text) && isIngredientOnly(text) && !isChatter(text)) {
       unsorted.push({ ...line, text: text.slice(0, -1) });

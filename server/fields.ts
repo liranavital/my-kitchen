@@ -16,7 +16,7 @@ export const textOf = (v: unknown): string => {
 
 /** ISO-8601 ("PT1H30M"), מספר דקות, או טקסט ("שעה וחצי") */
 export function minutesOf(v: unknown): number | null {
-  const s = textLine(textOf(Array.isArray(v) ? v[0] : v))
+  const s = textLine(textOf(Array.isArray(v) ? v[0] : v).slice(0, 200)) // זמן הוא כמה מילים, ולא עמוד שלם
     .replace(/(\d)\s*(?:minutes?|mins?)\b\.?/gi, '$1 דקות')
     .replace(/(\d)\s*(?:hours?|hrs?)\b\.?/gi, '$1 שעות');
   const clock = s.match(/^(\d{1,2}):([0-5]\d)(?::\d\d)?$/); // "00:20"

@@ -5,6 +5,8 @@
 interface Layer {
   /** מנסה לסגור. false: עכשיו אסור לסגור, והחלון נשאר. leaving: לא חזרה, אלא יציאה למסך אחר */
   onBack: (leaving: boolean) => boolean;
+  /** מעל הכול, גם מעל מה שייפתח אחריו: הצלצול */
+  top?: boolean;
 }
 
 const layers: Layer[] = [];
@@ -43,9 +45,10 @@ function onPop() {
 }
 
 /** מחזיר פונקציה לקריאה כשהחלון נסגר */
-export function openLayer(onBack: Layer['onBack']): () => void {
-  const layer = { onBack };
-  layers.push(layer);
+export function openLayer(onBack: Layer['onBack'], { top = false } = {}): () => void {
+  const layer = { onBack, top };
+  const under = top ? -1 : layers.findIndex((l) => l.top);
+  layers.splice(under < 0 ? layers.length : under, 0, layer);
   if (stops() < layers.length) addStop();
   return () => {
     const i = layers.indexOf(layer);

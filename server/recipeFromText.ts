@@ -2,7 +2,7 @@
  * דף שאין בו schema.org: בלוגים קטנים ואתרים ותיקים. מחפשים בטקסט את הכותרות "מצרכים" ו"אופן ההכנה",
  * וקוראים את מה שביניהן ואחריהן. מחמירים בכוונה: עדיף לבקש ממנה להעתיק מאשר למלא תפריט של אתר.
  */
-import { STARTS_WITH_LAMED } from '../src/lib/dishName';
+import { STARTS_WITH_LAMED } from '../src/lib/ingredientName';
 import { hasVerb, quantityIn, splitSteps, VERB_START } from '../src/lib/paragraph';
 import { cleanLine, mergeStepHeaders, parseRecipeText } from '../src/lib/smartPaste';
 import { detailsIn, isBareTime, isDetail, type Details } from './details';
@@ -44,7 +44,7 @@ const END =
 const NOISE =
   /^(?:פרסומת|מודעה|advertisement|ad|תוכן שיווקי|צילומי?(?:\s*:.*)?|צילום .*|קרדיט.*|תמונה[\s:].*|הדפסה?|הדפיסו?.*|להדפסה.*|שמירה|שמרו.*|למועדפים|הוספה למועדפים|לחצו? כאן.*|קפצו ל.*|(?:קראו?|ראו|צפו) (?:עוד|גם).*|לעוד .*|למתכון (?:המלא|של|ל).*|לקריאה.*|רוצים (?:עוד|לקבל|ללמוד).*|אולי יעניין.*|(?:(?:ה?מצרך|ה?רכיב|ה?מרכיב|ה?פריט|ה?כמות|ה?יחידות?|ה?מידה|ה?משקל|ה?נפח|שם)(?: ה?הערות)?\s*)+|הוס(?:ף|יפו) .*לסל|.{0,12}(?:₪|ש"ח).{0,12})$/i;
 const INVITE = /https?:|www\.|ניוזלטר|הירשמו|הרשמה|עקבו|(?:השאירו|הכניסו|הזינו).*(?:מייל|אימייל|פרטים)|(?:פייסבוק|אינסטגרם|וואטסאפ|ווטסאפ|טלגרם|יוטיוב)|הודפס מ|לסרטון/i;
-const isNoise = ({ text, link }: Line) => NOISE.test(text) || (text.length < 160 && INVITE.test(text)) || (link && /מתכו|כתב/.test(text));
+export const isNoise = ({ text, link }: Line) => NOISE.test(text) || (text.length < 160 && INVITE.test(text)) || (link && /מתכו|כתב/.test(text));
 
 const MOST_LINES = 80;
 const words = (text: string) => text.split(' ').length;
@@ -58,8 +58,8 @@ const amounts = (lines: Line[]) => lines.flatMap(({ text }) => text.split(/,\s+/
 
 /** "למילוי", "הבצק", "לקראמבל": חלק של אותו מתכון, ולא מתכון נוסף */
 const FOR_PART = /^ל[א-ת]{3,}(?: [א-ת"']+){0,3}\s*:?$/;
-const NOT_FOR = /^(?:לפי |לימון|ליים|לבב|לבנ|לבן|לאבנ|לפת|לשון|לוז|לואיז|ליקר|ליצ|לוף|לולב|לחי)/;
-const isPart = (text: string) => PART_NAME.test(text) || (FOR_PART.test(text) && !STARTS_WITH_LAMED.test(text) && !NOT_FOR.test(text));
+const NOT_FOR = /^(?:לפי |לרכיש|לקניי|להזמנ|לפרטים|לצפיי|להצטרפ|למנוי|לכל ה|לימון|ליים|לבב|לבנ|לבן|לאבנ|לפת|לשון|לוז|לואיז|ליקר|ליצ|לוף|לולב|לחי)/;
+export const isPart = (text: string) => PART_NAME.test(text) || (FOR_PART.test(text) && !STARTS_WITH_LAMED.test(text) && !NOT_FOR.test(text));
 /** בלי הדגשה ובלי נקודתיים, "רוטב סויה" ו"בצק עלים" הם מצרכים ולא כותרות. שם שנשאר בין המצרכים הוא טעות קטנה, ומצרך שנעלם מרשימת הקניות גדולה */
 const isPlainPart = (text: string) => isPart(text) && (/^[לה]/.test(text) || words(text) === 1);
 const header = (text: string) => `${text.replace(/[\s:–-]+$/, '')}:`;

@@ -4,11 +4,15 @@
  */
 import { quantityIn } from '../src/lib/paragraph';
 import type { Line } from './pageLines';
+import { isNoise, isPart } from './recipeFromText';
 
 const key = (s: string) => s.replace(/[^\p{L}\p{N}½¼¾⅓⅔⅛]+/gu, '');
 const GENERAL = /^(?:(?:רשימת )?ה?(?:מצרכים|מרכיבים|רכיבים|חומרים)|מה (?:ש?צריך|צריכים)|ingredients)(?![א-ת])/i;
 
-const isName = ({ text, level }: Line) => (level > 0 || /:$/.test(text) || /^ל[א-ת]{3,}(?: [א-ת]+){0,2}$/.test(text)) && text.split(' ').length <= 6 && /\p{L}/u.test(text) && quantityIn(text) === null && !/[?!]$/.test(text);
+/** שורה מודגשת היא לא תמיד שם: "אפשר גם מרגרינה", "לרכישת גבינה במבצע". בלי מילה מוכרת או נקודתיים, רק מילה אחת ("עוגה"). באנגלית אין לנו מילים מוכרות */
+const isName = (line: Line) => looksLikeName(line) && !isNoise(line);
+const looksLikeName = ({ text, level }: Line) =>
+  (/:$/.test(text) || isPart(text) || (level > 0 && (!text.includes(' ') || !/[א-ת]/.test(text)))) && text.split(' ').length <= 6 && /\p{L}/u.test(text) && quantityIn(text) === null && !/[?!]$/.test(text);
 
 export function withGroups(ingredients: string[], lines: Line[]): string[] {
   if (ingredients.length < 2 || ingredients.some((l) => /[:：]$/.test(l))) return ingredients;

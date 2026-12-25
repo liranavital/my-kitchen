@@ -39,6 +39,13 @@ describe('JSON-LD', () => {
     ['mainEntityOfPage in an array of graphs', [{ '@graph': [{ '@type': 'Article', about: [recipe] }] }]],
   ])('finds a recipe inside %s', (_name, data) => expect(read(page(ld(data))).recipe).toEqual(expected));
 
+  it('מתכון קשור שכתוב קודם לא מחליף את המתכון של הדף, גם כשהשם שלו ארוך משם הדף', () => {
+    const other = { ...recipe, name: 'סלט כרוב' };
+    const orange = { ...recipe, name: 'עוגת תפוזים של סבתא' };
+    expect(read(page(ld([other, orange]))).recipe?.title).toBe('עוגת תפוזים של סבתא');
+    expect(read(page(`<script type="application/json">${JSON.stringify({ related: [other], post: orange })}</script>`)).recipe?.title).toBe('עוגת תפוזים של סבתא');
+  });
+
   it('goes over all the script tags, also when one of them is broken', () => {
     const html = page(`<script>var a = "<b>";</script>${ld('{ this is not json', true)}${ld({ '@type': 'Organization', name: 'חברה' })}<SCRIPT id=x TYPE='application/ld+json'>${JSON.stringify(recipe)}</SCRIPT>`);
     expect(read(html).recipe).toEqual(expected);

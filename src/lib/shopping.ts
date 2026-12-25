@@ -1,7 +1,7 @@
 /**
  * רשימת קניות: הוספת מצרכים ממתכונים, איחוד כפילויות (אותו מצרך, ביחידות שאפשר לחבר) וחלוקה למחלקות בסופר.
  */
-import { isDescription, isInstruction, splitIngredient, type IngredientParts } from './ingredientName';
+import { isDescription, isInstruction, splitIngredient, STARTS_WITH_LAMED, type IngredientParts } from './ingredientName';
 import { cupsToBuy } from './measure';
 import { isSpiceName } from './pantry';
 import { isHeaderLine, parseIngredient, writeAmount } from './scale';
@@ -37,10 +37,7 @@ export function aisleOf(name: string): AisleId {
   const n = ` ${normalize(name)} `;
   // "חצי קילו טחון" הוא בשר, אבל "קוקוס טחון" ו"שקדים טחונים" לא
   if (/^ ה?טחונ? /.test(n)) return 'meat';
-  for (const [aisle, keys] of AISLE_RULES) {
-    if (keys.some((k) => new RegExp(`\\s[וה]?${normalize(k)}`).test(n))) return aisle;
-  }
-  return 'other';
+  return PATTERNS.find(([, words]) => words.test(n))?.[0] ?? 'other';
 }
 
 interface Amount {
@@ -64,11 +61,17 @@ export interface ShoppingItem extends Amount {
 /** מים מהברז וקרח לא קונים */
 const NOT_BOUGHT = /^(מימ|קרח)( |$)/;
 
+const PATTERNS = AISLE_RULES.map(([aisle, keys]) => [aisle, new RegExp(`\\s[וה]?(?:${keys.map(normalize).join('|')})`)] as const);
 const FOOD = new RegExp(`^ה?(?:${AISLE_RULES.flatMap(([, keys]) => keys.map(normalize)).join('|')})`);
 const isFood = (text: string): boolean => FOOD.test(normalize(splitIngredient(text).name));
 
-/** "בלי עור", "רצוי טרי", "לבנה", "5% שומן": ממשיך את מה שלפני הפסיק, ולא עוד דבר לקנות */
-const GOES_ON = /^(?:או|עם|בלי|ללא|לא|כולל|רק|רצוי|עדיף|אפשר|מומלץ|טחונ|לבנ(?:ה|ות|ים)?$|אדומ|ירוק|צהוב|סגול|כתומ|שחור|חריפ|מתוק|רזה$|דל |ל(?!חמ|ימונ|בנ|וביה))|%| או /;
+const GOES_ON = new RegExp(
+  '^(?:(?:או|עמ|בלי|ללא|לא|כולל|רק|רצוי|עדיפ|אפשר|מומלצ|דל|ה?כו?ל)(?= |$)|' +
+    '(?:טחונ|אדומ|ירוק|צהוב|סגול|כתומ|שחור|חריפ|מתוק|קפוא|גס|רז)(?:ה|ות|ימ)?(?= |$)|לבנ(?:ה|ות|ימ)?$|' +
+    '(?:קצת |מעט )?מ?כל אחד|[\\d.,]+ ?%(?: שומנ)?$|[\\d½¼¾.,]+ (?:גליל|נתח|יחיד|חתיכ|מארז|סוגימ)[א-ת]*$)',
+);
+/** "בלי עור", "רצוי טרי", "לבנה", "5% שומן", "4 נתחים": ממשיך את מה שלפני הפסיק, ולא עוד דבר לקנות */
+const goesOn = (part: string) => GOES_ON.test(normalize(part)) || isDescription(part) || (/^ל/.test(part) && !STARTS_WITH_LAMED.test(part));
 
 /**
  * "עגבניות, מלפפונים, בצל סגול" הם שלושה דברים, ו"עגבניות, קלופות" הן דבר אחד.
@@ -81,8 +84,14 @@ function separate(line: string, loose: boolean): string[] {
     const both = part.split(/\s+ו(?=[א-ת]{2})/);
     return both.length > 1 && both.every(isFood) ? both : [part];
   });
-  const list = loose || parts.filter(isFood).length > 1;
-  return [first, ...parts.filter((p) => p && !GOES_ON.test(normalize(p)) && !isDescription(p) && (isFood(p) || (list && !isInstruction(splitIngredient(p).name) && p.split(' ').length <= 4)))];
+  const list = parts.filter(isFood).length > 1;
+  const found = [first];
+  for (const p of parts.filter(Boolean)) {
+    const known = loose || isFood(p) || (list && p.split(' ').length <= 4);
+    if (known && !goesOn(p) && !(!loose && / או /.test(p)) && !isInstruction(splitIngredient(p).name)) found.push(p);
+    else found[found.length - 1] += `, ${p}`; // תיאור נשאר ליד מה שהוא מתאר. שום מילה שלה לא נעלמת
+  }
+  return found;
 }
 
 interface ToBuy extends IngredientParts {
@@ -93,12 +102,13 @@ interface ToBuy extends IngredientParts {
 /** מה קונים לפי שורה אחת. "4 ביצים + 2 חלמונים" הם שני מצרכים. "3 כפות שמן + 2 כפות לטיגון" הם אותו שמן */
 function toBuy(line: string, loose = false): ToBuy[] {
   if (isHeaderLine(line)) return [];
-  const main = splitIngredient(line);
+  const [first, ...others] = separate(line, loose);
+  const main = splitIngredient(others.length > 0 && !line.includes('+') ? first : line);
   const more = [
-    ...separate(line, loose).slice(1),
+    ...others,
     ...parseIngredient(line).rest.split(/\s\+\s/).slice(1).filter((p) => isInstruction(splitIngredient(p).name)),
   ].map((text) => ({ ...splitIngredient(text), text }));
-  return [{ ...main, text: more.length > 0 ? separate(line, loose)[0] : line }, ...more.map((p) => (isInstruction(p.name) ? { ...p, name: main.name } : p))].filter(
+  return [{ ...main, text: more.length > 0 ? first : line }, ...more.map((p) => (isInstruction(p.name) ? { ...p, name: main.name } : p))].filter(
     ({ name }) => /[א-תa-z]/i.test(name) && !NOT_BOUGHT.test(normalize(name)),
   );
 }

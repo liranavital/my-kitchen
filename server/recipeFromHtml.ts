@@ -55,7 +55,7 @@ const isFull = (r: Node) => ingredientsOf(r).length > 0 && stepsOf(r.recipeInstr
 function bestOf(recipes: Node[], title: string): Node | undefined {
   const full = recipes.filter(isFull);
   const name = (r: Node) => nameKey(textLine(textOf(r.name)));
-  return full.find((r) => name(r) && name(r) === nameKey(title)) ?? full.find((r) => name(r).length > 3 && nameKey(title).includes(name(r))) ?? full[0];
+  return full.find((r) => name(r) && name(r) === nameKey(title)) ?? full.find((r) => name(r).length > 3 && nameKey(title).includes(name(r))) ?? full.find((r) => nameKey(title).length > 3 && name(r).includes(nameKey(title))) ?? full[0];
 }
 
 const limit = (lines: string[], many: number, long: number) => lines.slice(0, many).map((l) => l.slice(0, long));
