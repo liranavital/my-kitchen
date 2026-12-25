@@ -55,3 +55,21 @@ test('כשיש מה לאבד הבית מזכיר לשלוח עותק, ו"לא ע
   await expect(app.locator('.recipe-card').first()).toBeVisible();
   await expect(reminder).toHaveCount(0);
 });
+
+test('בדף של סוג מתכון יש גם רעיונות שעוד לא בספר, ובשתי לחיצות הם בטופס', async ({ app }) => {
+  await go(app, '/category/soups');
+  const ideas = app.locator('section', { has: app.getByRole('heading', { name: 'רעיונות שעוד לא בספר' }) });
+  await expect(ideas.locator('.row-card')).toHaveCount(3);
+  const name = await ideas.locator('.row-card strong').first().innerText();
+  await ideas.locator('.row-open').first().click();
+  await app.getByRole('button', { name: 'להמשיך עם המתכון הזה' }).click();
+  await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue(name);
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await go(app, '/category/soups');
+  await expect(app.locator('.recipe-card', { hasText: name })).toBeVisible();
+  await expect(ideas.locator('.row-card', { hasText: name })).toHaveCount(0);
+
+  await go(app, '/category/favorites');
+  await expect(app.getByText('לוחצים על הלב')).toBeVisible();
+  await expect(ideas).toHaveCount(0);
+});

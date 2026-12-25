@@ -1,5 +1,6 @@
 import { COLLECTION, type BookRecipe } from '../../data/recipes';
-import type { Recipe, RecipeDraft } from '../../types';
+import type { CategoryId, Recipe, RecipeDraft } from '../../types';
+import { suggestForToday } from '../recommend';
 import { findRecipes, normalize, searchTerms } from '../search';
 import { formatMinutes } from '../timers';
 import type { FoundRecipe, RecipeSearch } from './types';
@@ -39,9 +40,17 @@ export function ideasOutsideBook(query: string, book: Pick<Recipe, 'id' | 'title
   if (searchTerms(query).join('').length < 2) return [];
   const { recipes, how } = findRecipes(ideas, query);
   if (how === 'inside' || (how === 'slip' && !typo)) return [];
+  return notIn(book, recipes).slice(0, limit);
+}
+
+/** כמה רעיונות מסוג אחד, מתחלפים כל יום ומתאימים לעונה ולחג */
+export const ideasFor = (category: CategoryId, book: Pick<Recipe, 'id' | 'title'>[], now: Date, limit = 3): Recipe[] =>
+  suggestForToday(notIn(book, ideas).filter((r) => r.categories.includes(category)), { now, limit }).map((s) => s.recipe);
+
+function notIn(book: Pick<Recipe, 'id' | 'title'>[], recipes: Recipe[]): Recipe[] {
   const ids = new Set(book.map((r) => r.id));
   const titles = new Set(book.map((r) => normalize(r.title)));
-  return recipes.filter((r) => !ids.has(r.id) && !titles.has(normalize(r.title))).slice(0, limit);
+  return recipes.filter((r) => !ids.has(r.id) && !titles.has(normalize(r.title)));
 }
 
 /** מתכון של האפליקציה, בלי הפרטים הפנימיים, מוכן לטופס */

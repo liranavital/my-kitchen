@@ -2,14 +2,21 @@ import { useMemo } from 'react';
 import { categoryOf, type CategoryId, type Recipe } from '../../types';
 import BackHeader from '../../components/BackHeader';
 import Icon from '../../components/Icon';
+import IdeaRows from '../../components/IdeaRows';
 import { RecipeGrid } from '../../components/RecipeCard';
 import { navigate } from '../../hooks/useHashRoute';
+import { useNow } from '../../hooks/useNow';
+import { useRemoved } from '../../hooks/useRemoved';
+import { ideasFor } from '../../lib/recipeSearch/demo';
 import { searchRecipes } from '../../lib/search';
 
 /** כל המתכונים מסוג אחד, או כל האהובים */
 export default function CategoryPage({ category, recipes, onToggleFavorite }: { category: CategoryId | 'favorites'; recipes: Recipe[]; onToggleFavorite: (r: Recipe) => void }) {
   const favorites = category === 'favorites';
   const list = useMemo(() => searchRecipes(recipes, favorites ? { favoritesOnly: true } : { category }), [recipes, favorites, category]);
+  const removed = useRemoved(recipes);
+  const now = useNow();
+  const ideas = useMemo(() => (favorites ? [] : ideasFor(category, [...recipes, ...removed], now)), [recipes, removed, category, now.toDateString()]);
   return (
     <div className="page">
       <BackHeader title={favorites ? 'האהובים שלי' : categoryOf(category).label} />
@@ -36,6 +43,12 @@ export default function CategoryPage({ category, recipes, onToggleFavorite }: { 
             </button>
           )}
         </div>
+      )}
+      {ideas.length > 0 && (
+        <section>
+          <h2 className="section-title">רעיונות שעוד לא בספר</h2>
+          <IdeaRows ideas={ideas} />
+        </section>
       )}
     </div>
   );

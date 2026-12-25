@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BookRecipe } from '../../data/recipes';
 import { FIXTURES } from '../../test/fixtures';
-import { ideasOutsideBook, searchCollection } from './demo';
+import { ideasFor, ideasOutsideBook, searchCollection } from './demo';
 
 const collection: BookRecipe[] = FIXTURES.map((r) => ({ ...r, starter: true }));
 const titles = (q: string) => searchCollection(q, collection).map((f) => f.title);
@@ -44,6 +44,27 @@ describe('ideasOutsideBook', () => {
   it('forgives a typo only when asked to', () => {
     expect(ideas('לבבות')).toEqual([]);
     expect(ideas('לבבות', [], { typo: true })).toEqual(['לביבות תפוחי אדמה']);
+  });
+});
+
+describe('ideasFor', () => {
+  const winter = new Date(2026, 11, 22, 10);
+  it('a few ideas of one kind that are not in the book', () => {
+    const soups = ideasFor('soups', [], winter);
+    expect(soups).toHaveLength(3);
+    for (const r of soups) expect(r.categories).toContain('soups');
+    const others = ideasFor('soups', soups, winter);
+    for (const r of others) expect(soups.map((s) => s.id)).not.toContain(r.id);
+  });
+  it('the same ideas all day, and others on another day', () => {
+    const names = (d: Date) => ideasFor('desserts', [], d).map((r) => r.title);
+    expect(names(new Date(2026, 11, 22, 21))).toEqual(names(winter));
+    expect(new Set([...names(winter), ...names(new Date(2026, 11, 23)), ...names(new Date(2026, 11, 24))]).size).toBeGreaterThan(3);
+  });
+  it('no bread on Pesach, and nothing at all on Yom Kippur', () => {
+    const pesach = ideasFor('baking', [], new Date(2027, 3, 23, 10), 50);
+    expect(pesach.every((r) => r.occasions?.includes('pesach') || !/קמח(?! מצה)|שמרים/.test(r.ingredients.join(' ')))).toBe(true);
+    expect(ideasFor('soups', [], new Date(2026, 8, 21, 10))).toEqual([]);
   });
 });
 

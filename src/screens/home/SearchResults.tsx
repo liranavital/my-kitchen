@@ -1,17 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { Recipe } from '../../types';
 import Icon from '../../components/Icon';
-import { RecipeGrid, totalMinutes } from '../../components/RecipeCard';
-import RecipePreview from '../../components/RecipePreview';
-import RecipeRow from '../../components/RecipeRow';
-import Sheet from '../../components/Sheet';
+import IdeaRows from '../../components/IdeaRows';
+import { RecipeGrid } from '../../components/RecipeCard';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
-import { createDraft } from '../../lib/drafts';
-import { draftOf, ideasOutsideBook } from '../../lib/recipeSearch/demo';
+import { useRemoved } from '../../hooks/useRemoved';
+import { ideasOutsideBook } from '../../lib/recipeSearch/demo';
 import { findRecipes, searchTerms } from '../../lib/search';
-import { isStillDeleted, listDeleted, type DeletedRecipe } from '../../lib/storage';
-import { formatMinutes } from '../../lib/timers';
 
 interface Props {
   query: string;
@@ -49,7 +45,12 @@ export default function SearchResults({ query, recipes, onToggleFavorite, onRest
   return (
     <>
       {back.length > 0 && <Removed recipes={back} onRestore={onRestore} />}
-      {ideas.length > 0 && <Ideas recipes={ideas} />}
+      {ideas.length > 0 && (
+        <section>
+          <Heading>{ideas.length === 1 ? 'אין בספר, אבל יש לי רעיון' : 'אין בספר, אבל יש לי רעיונות'}</Heading>
+          <IdeaRows ideas={ideas} />
+        </section>
+      )}
       {found.recipes.length > 0 && (
         <section>
           <Heading>{found.how === 'slip' ? 'אולי התכוונת לזה?' : 'המילה הזו כתובה בתוך המתכון'}</Heading>
@@ -89,14 +90,6 @@ function NotFound({ query }: { query: string }) {
   );
 }
 
-/** מתכונים שהוציאה מהספר ועוד אפשר להחזיר */
-function useRemoved(recipes: Recipe[]): Recipe[] {
-  const [deleted, setDeleted] = useState<DeletedRecipe[]>([]);
-  // נקרא שוב אחרי כל שינוי בספר, כי החזרה מוציאה מתכון מהרשימה
-  useEffect(() => void listDeleted().then(setDeleted, () => undefined), [recipes]);
-  return useMemo(() => deleted.filter((d) => isStillDeleted(d, recipes)).map((d) => d.recipe), [deleted, recipes]);
-}
-
 function Removed({ recipes, onRestore }: { recipes: Recipe[]; onRestore: Props['onRestore'] }) {
   const toast = useToast();
   const restore = ({ id }: Recipe) =>
@@ -117,40 +110,6 @@ function Removed({ recipes, onRestore }: { recipes: Recipe[]; onRestore: Props['
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-/** מתכונים של האפליקציה שעוד לא בספר. נגיעה אחת פותחת אותם, ומשם אפשר להמשיך לטופס */
-function Ideas({ recipes }: { recipes: Recipe[] }) {
-  const toast = useToast();
-  const [chosen, setChosen] = useState<Recipe | null>(null);
-  const proceed = async (r: Recipe) => {
-    navigate(`/new/${await createDraft(draftOf(r))}`);
-    toast('מילאתי בשבילך. כדאי לעבור ולבדוק.');
-  };
-  return (
-    <section>
-      <Heading>{recipes.length === 1 ? 'אין בספר, אבל יש לי רעיון' : 'אין בספר, אבל יש לי רעיונות'}</Heading>
-      <ul className="rows">
-        {recipes.map((r) => (
-          <RecipeRow key={r.id} recipe={r} note={totalMinutes(r) > 0 ? formatMinutes(totalMinutes(r)) : undefined} onOpen={() => setChosen(r)} />
-        ))}
-      </ul>
-      {chosen && (
-        <Sheet
-          title="רעיון למתכון"
-          tall
-          onClose={() => setChosen(null)}
-          foot={
-            <button className="btn btn-primary btn-xl" onClick={() => proceed(chosen)}>
-              להמשיך עם המתכון הזה
-            </button>
-          }
-        >
-          <RecipePreview recipe={chosen} />
-        </Sheet>
-      )}
     </section>
   );
 }
