@@ -6,14 +6,18 @@ import { fillBook, inBook, leaveApp, stored } from './phone';
 /** מנסים לשבור: זיכרון פגום, אחסון חסום, סגירה באמצע, שני חלונות ושעון שזז. הספר חייב להיפתח תמיד */
 
 const LOCAL = ['mk:welcomed', 'mk:textSize', 'mk:shopping', 'mk:timers', 'mk:cooking', 'mk:fridge', 'mk:familyCode', 'mk:drafts', 'my-kitchen:seeded', 'my-kitchen:seedVersion', 'my-kitchen:recipes'];
+const SESSION = ['mk:query', 'mk:ideaQuery', 'mk:whatView', 'mk:whatPage', 'mk:surprise', 'mk:shared', 'mk:scanStatus', 'mk:paste', 'mk:pasteFailure'];
 const GARBAGE = ['{', 'null', '5', '-1', '"שלום"', '[null]', '[5,"x"]', '{"a":1}', '[{}]', '[{"id":"a","name":5,"qty":"x","from":5,"recipeId":"seed-shakshuka","step":1e9,"at":1e15,"total":1,"endAt":1}]', 'x'.repeat(5000)];
 const SCREENS = ['/', '/what', '/add', '/shopping', '/settings', '/recipe/seed-shakshuka', '/recipe/seed-shakshuka/cook', '/recipe/seed-shakshuka/edit', '/new/x'];
+
+/** רק מסכים שקוראים משם משהו */
+const SESSION_SCREENS = ['/', '/what', '/add', '/new/x'];
 
 /** מחליף את מה ששמור, וטוען מחדש לפני שהאפליקציה מספיקה לתקן אותו */
 const poison = (page: Page, store: 'localStorage' | 'sessionStorage', keys: string[], value: string) =>
   page.addInitScript(({ store, keys, value }) => keys.forEach((k) => window[store].setItem(k, value)), { store, keys, value });
 
-for (const [store, keys, screens] of [['localStorage', LOCAL, SCREENS]] as const)
+for (const [store, keys, screens] of [['localStorage', LOCAL, SCREENS], ['sessionStorage', SESSION, SESSION_SCREENS]] as const)
   test(`${store} פגום: האפליקציה נפתחת, וכל המסכים עובדים`, async ({ app, context }) => {
     test.setTimeout(60_000);
     for (const value of GARBAGE) {
@@ -27,6 +31,14 @@ for (const [store, keys, screens] of [['localStorage', LOCAL, SCREENS]] as const
         await go(page, path);
         await expect.soft(page.locator('h1, .cook-text, .search-box').first(), `${value.slice(0, 40)} במסך ${path}`).toBeVisible({ timeout: 2500 });
       }
+      // שני הגיליונות שזוכרים מה היה כתוב בהם
+      if (store === 'sessionStorage')
+        for (const sheet of [/יש לי קישור או הודעה/, /לחפש רעיון/]) {
+          await go(page, '/');
+          await go(page, '/add');
+          if (!(await page.getByRole('dialog').count())) await page.getByRole('button', { name: sheet }).press('Enter', { timeout: 2500 });
+          await expect.soft(page.getByRole('dialog').getByRole('heading').first(), `${value.slice(0, 40)}: ${sheet}`).toBeVisible({ timeout: 2500 });
+        }
       expect.soft(errors, value.slice(0, 40)).toEqual([]);
       await page.close();
     }
@@ -35,6 +47,35 @@ for (const [store, keys, screens] of [['localStorage', LOCAL, SCREENS]] as const
     await go(app, '/');
     await expect(app.locator('.recipe-card', { hasText: 'שקשוקה' })).toHaveCount(1);
   });
+
+test('הטלפון לא נותן לשמור כלום בזיכרון הקטן: נכנסים לספר, מבשלים וקונים כרגיל', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await page.goto('/');
+  await page.getByText('גדול מאוד').click();
+  await page.getByRole('button', { name: 'לספר המתכונים' }).click();
+  await expect(page.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+  await go(page, '/shopping');
+  await page.getByLabel('מה להוסיף לרשימה?').fill('חלב');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  await go(page, '/recipe/seed-shakshuka/cook');
+  await page.getByRole('button', { name: 'טיימר ל-5 דקות' }).click();
+  await expect(page.getByRole('region', { name: 'טיימרים' })).toBeVisible();
+  await page.getByRole('button', { name: 'הבא' }).click();
+  await expect(page.getByText('שלב 2 מתוך')).toBeVisible();
+  await go(page, '/add');
+  await page.getByRole('button', { name: /יש לי קישור או הודעה/ }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('עוגה\nמצרכים:\n2 כוסות קמח\nהכנה:\nאופים');
+  await page.getByRole('button', { name: 'להמשיך' }).click();
+  await expect(page.getByLabel('איך קוראים למתכון?')).toHaveValue('עוגה');
+  expect(errors).toEqual([]);
+});
 
 test.describe('האפליקציה נסגרת באמצע', () => {
   /** השעון עומד: מה שנשמר נשמר בגלל היציאה, ולא בגלל השמירה שבאה חצי שנייה אחרי ההקלדה */

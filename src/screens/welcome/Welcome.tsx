@@ -29,7 +29,11 @@ export default function Welcome({ book: { recipes, merge }, onDone }: { book: Pi
     window.scrollTo(0, 0);
   }, []);
   const enter = () => {
-    localStorage.setItem(WELCOME_KEY, WELCOME);
+    try {
+      localStorage.setItem(WELCOME_KEY, WELCOME);
+    } catch {
+      /* אין מקום בטלפון: נכנסים לספר, ובפעם הבאה המסך הזה יופיע שוב */
+    }
     window.scrollTo(0, 0);
     onDone();
     petalRain({ count: 18 });

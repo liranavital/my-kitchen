@@ -1,5 +1,6 @@
 .preview {
   overflow: hidden;
+  overflow-wrap: anywhere;
   border: 1.5px solid var(--separator);
   border-radius: var(--r-lg);
   background: var(--bg-elev);

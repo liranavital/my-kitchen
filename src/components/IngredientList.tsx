@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { savedTicks, saveTicks } from '../lib/portions';
-import { isHeaderLine, parseIngredient, scaleIngredients } from '../lib/scale';
+import { isHeaderLine, scaleIngredients, splitAtAmount } from '../lib/scale';
 
 /** רשימת המצרכים לפי מספר המנות. לחיצה על שורה מסמנת שכבר הוצאתי אותה, והסימון נשאר לאורך הבישול */
 export default function IngredientList({ recipeId, ingredients, factor }: { recipeId: string; ingredients: string[]; factor: number }) {
@@ -36,11 +36,12 @@ export default function IngredientList({ recipeId, ingredients, factor }: { reci
 
 /** הכמות מודגשת, כדי שהעין תמצא אותה מיד תוך כדי מדידה */
 export function IngredientText({ line }: { line: string }) {
-  const { qty, rest } = parseIngredient(line);
-  if (qty === null || !line.endsWith(rest)) return line;
+  const [before, amount, after] = splitAtAmount(line) ?? [line, '', ''];
   return (
     <>
-      <strong>{line.slice(0, line.length - rest.length).trim()}</strong> {rest}
+      {before}
+      {amount && <strong>{amount}</strong>}
+      {after}
     </>
   );
 }

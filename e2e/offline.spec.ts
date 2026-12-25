@@ -139,7 +139,7 @@ test('גרסה חדשה מחכה שהיא תסיים: לא באמצע כתיבה
   for (const state of ['hidden', 'visible'] as const) await setVisible(page, state);
   expect(await same()).toBe(true);
   await page.getByRole('region', { name: 'טיימרים' }).getByRole('button').click();
-  await page.getByRole('button', { name: 'לעצור את הטיימר' }).click();
+  await page.getByRole('button', { name: 'לא צריך יותר את הטיימר' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // בבית, והכול רגוע: כל עוד היא מסתכלת לא מחליפים

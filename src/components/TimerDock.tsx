@@ -123,7 +123,17 @@ function TimerName({ timer }: { timer: KitchenTimer }) {
 /** באייפון אין רטט לאתרים, לכן ההתראה ממלאת את כל המסך ואי אפשר לפספס אותה */
 function TimeIsUp({ timers, onStop, onMore, onBack }: { timers: KitchenTimer[]; onStop: () => void; onMore: () => void; onBack?: () => void }) {
   const stop = useRef<HTMLButtonElement>(null);
-  useEffect(() => stop.current?.focus(), []);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    // ההתראה מכסה את הכול, ולכן גם המקלדת וקורא המסך לא מגיעים למה שמאחוריה
+    const behind = [...document.body.children].filter((el): el is HTMLElement => el instanceof HTMLElement && !el.inert && !el.contains(stop.current));
+    behind.forEach((el) => (el.inert = true));
+    stop.current?.focus();
+    return () => {
+      behind.forEach((el) => (el.inert = false));
+      before?.focus?.({ preventScroll: true });
+    };
+  }, []);
   // הזמן ממשיך להיספר, כדי שתדעי כמה דקות עברו אם לא היית ליד הטלפון
   const late = Math.floor((Date.now() - Math.min(...timers.map((t) => t.endAt))) / 60_000);
   return (

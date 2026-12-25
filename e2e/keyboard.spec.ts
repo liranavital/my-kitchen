@@ -39,6 +39,21 @@ test('כל גיליון: המיקוד נכנס אליו, נשאר בו, Escape �
     });
 });
 
+test('"הזמן נגמר" תופס את המיקוד, ולא נותן לצאת ממנו לכפתורים שמאחוריו', async ({ app }) => {
+  await go(app, '/');
+  await app.evaluate(() => localStorage.setItem('mk:timers', JSON.stringify([{ id: 'a', label: 'שלב 1', total: 60, endAt: Date.now() - 1000, pausedRemaining: null }])));
+  await app.reload();
+  const stop = app.getByRole('button', { name: 'לעצור את הצלצול' });
+  await expect(stop).toBeFocused();
+  for (let i = 0; i < 6; i++) {
+    await app.keyboard.press('Tab');
+    expect(await app.evaluate(() => !!document.activeElement?.closest('[role=alertdialog]') || document.activeElement === document.body)).toBe(true);
+  }
+  await stop.click();
+  await button(app, 'הגדרות').click();
+  await expect(app.getByRole('heading', { level: 1, name: 'הגדרות' })).toBeVisible();
+});
+
 test('הזמן נגמר כשגיליון פתוח: אחרי שעוצרים, הגיליון עדיין עובד', async ({ app }) => {
   await go(app, `${SHAKSHUKA}/cook`);
   await app.clock.install();

@@ -83,6 +83,7 @@ section + .choices {
 .unfinished-open {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
   min-height: 60px;
   padding: 12px 16px;
   border: 1.5px dashed var(--field-border);

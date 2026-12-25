@@ -75,6 +75,7 @@ html.has-tabbar .timer-dock {
 }
 .timer-alert-card {
   width: min(400px, 100%);
+  overflow-wrap: anywhere;
   text-align: center;
 }
 .timer-alert .icon {

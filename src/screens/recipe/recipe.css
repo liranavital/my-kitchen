@@ -120,6 +120,7 @@
   border-top: 1.5px solid var(--separator);
   color: var(--label-2);
   font-size: var(--text-m);
+  overflow-wrap: anywhere; /* מילה או שם אתר ארוכים לא מרחיבים את המסך */
 }
 .recipe-foot > * + * {
   margin-top: 12px;

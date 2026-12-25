@@ -5,7 +5,9 @@ export function useSessionState<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
     try {
       const raw = sessionStorage.getItem(key);
-      return raw ? (JSON.parse(raw) as T) : initial;
+      const saved: unknown = raw ? JSON.parse(raw) : initial;
+      // ערך מסוג אחר (מגרסה קודמת, למשל) היה מפיל את כל המסך
+      return initial === null || typeof saved === typeof initial ? (saved as T) : initial;
     } catch {
       return initial;
     }

@@ -1,8 +1,10 @@
 import type { Page } from '@playwright/test';
+import { encodeRecipe } from '../src/lib/shareLink';
 import { FIXTURES } from '../src/test/fixtures';
+import type { Recipe } from '../src/types';
 import { expect, go, test } from './app';
 import { auditScreen } from './audit';
-import { fillBook } from './phone';
+import { draftSaved, fillBook } from './phone';
 
 /** layout.spec בודק כל מסך כמו שהוא נפתח. כאן: מה שנפתח מעליו, מה שריק, ומה שגדול מדי */
 
@@ -12,6 +14,20 @@ const SHAKSHUKA = '/recipe/seed-shakshuka';
 const LINK = 'https://www.recipes-example.com/kugel';
 const LONG = 'עוגת־שוקולד־ותפוזים־חגיגית־של־סבתא־רחל־מהמושב, עם קרם וניל, אגוזים מסוכרים, פירות יער ועוד קצת מכל מה שנשאר במזווה';
 const WORD = 'אאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאאא';
+const base: Recipe = { ...FIXTURES[0], id: 'long', createdAt: 1, updatedAt: 1 };
+const long: Recipe = {
+  ...base,
+  title: LONG,
+  from: WORD,
+  notes: `${WORD} https://example.com/${'a'.repeat(120)}`,
+  story: WORD,
+  tags: [WORD.slice(0, 30), 'פרווה'],
+  source: { site: `www.${'very-long-name-'.repeat(5)}example.com`, url: LINK },
+  ingredients: [`${WORD}:`, `1½ כוסות ${WORD}`, '2 כוסות קמח כוסמין מלא מנופה היטב, אבל אפשר גם קמח רגיל אם זה מה שיש בבית', '1-1½ כוסות מים'],
+  steps: [`${WORD}: מערבבים`, `אופים 1½ שעות ${WORD}`],
+};
+const bare: Recipe = { ...base, id: 'bare', title: 'רק שם', ingredients: [], steps: [], notes: '', categories: ['desserts'], tags: [], prepMinutes: 0, cookMinutes: 0 };
+
 const setTimers = (page: Page, timers: object[]) => page.evaluate((t) => localStorage.setItem('mk:timers', JSON.stringify(t)), timers);
 const timer = (id: string, over: object = {}) => ({ id, label: 'שלב 3', detail: LONG, about: `…אופים ${WORD.slice(0, 20)} 1½ שעות`, recipeId: 'seed-shakshuka', total: 5400, endAt: Date.now() + 5_000_000, pausedRemaining: null, ringing: false, ...over });
 
@@ -124,7 +140,12 @@ const GROUPS: Record<string, State[]> = {
     ['טיימר פתוח', async (app) => {
       await go(app, '/');
       await app.getByRole('region', { name: 'טיימרים' }).getByRole('button').first().click();
-      await expect(button(app, 'לעצור את הטיימר')).toBeVisible();
+      await expect(button(app, 'לא צריך יותר את הטיימר')).toBeVisible();
+    }],
+    ['הזמן נגמר', async (app) => {
+      await setTimers(app, [timer('a', { endAt: Date.now() - 200_000 }), timer('b', { endAt: Date.now() - 1000 })]);
+      await app.reload();
+      await expect(app.getByRole('alertdialog')).toBeVisible();
     }],
   ],
   'הוספה': [
@@ -198,6 +219,10 @@ const GROUPS: Record<string, State[]> = {
     }],
   ],
   'קישור מהמשפחה ועותקים': [
+    ['מתכון שנשלח', async (app) => {
+      await go(app, `/import/${await encodeRecipe(long)}`);
+      await expect(button(app, 'להוסיף לספר שלי')).toBeVisible();
+    }],
     ['קישור קטוע', async (app) => {
       await go(app, '/import/abc');
       await expect(app.getByRole('heading', { name: 'הקישור לא שלם' })).toBeVisible();
@@ -207,6 +232,54 @@ const GROUPS: Record<string, State[]> = {
       await button(app, 'להחזיר מתוך עותק').click();
       await app.getByLabel('בחירת עותק').setInputFiles({ name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') });
       await expect(app.getByRole('alert')).toBeVisible();
+    }],
+  ],
+  'מתכונים קיצוניים': [
+    ['שם ארוך בבית', async (app) => {
+      await fillBook(app, [long, bare]);
+      await go(app, '/');
+      await app.reload();
+      await expect(app.locator('.recipe-card')).toHaveCount(2);
+    }],
+    ['שם ארוך במתכון', async (app) => {
+      await go(app, '/recipe/long');
+      await expect(app.getByRole('heading', { level: 1 })).toHaveText(LONG);
+    }],
+    ['שם ארוך בגיליון', async (app) => {
+      await button(app, 'להוציא מהספר').click();
+      await expect(sheet(app, 'להוציא מהספר?')).toBeVisible();
+    }],
+    ['שם ארוך בבישול', async (app) => {
+      await go(app, '/recipe/long/cook');
+      await button(app, 'הבא').click();
+      await expect(app.getByRole('button', { name: /^טיימר ל/ })).toBeVisible();
+    }],
+    ['שם ארוך בעריכה', async (app) => {
+      await go(app, '/recipe/long/edit');
+      await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue(LONG);
+    }],
+    ['מתכון עם שם בלבד', async (app) => {
+      await go(app, '/recipe/bare');
+      await expect(button(app, 'להשלים את המתכון')).toBeVisible();
+    }],
+    ['בישול בלי שלבים', async (app) => {
+      await go(app, '/recipe/bare/cook');
+      await expect(app.getByRole('heading', { level: 1 })).toBeVisible();
+    }],
+    ['קישור במקום שם, במתכון שלא נגמר', async (app) => {
+      await go(app, '/new/link');
+      await app.getByLabel('איך קוראים למתכון?').fill(LINK + WORD);
+      await draftSaved(app, LINK + WORD);
+      await go(app, '/');
+      await expect(button(app, /התחלת לכתוב/)).toBeVisible();
+    }],
+    ['אותו דבר במסך ההוספה', async (app) => {
+      await go(app, '/add');
+      await expect(button(app, /להמשיך:/)).toBeVisible();
+    }],
+    ['הוא יצא מהרשימה', async (app) => {
+      await button(app, /להסיר את/).click();
+      await expect(app.locator('.toast.show')).toContainText('יצא מהרשימה');
     }],
   ],
   'ספר ריק': [
