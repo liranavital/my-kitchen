@@ -284,14 +284,14 @@ test.describe('לחפש רעיון', () => {
     await expect(page.getByText('התחלת לכתוב')).toHaveCount(0);
   });
 
-  test('התחרטה על רעיון שהוסיפה: "להחזיר" מוציא אותו וחוזרים למקום שממנו באה', async ({ app }) => {
+  test('התחרטה על רעיון שהוסיפה: "להוציא" מוציא אותו וחוזרים למקום שממנו באה', async ({ app }) => {
     await go(app, '/category/soups');
     const before = (await inBook(app)).length;
     await app.locator('.row-open').first().click();
     await button(app, 'להוסיף לספר').click();
     await expect(app).toHaveURL(/#\/recipe\//);
     expect(await inBook(app)).toHaveLength(before + 1);
-    await button(app, 'להחזיר').click();
+    await app.getByRole('button', { name: 'להוציא', exact: true }).click();
     await expect(app.getByRole('heading', { level: 1, name: 'מרקים' })).toBeVisible();
     await expect(app.getByText('המתכון יצא מהספר')).toBeVisible();
     expect(await inBook(app)).toHaveLength(before);
@@ -359,7 +359,7 @@ test.describe('מתכון מהמשפחה', () => {
     await expect(app.getByRole('heading', { name: recipe.title }).first()).toBeVisible();
 
     // גם כאן אפשר להתחרט, כמו בכל מתכון שנכנס בלי טופס
-    await button(app, 'להחזיר').click();
+    await app.getByRole('button', { name: 'להוציא', exact: true }).click();
     await expect(app.getByText('המתכון יצא מהספר')).toBeVisible();
     expect((await inBook(app)).filter((r) => r.title === recipe.title)).toHaveLength(0);
     await go(app, path);

@@ -133,7 +133,7 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
     const path = `/recipe/${encodeURIComponent(recipe.id)}`;
     navigate(path, replace);
     toast('המתכון בספר שלך', {
-      label: 'להחזיר',
+      label: 'להוציא',
       onClick: () => {
         // עדיין בדף שלו: חוזרים למקום שממנו באה. אם כבר עברה הלאה, לא מזיזים אותה
         if (location.hash === `#${path}`) goBack();
