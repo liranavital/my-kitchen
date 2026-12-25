@@ -55,7 +55,17 @@ describe('זמנים כמו שכותבים בבית', () => {
     ['אופים שלושים עד ארבעים דקות', [30]],
     ['אופים 10–15 דקות', [10]],
     ['אופים בין 10 ל-15 דקות', [10]],
+    ['אופים 10 או 12 דקות', [10]],
+    ['אופים בין 10-15 דקות', [10]],
+    ['אופים בין 10 ו-15 דקות', [10]],
+    // קיצורים ושאר צורות
+    ['מערבבים 1 דקה', [1]],
+    ["אופים 12 ד'", [12]],
+    ["מקציפים 30 שנ'", [0.5]],
+    ['אופים 1:30 שעה', [90]],
+    ['מבשלים שעה + 20 דקות', [80]],
     // שני זמנים
+    ['אופים 10 דקות ו-20 דקות נוספות בלי הכיסוי', [10, 20]],
     ['לשים 10 דקות, מכסים ומתפיחים שעה.', [10, 60]],
     ['מטגנים 3 דקות מכל צד ועוד דקה עם המכסה', [3, 1]],
     ['אופים 20 דקות ב-200 מעלות ואז 40 דקות ב-160', [20, 40]],
@@ -64,13 +74,14 @@ describe('זמנים כמו שכותבים בבית', () => {
     for (const [text, minutes] of MINUTES) expect(secs(text).map((s) => s / 60), text).toEqual(minutes);
   });
   it('לא ממציא זמנים', () => {
-    for (const text of ['קוצצים 2 בצלים דק דק', 'מרדדים לשכבה דקה', 'מחממים תנור ל-180 מעלות', 'חותכים ל-4 חלקים', 'מצננים שעות ספורות', 'שלב 3', 'דקים מאוד']) expect(secs(text), text).toEqual([]);
+    for (const text of ['קוצצים 2 בצלים דק דק', 'מרדדים לשכבה דקה', 'מחממים תנור ל-180 מעלות', 'חותכים ל-4 חלקים', 'מצננים שעות ספורות', 'שלב 3', 'דקים מאוד', 'פורסים לפרוסה דקה', 'חותכים לרצועה דקה', 'מרדדים ליריעה דקה', 'מבשלים על אש דקה']) expect(secs(text), text).toEqual([]);
   });
   it('הטקסט והמקום הם של מה שכתוב בשלב', () => {
     const text = 'אופים כ־35–40 דקות עד שזהוב';
     const [d] = detectDurations(text);
     expect(d.text).toBe('כ־35–40 דקות');
     expect(text.slice(d.index, d.index + d.text.length)).toBe(d.text);
+    expect(detectDurations('מתפיחים שעה וחצי במקום חמים').map((x) => x.text)).toEqual(['שעה וחצי']);
   });
 });
 
@@ -78,6 +89,10 @@ describe('formatting', () => {
   it('formats a clock', () => {
     expect(formatClock(125)).toBe('2:05');
     expect(formatClock(3725)).toBe('1:02:05');
+    expect(formatClock(40 * 60)).toBe('40:00');
+  });
+  it('השעון מראה אפס רק כשהזמן באמת נגמר', () => {
+    expect([59.2, 0.3, 0, -5].map(formatClock)).toEqual(['1:00', '0:01', '0:00', '0:00']);
   });
   it('formats minutes in Hebrew', () => {
     expect(formatMinutes(45)).toBe('45 דקות');
@@ -86,6 +101,7 @@ describe('formatting', () => {
     expect(formatMinutes(90)).toBe('שעה וחצי');
     expect(formatMinutes(120)).toBe('שעתיים');
     expect(formatMinutes(0)).toBe('');
+    expect([59, 60, 75, 180].map(formatMinutes)).toEqual(['59 דקות', 'שעה', 'שעה ורבע', '3 שעות']);
   });
 });
 
@@ -108,6 +124,14 @@ describe('טיימרים אחרי שהאפליקציה נסגרה', () => {
     expect(revive(timer({}), 25 * MIN).ringing).toBe(true);
     expect(revive(timer({}), 10 * MIN + 121 * MIN)).toBeUndefined();
   });
+  it('בשעון אמיתי: טיימר שרץ ממשיך, ומי שחזרה אחרי שעה וחצי עדיין שומעת שהוא נגמר', () => {
+    const start = new Date(2026, 11, 25, 17).getTime();
+    const t = timer({ endAt: start + 10 * MIN });
+    expect(remainingSeconds(revive(t, start + 4 * MIN), start + 4 * MIN)).toBe(360);
+    const late = revive(t, start + 100 * MIN);
+    expect(late.ringing).toBe(true);
+    expect(remainingSeconds(late, start + 100 * MIN)).toBe(0);
+  });
   it('a paused timer waits as long as needed', () => {
     const t = revive(timer({ pausedRemaining: 90 }), 5000 * MIN);
     expect(t.ringing).toBe(false);
@@ -125,6 +149,7 @@ describe('טיימרים אחרי שהאפליקציה נסגרה', () => {
     expect(reviveTimers('[null, {"id":5}]', 0)).toEqual([]);
     expect(reviveTimers('{"a":1}', 0)).toEqual([]);
     expect(reviveTimers('5', 0)).toEqual([]);
+    for (const half of ['{"id":"a","total":60}', '{"id":"a","endAt":60000}', '{"id":"a","total":0,"endAt":60000}', '{"total":60,"endAt":60000}']) expect(reviveTimers(`[${half}]`, 0), half).toEqual([]);
     // בלי שם, ועם שדות מסוג אחר
     const [t] = reviveTimers('[{"id":"a","total":60,"endAt":60000,"label":{"x":1},"pausedRemaining":"5"}]', 0);
     expect(t).toMatchObject({ label: 'טיימר', pausedRemaining: null, ringing: false });

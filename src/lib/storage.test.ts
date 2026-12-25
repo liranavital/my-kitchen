@@ -67,6 +67,24 @@ describe('סכנה 1: שמירה שנכשלת', () => {
   });
 });
 
+describe('מה שהטלפון עלול לזרוק', () => {
+  it('בפתיחה מבקשים ממנו לא לפנות את הספר, וסירוב לא מפריע', async () => {
+    const persist = vi.fn(() => Promise.reject(new Error('no')));
+    vi.stubGlobal('navigator', { storage: { persist } });
+    expect((await (await openApp()).openBook()).recipes.length).toBeGreaterThan(0);
+    expect(persist).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it('מה שנתקע בגרסה הקודמת ואי אפשר לקרוא נשאר שם, ורק מה שניצל יוצא', async () => {
+    await oldInstall([]);
+    const junk = { id: 'junk', x: 1 };
+    localStorage.setItem('my-kitchen:recipes', JSON.stringify([junk, recipe({ id: 'c' })]));
+    expect(ids(await (await openApp()).openBook())).toEqual(['c']);
+    expect(JSON.parse(localStorage.getItem('my-kitchen:recipes')!)).toEqual([junk]);
+  });
+});
+
 describe('סכנה 2: מתכוני הדוגמה', () => {
   it('נכנסים לספר חדש פעם אחת', async () => {
     const first = await (await openApp()).openBook();
@@ -102,6 +120,17 @@ describe('סכנה 2: מתכוני הדוגמה', () => {
   it('לא חוזרים גם אם היא מחקה את כולם בגרסה הקודמת', async () => {
     await oldInstall([]);
     expect((await (await openApp()).openBook()).recipes).toEqual([]);
+  });
+
+  it('לא חוזרים גם אם היא מחקה את כולם בגרסה הראשונה, שעוד לא רשמה מספר', async () => {
+    await oldInstall([]);
+    localStorage.removeItem('my-kitchen:seedVersion');
+    expect((await (await openApp()).openBook()).recipes).toEqual([]);
+  });
+
+  it('גם הגרסה הקודמת, אם תיפתח שוב, תדע שהם כבר נכנסו ולא תדרוס אותם', async () => {
+    await (await openApp()).openBook();
+    expect([localStorage.getItem('my-kitchen:seeded'), localStorage.getItem('my-kitchen:seedVersion')]).toEqual(['1', '2']);
   });
 
   it('ספר ריק שאי אפשר לדעת למה הוא ריק לא נפתח ולא מתמלא', async () => {
@@ -202,6 +231,28 @@ describe('סכנה 4: מחיקה', () => {
     await app.openBook(Date.now() + 61 * DAY);
     await vi.waitFor(async () => expect(await app.listDeleted()).toEqual([]));
     expect(await app.listDrafts()).toEqual([]);
+  });
+
+  it('מתכון שהוצא פעמיים, משני חלונות, עדיין חוזר', async () => {
+    const app = await openApp();
+    await app.openBook();
+    await app.saveRecipe(treasure);
+    await app.deleteRecipe('mine');
+    await app.deleteRecipe('mine');
+    await app.restoreDeleted('mine');
+    expect(find(await app.readBook(), 'mine')).toEqual(treasure);
+  });
+
+  it('האחרון שיצא מהספר מופיע ראשון', async () => {
+    const app = await openApp();
+    await app.openBook();
+    const now = vi.spyOn(Date, 'now');
+    for (const [i, id] of ['b', 'a', 'c'].entries()) {
+      await app.saveRecipe(recipe({ id }));
+      now.mockReturnValue(1000 + i);
+      await app.deleteRecipe(id);
+    }
+    expect((await app.listDeleted()).map((d) => d.id)).toEqual(['c', 'a', 'b']);
   });
 
   it('גרסה חדשה שנמחקה לא מתפנה בגלל גרסה ישנה שחזרה מעותק', async () => {
@@ -329,6 +380,16 @@ describe('טלפון חדש', () => {
     expect(ids(await app.readBook())).toEqual([hearted.id, edited.id, cooked.id, 'from-link', 'mine'].sort());
   });
 
+  it('מתכון פתיחה שיש גם בעותק נשאר, ומה שכבר כתבה בטלפון החדש לא נדרס בגרסה ישנה', async () => {
+    const app = await openApp();
+    const [untouched, edited] = (await app.openBook()).recipes;
+    await app.saveRecipe({ ...edited, notes: 'כתבתי עכשיו', updatedAt: Date.now() });
+    await app.mergeRecipes([untouched, { ...edited, notes: 'ישן', createdAt: 1, updatedAt: 2 }], { newPhone: true });
+    const book = await app.readBook();
+    expect(ids(book)).toEqual([untouched.id, edited.id].sort());
+    expect(find(book, edited.id)!.notes).toBe('כתבתי עכשיו');
+  });
+
   it('בהחזרה רגילה שום מתכון פתיחה לא יוצא', async () => {
     const app = await openApp();
     const before = ids(await app.openBook());
@@ -345,6 +406,15 @@ describe('הלב ויומן הבישולים בהחזרה מעותק', () => {
     expect(await app.mergeRecipes([recipe({ title: 'ישן', favorite: true, cookedCount: 3, lastCooked: 60 })])).toEqual({ added: 0, updated: 0, kept: 1 });
     expect(find(await app.readBook(), 'mine')).toMatchObject({ title: 'חדש', updatedAt: 200, favorite: true, cookedCount: 3, lastCooked: 60 });
     expect(await app.pastVersions('mine')).toEqual([]);
+  });
+
+  it('מי שרק בישלה לא נחשבת כמי שהורידה את הלב', async () => {
+    const app = await openApp();
+    await app.openBook();
+    await app.saveRecipe(recipe({ favorite: false }));
+    await app.updateRecipe('mine', (r) => ({ ...r, cookedCount: 1 }));
+    await app.mergeRecipes([recipe({ favorite: true, favoriteAt: 500 })]);
+    expect(find(await app.readBook(), 'mine')).toMatchObject({ favorite: true, cookedCount: 1 });
   });
 
   it('לב שהיא הורידה אחרי העותק לא חוזר', async () => {
@@ -401,6 +471,11 @@ describe('סכנה 7: קריאה שנכשלת', () => {
     expect(book.damaged).toBe(1);
     expect(await raw(app, 'recipes', 'junk')).toEqual({ id: 'junk', x: 1 });
   });
+
+  it('גם כשנשארו בו רק מצרכים, או רק הכנה, מתכון בלי שם לא נעלם', async () => {
+    await oldInstall([{ ...recipe({ id: 'a', steps: [] }), title: '' }, { ...recipe({ id: 'b', ingredients: [] }), title: '' }]);
+    expect(ids(await (await openApp()).openBook())).toEqual(['a', 'b']);
+  });
 });
 
 describe('פעולות במקביל', () => {
@@ -432,6 +507,25 @@ describe('פעולות במקביל', () => {
     await expect(app.updateRecipe('gone', (r) => r)).rejects.toThrow();
     expect(ids(await app.readBook())).not.toContain('gone');
   });
+});
+
+it('שינוי בחלון אחד מגיע לחלון השני, עד שהוא מפסיק להקשיב', async () => {
+  const listeners = new Set<() => void>();
+  vi.stubGlobal('BroadcastChannel', class {
+    mine = new Set<() => void>();
+    addEventListener = (_: string, f: () => void) => void (listeners.add(f), this.mine.add(f));
+    removeEventListener = (_: string, f: () => void) => void listeners.delete(f);
+    postMessage = () => listeners.forEach((f) => this.mine.has(f) || f()); // כמו בדפדפן: מי ששלח לא שומע את עצמו
+  });
+  const [phone, browser] = [await openApp(), await openApp()];
+  const reread = vi.fn();
+  const stop = browser.onOtherWindowChange(reread);
+  phone.announceChange();
+  expect(reread).toHaveBeenCalledTimes(1);
+  stop();
+  phone.announceChange();
+  expect(reread).toHaveBeenCalledTimes(1);
+  vi.unstubAllGlobals();
 });
 
 describe('טלפון מלא', () => {

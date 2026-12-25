@@ -78,6 +78,23 @@ describe('סכנה 5: מתכון באמצע כתיבה', () => {
     const fresh = await app.createDraft({ title: 'חדשה' });
     expect((await app.listDrafts()).map((d) => d.id)).toEqual([fresh, old]);
   });
+
+  it('במסך הבית מחכים רק מתכונים חדשים, מהאחרון, ולא תיקונים של מתכון שבספר', async () => {
+    const app = await openApp();
+    const now = vi.spyOn(Date, 'now');
+    for (const [i, id] of ['b', 'a', 'c'].entries()) {
+      now.mockReturnValue(i + 1);
+      await app.saveDraft(id, { title: `מתכון ${id}` });
+    }
+    await app.saveDraft(app.editDraftId('mine'), { title: 'תיקון' }, 'mine');
+    expect((await app.unfinishedRecipes()).map((d) => d.id)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('מתכון שהתחילה נקרא בשם שלו, ובלי שם לפי המצרך הראשון', async () => {
+    const { draftName } = await openApp();
+    const name = (draft: StoredDraft['draft']) => draftName({ id: 'x', draft, updatedAt: 1 });
+    expect([name({ title: ' עוגה ', ingredients: ['קמח'] }), name({ title: ' ', ingredients: ['3 ביצים', 'קמח'] }), name({ notes: 'משהו' })]).toEqual(['עוגה', '3 ביצים', 'מתכון בלי שם']);
+  });
 });
 
 describe('עריכה של מתכון שכבר בספר', () => {
@@ -91,6 +108,11 @@ describe('עריכה של מתכון שכבר בספר', () => {
   it('גם מחיקה של שדה היא שינוי', async () => {
     const { changesFrom } = await openApp();
     expect(changesFrom({ notes: 'ישן', image: PHOTO }, { notes: '', image: undefined })).toEqual({ notes: '', image: undefined });
+  });
+  it('וגם מילוי של שדה שהיה ריק', async () => {
+    const { changesFrom } = await openApp();
+    const written = { notes: 'הסוד', steps: ['אופים'], prepMinutes: 10, image: PHOTO };
+    expect(changesFrom({ notes: '', steps: [], prepMinutes: 0 }, written)).toEqual(written);
   });
   it('שינוי קטן נשמר גם בלי שם ומצרכים, ועריכה שחזרה למצב המקורי נעלמת', async () => {
     let app = await openApp();
@@ -125,6 +147,16 @@ describe('מתכון באמצע כתיבה בתוך עותק של הספר', () 
     expect(missingDrafts([cake], [], [], [recipe({ title: 'עוגה', ingredients: ['סוכר'] })])).toEqual([cake]);
   });
 
+  it('כל דבר שכתבה ואין במתכון שבספר חוזר: שורה, שלב, הערה, סיפור או תמונה', () => {
+    const inBook = recipe({ title: 'עוגה', ingredients: ['3 ביצים'], steps: ['מערבבים'], notes: 'הסוד', story: undefined, image: PHOTO });
+    const missing = (more: StoredDraft['draft']) => missingDrafts([{ ...cake, draft: { ...cake.draft, ...more } }], [], [], [inBook]).length;
+    for (const more of [{ ingredients: ['3 ביצים', 'קינמון'] }, { steps: ['מערבבים', 'אופים'] }, { notes: 'סוד אחר' }, { story: 'של סבתא' }, { image: `${PHOTO}AAAA` }]) expect(missing(more), Object.keys(more)[0]).toBe(1);
+    expect(missing({ title: 'עוגה ', steps: ['מערבבים'], notes: 'הסוד ', image: PHOTO })).toBe(0);
+    expect(missing({ ingredients: undefined })).toBe(0);
+    expect(missing({ title: 'עוגה אחרת' })).toBe(1);
+    expect(missingDrafts([cake], [cake], [], [])).toEqual([]); // אותה גרסה כבר מחכה כאן
+  });
+
   it('תיקון של מתכון חוזר רק כשהמתכון לא השתנה מאז', () => {
     const inCopy = [recipe({ updatedAt: 100 })];
     expect(missingDrafts([fix], [], inCopy, [])).toEqual([fix]);
@@ -145,6 +177,14 @@ describe('כשהטלפון לא נותן לכתוב', () => {
     await app.saveDraft(id, { title: 'מהאתר, ערוך שוב' });
     app = await openApp();
     expect((await app.getDraft(id))!.draft.title).toBe('מהאתר, ערוך שוב');
+  });
+
+  it('גם מה שלא הצליח להיכתב לא חוזר אחרי שהיא הסירה אותו', async () => {
+    const app = await openApp();
+    breakStore('drafts', 'put');
+    const id = await app.createDraft({ title: 'מהאתר' });
+    await app.deleteDraft(id);
+    expect(await app.getDraft(id)).toBeNull();
   });
 
   it('מחיקה שנכשלה לא נראית כמו שמירה שנכשלה', async () => {

@@ -26,6 +26,15 @@ describe('share link', () => {
   it('rejects garbage', async () => {
     await expect(decodeRecipe('not-a-recipe')).rejects.toThrow();
   });
+  it('מי שקיבלה את הקישור מקבלת בדיוק את אותו מתכון, על כל הפרטים שלו', async () => {
+    const sent = {
+      id: 'hamin-1', title: 'חמין של שבת', categories: ['mains', 'holidays'], tags: ['בשרי'], prepMinutes: 1, cookMinutes: 900, servings: 1, servingsGuessed: undefined,
+      ingredients: ['לסיר:', '1 כוס שעועית'], steps: ['מבשלים כל הלילה'], notes: 'הסוד', from: 'סבתא', story: 'סיפור', emoji: '🍲', occasions: ['shabbat'], source: { url: 'https://example.com/a', site: 'האתר' },
+    } satisfies Partial<Recipe>;
+    expect(await decodeRecipe(await encodeRecipe({ ...cake, ...sent }))).toEqual(sent);
+    // גם בלי מצרכים, או בלי הכנה, זה עדיין מתכון
+    for (const part of [{ ingredients: [] }, { steps: [] }]) expect(await decodeRecipe(await encodeRecipe({ ...cake, ...sent, ...part }))).toEqual({ ...sent, ...part });
+  });
 });
 
 describe('hostile or broken links', () => {
@@ -37,6 +46,11 @@ describe('hostile or broken links', () => {
     for (const x of b) s += String.fromCharCode(x);
     return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   };
+
+  it('קישור שנשלח מהגרסה הראשונה עדיין נפתח, עם ההערות והסוג', async () => {
+    const old = { id: 'soup', title: 'מרק', category: 'soups', servings: '6', ingredients: ['מים'], steps: [], secretNotes: 'הסוד' };
+    expect(await decodeRecipe(await encodeRaw(old))).toMatchObject({ id: 'soup', categories: ['soups'], servings: 6, notes: 'הסוד' });
+  });
 
   it('normalizes wrong types instead of saving them', async () => {
     const back = await decodeRecipe(

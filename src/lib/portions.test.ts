@@ -60,6 +60,17 @@ describe('מה כבר הוצא', () => {
   });
 });
 
+it('המנות והסימונים נזכרים יחד, בשעון אמיתי, ואף אחד מהם לא מוחק את השני', () => {
+  const s = memory();
+  const noon = new Date(2026, 11, 25, 12).getTime();
+  saveServings('a', 8, noon, s);
+  saveTicks('a', LINES, new Set([0]), noon + 1, s);
+  expect(savedServings(noon + HOUR, s)).toEqual({ a: 8 });
+  saveServings('a', 6, noon + 2, s);
+  expect([...savedTicks('a', LINES, noon + HOUR, s)]).toEqual([0]);
+  expect(savedTicks('a', LINES, noon + 20 * HOUR, s).size).toBe(0);
+});
+
 it('בסוף הבישול מתחילים מהתחלה', () => {
   const s = memory();
   saveServings('a', 8, 0, s);

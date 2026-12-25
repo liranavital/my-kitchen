@@ -31,6 +31,13 @@ describe('cook progress', () => {
     expect(getCookProgress('dough', 12 * HOUR, s)?.step).toBe(3);
     expect(getCookProgress('dough', 25 * HOUR, s)).toBeNull();
   });
+  it('בשעון אמיתי: מי שעצרה כבר בשלב השני חוזרת אליו גם אחרי חמש שעות, ולמחרת מתחילים מחדש', () => {
+    const s = memory();
+    const evening = new Date(2026, 11, 25, 17).getTime();
+    setCookProgress({ recipeId: 'stew', step: 1 }, evening, s);
+    expect(getCookProgress('stew', evening + 5 * HOUR, s)?.step).toBe(1);
+    expect(getCookProgress('stew', evening + 15 * HOUR, s)).toBeNull();
+  });
   it('two dishes at once: each keeps its own place, the last one touched comes first', () => {
     const s = memory();
     setCookProgress({ recipeId: 'soup', step: 2 }, 1, s);

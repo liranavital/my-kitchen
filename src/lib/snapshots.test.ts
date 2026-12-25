@@ -50,6 +50,15 @@ describe('סכנה 9: עותקים אוטומטיים', () => {
     vi.restoreAllMocks();
     expect((await app.listSnapshots()).map((s) => s.day)).toEqual(['2026-06-01']);
   });
+
+  it('כשמפנים מקום למה שהיא כתבה, גם התמונות של העותקים מתפנות', async () => {
+    const app = await openApp();
+    await app.openBook();
+    await app.takeSnapshot([recipe({ image: PHOTO })], START);
+    breakStore('recipes', 'put', { times: 1 });
+    await app.saveRecipe(recipe());
+    expect(await images(app)).toEqual([]); // הן הדבר הכבד. בלעדיהן לא התפנה כלום
+  });
 });
 
 describe('daysToKeep', () => {

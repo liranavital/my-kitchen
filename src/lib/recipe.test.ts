@@ -11,6 +11,12 @@ describe('normalizeRecipe', () => {
     expect(normalizeRecipe(soup)).toEqual(soup);
   });
 
+  it('גם "אחד" הוא מספר, והתאריך של הלב לא נעלם', () => {
+    const one: Recipe = { ...soup, servings: 1, prepMinutes: 1, cookMinutes: 1, cookedCount: 1, lastCooked: 77, favorite: false, favoriteAt: 50, updatedAt: 60 };
+    expect(normalizeRecipe(one)).toEqual(one);
+    expect(normalizeRecipe({ ...soup, servings: -2, prepMinutes: Infinity, cookMinutes: -5 })).toMatchObject({ servings: 4, prepMinutes: 0, cookMinutes: 0 });
+  });
+
   it('upgrades a recipe saved by version 1 (category, secretNotes) without losing anything', () => {
     const { categories: _c, tags: _t, notes, ...rest } = soup;
     const old = { ...rest, category: 'soups', secretNotes: notes, cookedCount: 4, lastCooked: 77, image: 'data:image/jpeg;base64,AA' };
@@ -56,6 +62,9 @@ describe('normalizeDraft', () => {
     expect(normalizeDraft(draft)).toEqual(draft);
     // בתיקון של מתכון קיים יש רק מה שהשתנה, ושדה שהתרוקן הוא שינוי
     expect(normalizeDraft({ notes: '', servings: 6 })).toEqual({ notes: '', servings: 6 });
+    // מה שכבר בחרה נשאר: הסוג, וגם "לא יודעת כמה מנות"
+    const chosen = { title: 'א', categories: ['soups'], servingsGuessed: true };
+    expect(normalizeDraft(chosen)).toEqual(chosen);
   });
 
   it('עובר באותו שער כמו מתכון', () => {
@@ -82,6 +91,7 @@ describe('normalizeSource', () => {
   it('accepts only web addresses, and names the site', () => {
     expect(normalizeSource({ url: 'https://www.example.co.il/cake' })).toEqual({ url: 'https://www.example.co.il/cake', site: 'example.co.il' });
     expect(normalizeSource({ url: 'https://example.com/a', site: 'האתר' })?.site).toBe('האתר');
+    expect(normalizeSource({ url: 'http://example.com/a' })?.url).toBe('http://example.com/a');
     for (const bad of ['javascript:alert(1)', 'file:///etc/passwd', 'שלום', '', undefined]) expect(normalizeSource({ url: bad })).toBeUndefined();
   });
 });
@@ -142,11 +152,16 @@ describe('drafts', () => {
     expect(draftHasContent({ title: ' ', ingredients: ['', ' '], categories: ['soups'] })).toBe(false);
     expect(draftHasContent({ ingredients: ['', 'קמח'] })).toBe(true);
   });
+  it('כל דבר אחד שכתבה או צילמה מספיק כדי שהמתכון יחכה לה', () => {
+    for (const only of [{ title: 'עוגה' }, { ingredients: ['קמח'] }, { steps: ['', 'אופים'] }, { notes: 'הסוד' }, { story: 'של סבתא' }, { image: 'data:image/jpeg;base64,AA' }]) expect(draftHasContent(only), Object.keys(only)[0]).toBe(true);
+    expect(draftHasContent({ steps: [' '], notes: ' ', story: '\n' })).toBe(false);
+  });
 });
 
 it('isOnlyPhoto: צילום של דף, בלי מצרכים ובלי הכנה', () => {
   const image = 'data:image/jpeg;base64,AA';
   expect(isOnlyPhoto({ image, ingredients: [], steps: [] })).toBe(true);
   expect(isOnlyPhoto({ image, ingredients: ['2 ביצים'], steps: [] })).toBe(false);
+  expect(isOnlyPhoto({ image, ingredients: [], steps: ['אופים'] })).toBe(false);
   expect(isOnlyPhoto({ ingredients: [], steps: [] })).toBe(false);
 });

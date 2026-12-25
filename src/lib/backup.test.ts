@@ -46,6 +46,11 @@ describe('עותק של הספר', () => {
     expect(huge.text).not.toHaveBeenCalled();
   });
 
+  it('עותק גדול, עם תמונה לכל מתכון, נפתח', async () => {
+    const heavy = { size: 90 * 1024 * 1024, text: async () => buildCopy([full], NOW) } as unknown as File;
+    expect((await readCopy(heavy)).recipes).toEqual([full]);
+  });
+
   it('מתכון שמופיע פעמיים נכנס פעם אחת, בגרסה החדשה', () => {
     const list = [recipe({ title: 'ישן', updatedAt: 1 }), recipe({ title: 'חדש', updatedAt: 3 }), recipe({ title: 'אמצע', updatedAt: 2 })];
     expect(parseCopy(JSON.stringify(list)).map((r) => r.title)).toEqual(['חדש']);
@@ -116,6 +121,21 @@ describe('שליחה', () => {
     expect(await app.waitingCopyAt()).toBeUndefined();
   });
 
+  it('כשאי אפשר לשתף, או שהשיתוף נתקע, העותק באמת יורד לטלפון ואפשר להחזיר ממנו הכול', async () => {
+    const app = await openApp();
+    const urls = new Map<string, File>();
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((file) => (urls.set(`blob:${urls.size}`, file as File), `blob:${urls.size - 1}`));
+    const landed: { name: string; file: File }[] = [];
+    const link = { href: '', download: '', remove() {}, click: () => landed.push({ name: link.download, file: urls.get(link.href)! }) };
+    vi.stubGlobal('document', { createElement: () => link, body: { append() {} } });
+    phone(ok, () => false);
+    expect(await app.sendCopy([full], NOW)).toBe('downloaded');
+    phone(() => Promise.reject(new DOMException('', 'NotAllowedError')));
+    expect(await app.sendCopy([full], NOW)).toBe('downloaded');
+    expect(landed.map((l) => l.name)).toEqual(Array(2).fill('המטבח של אמא - עותק של הספר 25.12.2026.json'));
+    for (const { file } of landed) expect((await readCopy(file)).recipes).toEqual([full]);
+  });
+
   it('באנדרואיד, שלא משתף json, נשלח אותו תוכן כטקסט, יחד עם המכתב', async () => {
     const share = phone(ok, ({ files }) => files[0].name.endsWith('.txt'));
     await (await openApp()).sendCopy([full], NOW);
@@ -156,6 +176,8 @@ describe('copyReminder', () => {
     expect(copyReminder(hers, NOW - 31 * DAY, NOW)).toContain('עותק חדש');
     const quiet = hers.map((r) => ({ ...r, updatedAt: NOW - 90 * DAY }));
     expect(copyReminder(quiet, NOW - 31 * DAY, NOW)).toBeNull();
+    // מספיק מתכון אחד שהשתנה מאז
+    expect(copyReminder([...quiet, hers[0]], NOW - 31 * DAY, NOW)).toContain('עותק חדש');
   });
 });
 
@@ -171,6 +193,9 @@ describe('מה יש בעותק ואין בספר', () => {
     expect(olderVersions([], [version])).toEqual([]);
     // מתכון פתיחה שהאפליקציה עצמה ניסחה מחדש הוא לא שינוי שלה
     expect(olderVersions([starter], [{ ...starter, story: 'נוסח ישן' }])).toEqual([]);
+    // אבל מתכון פתיחה שהיא שינתה כאן, אפשר לחזור לנוסח שהיה
+    const edited = { ...starter, notes: 'שלי', updatedAt: 200 };
+    expect(olderVersions([edited], [starter])).toEqual([{ version: starter, now: edited }]);
   });
 
   it('לבבות ובישולים שחסרים נחשבים משהו להחזיר', () => {
@@ -178,11 +203,17 @@ describe('מה יש בעותק ואין בספר', () => {
     expect(bringsMarks([starter], [{ ...starter, cookedCount: 2 }])).toBe(true);
     expect(bringsMarks([{ ...starter, favoriteAt: 9 }], [{ ...starter, favorite: true, favoriteAt: 5 }])).toBe(false);
     expect(bringsMarks([starter], [starter, recipe({ favorite: true })])).toBe(false);
+    const other = recipe();
+    expect(bringsMarks([starter, other], [{ ...starter, cookedCount: 2 }, other])).toBe(true);
   });
 
   it('טלפון חדש הוא טלפון שיש בו רק את מתכוני הפתיחה', () => {
     expect(isNewBook([starter])).toBe(true);
     for (const touched of [recipe(), { ...starter, updatedAt: 10 }, { ...starter, favorite: true }, { ...starter, cookedCount: 1 }]) expect(isNewBook([starter, touched])).toBe(false);
+  });
+
+  it('מתכון שרק עכשיו הוסיפה הוא שלה, גם בלי לב ובלי שום תיקון', () => {
+    expect(isNewBook([starter, recipe({ favorite: false })])).toBe(false);
   });
 });
 
@@ -194,6 +225,7 @@ describe('מה אומרים', () => {
 
   it('מה קרה בהחזרה', () => {
     expect(mergeText({ added: 3, updated: 0, kept: 12 })).toBe('נוספו 3 מתכונים, 12 כבר היו בספר');
+    expect(mergeText({ added: 2, updated: 0, kept: 0 })).toBe('נוספו שני מתכונים');
     expect(mergeText({ added: 1, updated: 1, kept: 1 })).toBe('נוסף מתכון אחד, מתכון אחד התעדכן, אחד כבר היה בספר');
     expect(mergeText({ added: 0, updated: 2, kept: 0 })).toBe('2 התעדכנו');
     expect(mergeText({ added: 0, updated: 0, kept: 9 })).toBe('כל המתכונים מהעותק כבר בספר');
