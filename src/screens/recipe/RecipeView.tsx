@@ -180,7 +180,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
       {sheet === 'delete' && (
         <Sheet title="להוריד מהספר?" onClose={close}>
           <p>
-            "{recipe.title}" יעבור למתכונים שמחקת. אפשר להחזיר אותו משם, דרך ההגדרות.
+            "{recipe.title}" ירד מהספר. אפשר להחזיר אותו בכל רגע, דרך "הגדרות".
           </p>
           <button className="btn btn-danger btn-block" onClick={onDelete}>
             כן, להוריד

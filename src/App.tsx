@@ -80,7 +80,7 @@ function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps
     try {
       await book.remove(id);
     } catch {
-      return toast('לא הצלחתי להסיר את המתכון. אפשר לנסות שוב.');
+      return toast('לא הצלחתי להוריד את המתכון. אפשר לנסות שוב.');
     }
     navigate('/', true);
     toast('המתכון ירד מהספר', {
@@ -150,7 +150,7 @@ function NotFound() {
   return (
     <div className="empty-page">
       <h1>המתכון הזה לא בספר</h1>
-      <p>אולי הוא נמחק. שאר המתכונים מחכים במקום שלהם.</p>
+      <p>אולי הורדת אותו. שאר המתכונים מחכים במקום שלהם.</p>
       <button className="btn btn-primary" onClick={() => navigate('/', true)}>
         לספר המתכונים
       </button>

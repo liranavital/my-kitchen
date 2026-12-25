@@ -16,14 +16,14 @@ export default function DeletedPanel({ recipes, onRestore }: { recipes: Recipe[]
   if (list.length === 0) return null;
   return (
     <section className="panel">
-      <h2>מתכונים שמחקת</h2>
+      <h2>מתכונים שהורדת</h2>
       <p className="hint">הם מחכים כאן {TRASH_DAYS} יום, למקרה שתתחרטי.</p>
       <ul className="settings-rows">
         {list.map(({ id, recipe, deletedAt }) => (
           <li key={id} className="deleted-row">
             <span>
               <strong>{recipe.title}</strong>
-              <small>נמחק {timeAgo(deletedAt)}</small>
+              <small>ירד מהספר {timeAgo(deletedAt)}</small>
             </span>
             <button
               className="btn btn-ghost btn-sm"

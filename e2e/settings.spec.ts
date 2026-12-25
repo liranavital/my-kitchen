@@ -130,8 +130,8 @@ test('באייפון, מי שכבר כתבה מתכונים בדפדפן מקב�
   await expect(app.locator('.install-steps')).toContainText('שיתוף');
   await expect(warning).toHaveCount(0);
   await go(app, '/recipe/seed-shakshuka/edit');
-  await app.getByLabel('שם המתכון').fill('השקשוקה שלי');
-  await app.getByRole('button', { name: 'שמירה בספר' }).click();
+  await app.getByLabel('איך קוראים למתכון?').fill('השקשוקה שלי');
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
   await expect(app).not.toHaveURL(/edit/);
   await go(app, '/settings');
   await expect(warning).toBeVisible();

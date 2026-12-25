@@ -13,9 +13,12 @@ const photo = {
 
 async function writeRecipe(page: Page, title: string, { notes = '', image = false } = {}) {
   await go(page, '/add');
-  await page.getByRole('button', { name: 'לכתוב מתכון' }).click();
-  await page.getByLabel('שם המתכון').fill(title);
-  if (notes) await page.getByLabel('הסודות של אמא').fill(notes);
+  await page.getByRole('button', { name: /לכתוב מתכון/ }).click();
+  await page.getByLabel('איך קוראים למתכון?').fill(title);
+  if (notes) {
+    await page.getByText('עוד פרטים').click();
+    await page.getByLabel('ההערות שלי').fill(notes);
+  }
   if (image) {
     await page.locator('input[type=file]').setInputFiles(photo);
     await expect(page.locator('.recipe-img[src^="data:image/"]')).toBeVisible();
@@ -23,15 +26,15 @@ async function writeRecipe(page: Page, title: string, { notes = '', image = fals
 }
 
 async function saveRecipe(page: Page, title: string) {
-  await page.getByRole('button', { name: 'שמירה בספר' }).click();
+  await page.getByRole('button', { name: 'לשמור בספר' }).click();
   await expect(page.getByRole('heading', { level: 1, name: title }).first()).toBeVisible();
   await expect(page).toHaveURL(/#\/recipe\//);
 }
 
 async function deleteOpenRecipe(page: Page) {
-  await page.getByRole('button', { name: /מחיק/ }).click();
-  await page.getByRole('button', { name: /מחיק|למחוק|מוחק/ }).last().click();
-  await expect(page.getByText('המתכון הוסר מהספר')).toBeVisible();
+  await page.getByRole('button', { name: 'להוריד מהספר' }).click();
+  await page.getByRole('button', { name: 'כן, להוריד' }).click();
+  await expect(page.getByText('המתכון ירד מהספר')).toBeVisible();
 }
 
 /** כמו טלפון חדש: שום דבר לא נשאר */
@@ -63,7 +66,7 @@ test('מחיקה וביטול מיד', async ({ app }) => {
   await go(app, '/recipe/seed-shakshuka');
   await deleteOpenRecipe(app);
   await expect(card(app, 'שקשוקה')).toHaveCount(0);
-  await app.getByRole('button', { name: 'ביטול' }).click();
+  await app.getByRole('button', { name: 'להחזיר' }).click();
   await expect(card(app, 'שקשוקה')).toHaveCount(1);
   await app.reload();
   await expect(card(app, 'שקשוקה')).toHaveCount(1);
@@ -78,7 +81,7 @@ test('מתכון שנמחק חוזר מההגדרות גם אחרי שהאפלי
   await go(app, '/settings');
   await app.getByRole('button', { name: /להחזיר את שקשוקה/ }).click();
   await expect(app.getByText('המתכון חזר לספר')).toBeVisible();
-  await expect(app.getByRole('heading', { name: 'מתכונים שמחקת' })).toHaveCount(0);
+  await expect(app.getByRole('heading', { name: 'מתכונים שהורדת' })).toHaveCount(0);
   await go(app, '/');
   await expect(card(app, 'שקשוקה')).toHaveCount(1);
 });
@@ -87,8 +90,8 @@ test('מתכון באמצע כתיבה מחכה אחרי שהאפליקציה נ
   await writeRecipe(app, 'עוגת תפוזים', { notes: 'קליפה מגוררת', image: true });
   await expect.poll(() => draftTitles(app)).toEqual(['עוגת תפוזים']);
   await app.reload();
-  await expect(app.getByLabel('שם המתכון')).toHaveValue('עוגת תפוזים');
-  await expect(app.getByLabel('הסודות של אמא')).toHaveValue('קליפה מגוררת');
+  await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('עוגת תפוזים');
+  await expect(app.getByLabel('ההערות שלי')).toHaveValue('קליפה מגוררת');
   await expect(app.locator('.recipe-img[src^="data:image/"]')).toBeVisible();
   await saveRecipe(app, 'עוגת תפוזים');
   await app.reload();
@@ -97,18 +100,18 @@ test('מתכון באמצע כתיבה מחכה אחרי שהאפליקציה נ
 
 test('עריכה של מתכון קיים באמצע מחכה גם היא', async ({ app }) => {
   await go(app, '/recipe/seed-shakshuka/edit');
-  await app.getByLabel('שם המתכון').fill('שקשוקה עם פטה');
+  await app.getByLabel('איך קוראים למתכון?').fill('שקשוקה עם פטה');
   await expect.poll(() => draftTitles(app)).toEqual(['שקשוקה עם פטה']);
   await app.reload();
-  await expect(app.getByLabel('שם המתכון')).toHaveValue('שקשוקה עם פטה');
+  await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('שקשוקה עם פטה');
 });
 
 test('שמירה שנכשלה אומרת את זה, משאירה את מה שנכתב, ולא מציגה את המתכון בספר', async ({ app }) => {
   await writeRecipe(app, 'מרק שלא נשמר');
   await breakRecipes(app);
-  await app.getByRole('button', { name: 'שמירה בספר' }).click();
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
   await expect(app.getByRole('status').filter({ hasText: 'לא הצלחתי לשמור' })).toBeVisible();
-  await expect(app.getByLabel('שם המתכון')).toHaveValue('מרק שלא נשמר');
+  await expect(app.getByLabel('איך קוראים למתכון?')).toHaveValue('מרק שלא נשמר');
   await go(app, '/');
   await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
   await expect(card(app, 'מרק שלא נשמר')).toHaveCount(0);
@@ -185,7 +188,7 @@ test('שינוי בחלון אחד מופיע מיד גם בחלון השני', 
   await go(app, '/recipe/seed-shakshuka');
   await deleteOpenRecipe(app);
   await expect(card(other, 'שקשוקה')).toHaveCount(0);
-  await app.getByRole('button', { name: 'ביטול' }).click();
+  await app.getByRole('button', { name: 'להחזיר' }).click();
   await expect(card(other, 'שקשוקה')).toHaveCount(1);
 });
 
