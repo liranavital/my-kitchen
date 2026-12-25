@@ -10,7 +10,7 @@ import { parseIngredient } from './scale';
 export const VERBS =
   'מערבבים|מערבבת|לערבב|ערבבו|ערבבי|תערבבי|מוסיפים|מוסיפה|להוסיף|הוסיפו|הוסיפי|תוסיפי|מבשלים|מבשלת|לבשל|בשלו|בשלי|תבשלי|אופים|אופה|לאפות|אפו|תאפי|מטגנים|מטגנת|לטגן|טגנו|טגני|תטגני|שמים|שמה|לשים|שימו|שימי|תשימי|' +
   'מחממים|מחממת|לחמם|חממו|חממי|תחממי|קוצצים|קוצצת|לקצוץ|קצצו|קצצי|תקצצי|חותכים|חותכת|לחתוך|חתכו|חתכי|תחתכי|פורסים|לפרוס|מקציפים|מקציפה|להקציף|הקציפו|יוצקים|ליצוק|שופכים|לשפוך|תשפכי|מוזגים|למזוג|' +
-  'מניחים|להניח|הניחו|מגישים|להגיש|מכניסים|מכניסה|להכניס|הכניסו|הכניסי|תכניסי|משרים|להשרות|מקלפים|קולפים|לקלף|תקלפי|מתבלים|לתבל|משמנים|לשמן|מרפדים|לרפד|לשה|ללוש|לושו|מכסים|לכסות|תכסי|משאירים|להשאיר|' +
+  'מניחים|להניח|הניחו|מגישים|להגיש|מכניסים|מכניסה|להכניס|הכניסו|הכניסי|תכניסי|משרים|להשרות|מקלפים|קולפים|לקלף|תקלפי|מתבלים|לתבל|משמנים|לשמן|מרפדים|לרפד|לשה|ללוש|לושו|מכסים|לכסות|תכסי|תשברי|תניחי|תתני|משאירים|להשאיר|' +
   'מחלקים|לחלק|מגלגלים|לגלגל|מצננים|לצנן|מקררים|לקרר|מסננים|לסנן|תסנני|טוחנים|לטחון|מבריקים|להבריק|מברישים|להבריש|שוטפים|לשטוף|מייבשים|לייבש|ממשיכים|להמשיך|מורידים|להוריד|מנמיכים|להנמיך|מגבירים|' +
   'מכבים|לכבות|מוציאים|להוציא|תוציאי|מעבירים|להעביר|מפזרים|לפזר|מורחים|למרוח|מצפים|לצפות|מגררים|לגרר|מועכים|למעוך|כותשים|לכתוש|סוגרים|לסגור|פותחים|לפתוח|ממלאים|למלא|מקפלים|לקפל|מרדדים|לרדד|קורצים|לקרוץ|' +
   'יוצרים|ליצור|עושים|לעשות|טובלים|לטבול|צולים|לצלות|מאדים|לאדות|מרתיחים|להרתיח|ממיסים|להמיס|בוזקים|מקפיאים|להקפיא|מתפיחים|להתפיח|נותנים|לתת|מחכים|לחכות|ממתינים|להמתין|מזליפים|טועמים|לטעום|' +
@@ -24,24 +24,34 @@ export const MEASURE = new RegExp(`(?:^|\\s)(?:${UNITS})(?=$|[\\s,])`);
 
 /* ---------- מילה אחת ---------- */
 
-const plain = (word: string) => word.replace(/[,.;:!?]+$/, '');
+export const plain = (word: string) => word.replace(/[,.;:!?]+$/, '');
 const VERB_WORD = new RegExp(`^(?:${VERBS})$`);
 const UNIT_WORD = new RegExp(`^(?:${UNITS})$`);
-const isVerb = (word: string) => VERB_WORD.test(plain(word));
-const isUnit = (word: string) => UNIT_WORD.test(plain(word));
+export const isVerb = (word: string) => VERB_WORD.test(plain(word));
+export const isUnit = (word: string) => UNIT_WORD.test(plain(word));
+/** הודעה ארוכה חוזרת על אותן מילים, והפענוח של כמות יקר. כל מילה נבדקת פעם אחת */
+const numbers = new Map<string, boolean>();
 /** "אחת" ב"ביצה אחת" שייכת למה שלפניה, ו-"3%" ב"חלב 3%" הוא לא כמות */
-const isNumber = (word: string) => !/%|^אח[דת]$/.test(plain(word)) && parseIngredient(`${plain(word)} x`).qty !== null;
+function isNumber(word: string): boolean {
+  let known = numbers.get(word);
+  if (known === undefined) {
+    known = !/%|^אח[דת]$/.test(plain(word)) && parseIngredient(`${plain(word)} x`).qty !== null;
+    if (numbers.size > 5000) numbers.clear();
+    numbers.set(word, known);
+  }
+  return known;
+}
 /** "וחצי", "ו-3" */
-const withoutAnd = (word: string) => word.replace(/^ו[-־]?(?=.)/, '');
-const isAmount = (word: string) => [word, withoutAnd(word)].some((w) => isNumber(w) || isUnit(w));
+export const withoutAnd = (word: string) => word.replace(/^ו[-־]?(?=.)/, '');
+export const isAmount = (word: string) => [word, withoutAnd(word)].some((w) => isNumber(w) || isUnit(w));
 
 /** אחרי אלה הכמות היא המשך: "קופסה של 400 גרם", "2 או 3 ביצים" */
 const CONNECTORS = new Set(['של', 'או', 'עד', 'בערך', 'עם', 'בלי', 'לפי', 'על', 'כולל', 'כ']);
 /** מצרכים שאומרים גם בלי כמות, ולכן הם סימן שהתחיל מצרך חדש */
-const ALONE = new Set(['ביצה', 'ביצים', 'בצל', 'גזר', 'שום', 'לימון', 'מלח', 'פלפל', 'פפריקה', 'כמון', 'כורכום', 'קינמון', 'פטרוזיליה', 'כוסברה', 'שמיר']);
+export const ALONE = new Set(['ביצה', 'ביצים', 'בצל', 'גזר', 'שום', 'לימון', 'מלח', 'פלפל', 'פפריקה', 'כמון', 'כורכום', 'קינמון', 'פטרוזיליה', 'כוסברה', 'שמיר']);
 /** "מיץ לימון", "שיני שום", "שמן שום" הם מצרך אחד */
-const joinsNext = (word: string) => (COMPOUND_HEADS.has(word) && word !== 'סוכר' && word !== 'קמח') || ['שמן', 'שן', 'שיני', 'מרק', 'לחם', 'ראש'].includes(word);
-const TIME = /^(?:דקות|דקה|דק'|שעה|שעות|שעתיים|מעלות)$/;
+export const joinsNext = (word: string) => (COMPOUND_HEADS.has(word) && word !== 'סוכר' && word !== 'קמח') || ['שמן', 'שן', 'שיני', 'מרק', 'לחם', 'ראש'].includes(word);
+export const TIME = /^(?:דקות|דקה|דק'|שעה|שעות|שעתיים|מעלות)$/;
 
 /** האם במקום הזה מתחיל מצרך עם כמות: "2 כוסות קמח". כמות בלי שם אחריה ("500 גרם") שייכת למה שלפניה */
 function startsAmount(words: string[], i: number): boolean {
@@ -72,8 +82,10 @@ export function splitAmounts(text: string): string[] {
     const [word, before, item] = [words[i], words[i - 1], items.at(-1)!];
     depth += (before.match(/\(/g)?.length ?? 0) - (before.match(/\)/g)?.length ?? 0);
     const named = item.some((w) => !isAmount(w));
-    const alone = ALONE.has(plain(word)) && !text.includes(',') && !joinsNext(before) && !CONNECTORS.has(before);
-    if (depth === 0 && named && (alone || (startsAmount(words, i) && !isPackSize(item, words, i)))) items.push([alone ? word : withAmountFirst(word)]);
+    // "כף מיונז ובצל סגול" הם שניים. "מלח ופלפל" בלי שום כמות הם שורה אחת
+    const bare = item.some(isAmount) ? withoutAnd(word) : word;
+    const alone = ALONE.has(plain(bare)) && !text.includes(',') && !joinsNext(before) && !CONNECTORS.has(before);
+    if (depth === 0 && named && (alone || (startsAmount(words, i) && !isPackSize(item, words, i)))) items.push([alone ? bare : withAmountFirst(word)]);
     else item.push(word);
   }
   return items.map((item) => item.join(' ').replace(/\s*[,;+]$/, ''));
@@ -104,7 +116,7 @@ function splitVerbs(sentence: string): string[] {
   const steps: string[][] = [];
   for (const [i, word] of words.entries()) {
     const verb = verbOf(word);
-    const starts = isVerb(verb) && (infinitive ? !isVerb(withoutAnd(words[i - 1] ?? '')) : !verb.startsWith('ל'));
+    const starts = i !== first && isVerb(verb) && (infinitive ? !isVerb(withoutAnd(words[i - 1] ?? '')) : !verb.startsWith('ל'));
     if (i === 0 || starts || REMEMBERED.test(word)) steps.push([word]);
     else steps.at(-1)!.push(word);
   }
@@ -116,8 +128,11 @@ export const splitSteps = (text: string): string[] => splitSentences(text).flatM
 /* ---------- שם, מצרכים והכנה באותו משפט ---------- */
 
 /** "קציצות לוקחים חצי קילו בשר": כמו הכותרת "מצרכים", רק באמצע המשפט */
-const TAKE = /(?:^|\s)(?:צריך|צריכים|צריכה|לוקחים|קחי|קונים)$/;
-const PLACE = /^(?:ב(?:קערה|סיר|תבנית|מחבת|תנור|מיקסר|בלנדר)|על|עם|אחרי|לפני|כש)/;
+const TAKES = 'צריך|צריכים|צריכה|לוקחים|לוקחת|קחי|תקחי|קונים';
+const TAKE = new RegExp(`(?:^|\\s)(?:${TAKES})$`);
+/** "לוקחים 2 בצלים" ברשימה הוא "2 בצלים" */
+export const withoutTake = (line: string): string => line.replace(new RegExp(`^(?:${TAKES})\\s+`), '');
+const PLACE = /^(?:ב(?:קערה|סיר|תבנית|מחבת|תנור|מיקסר|בלנדר)|ל(?:בלילה|בצק|מילוי|קרם|רוטב|ציפוי)(?![א-ת])|על|עם|אחרי|לפני|כש)/;
 
 /** "עוגת תפוחים 3 תפוחים 2 כוסות קמח" הם שם ורשימה. null כשלא ברור איפה השם נגמר */
 function nameAndList(text: string): string[] | null {
@@ -127,12 +142,14 @@ function nameAndList(text: string): string[] | null {
   const list = words.slice(at);
   // "קמח 2 כוסות סוכר כוס": הכמות באה אחרי השם, וחיתוך היה מערבב ביניהם
   if (at < 0 || isAmount(list.at(-1)!)) return null;
-  const name = colon?.[1] ?? words.slice(0, at).join(' ').replace(TAKE, '').trim();
+  const name = colon?.[1] ?? words.slice(0, at).join(' ').replace(TAKE, '').replace(/[,;]$/, '').trim();
   return [name, list.join(' ')].filter(Boolean);
 }
 
 /** שורה של שם ואחריו לפחות שני מצרכים. שורה רגילה נשארת כמו שהיא */
 export function splitNamedList(line: string): string[] {
+  // "מוסיפים 2 כוסות אורז ו-4 כוסות מים" הוא שלב, ו"מוסיפים" הוא לא שם
+  if (VERB_START.test(line)) return [line];
   const parts = nameAndList(line);
   return parts?.length === 2 && splitAmounts(parts[1]).length > 1 ? parts : [line];
 }
@@ -141,6 +158,8 @@ export function splitNamedList(line: string): string[] {
 export function splitParagraph(text: string): string[] {
   let cooking = false;
   return splitSentences(text).flatMap((sentence) => {
+    // "איך עושים קוסקוס אמיתי?" הוא לא תחילת ההכנה
+    if (sentence.endsWith('?')) return [sentence];
     const words = sentence.split(' ');
     const verb = words.findIndex((w) => isVerb(w) || isVerb(withoutAnd(w)));
     if (cooking || verb === 0) {
@@ -148,11 +167,28 @@ export function splitParagraph(text: string): string[] {
       return splitVerbs(sentence);
     }
     const head = (verb < 0 ? words : words.slice(0, verb)).join(' ').replace(/[,;]$/, '');
+    // "ריבת תותים: על כל קילו שמים...": אחרי הנקודתיים מגיע שלב, ולא רשימה
+    const opening = verb > 0 && head.match(/^([^:]{2,60}:)\s+(.+)$/);
+    if (opening && PLACE.test(opening[2])) {
+      cooking = true;
+      return [opening[1], ...splitVerbs(sentence.slice(opening[1].length).trim())];
+    }
     const parts = nameAndList(head);
     if (verb < 0) return parts ?? [sentence];
     cooking = true;
+    const joined = !isVerb(words[verb]);
+    if (joined && !parts) return [sentence];
+    if (parts && joined) {
+      // "לוקחים 3 תפוחי אדמה ומגררים": בלי המצרך נשאר "ומגררים", ולכן המשפט נשאר שלם
+      const at = words.findIndex((_, i) => startsAmount(words, i));
+      const from = at > 0 && TAKE.test(words[at - 1]) ? at - 1 : at;
+      if (splitAmounts(parts.at(-1)!).length === 1) return [words.slice(0, from).join(' '), ...splitVerbs(words.slice(from).join(' '))].filter(Boolean);
+      words[verb] = withoutAnd(words[verb]);
+    }
+    // סיפור ארוך ואחריו הוראות: "זה הקוסקוס שסיפרתי לך עליו שמים 2 כוסות"
+    const story = verb > 6 && words.some((_, i) => i > verb && startsAmount(words, i));
     // "בקערה גדולה מערבבים" הוא שלב אחד. "מרק עדשים מטגנים בצל" הוא שם ואחריו שלב
-    if (!parts && (PLACE.test(head) || words.slice(0, verb).some(isAmount) || verb > 6)) return [sentence];
+    if (!parts && (PLACE.test(head) || words.slice(0, verb).some(isAmount) || (verb > 6 && !story))) return [sentence];
     return [...(parts ?? [head]), ...splitVerbs(words.slice(verb).join(' '))];
   });
 }

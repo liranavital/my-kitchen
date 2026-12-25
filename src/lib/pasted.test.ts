@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURES } from '../test/fixtures';
-import { understandPaste, withPageDetails } from './pasted';
+import { MESSAGES, NOT_RECIPES } from '../test/messages';
+import { understandPaste, whatToCheck, withPageDetails, type PastedText } from './pasted';
 import { recipeLinkText, recipeToShareText } from './share';
 import { encodeRecipe } from './shareLink';
 
@@ -33,6 +34,56 @@ describe('understandPaste', () => {
     expect(understandPaste(message)).toEqual({ kind: 'shared', data });
     expect(understandPaste(recipeLinkText(FIXTURES[0], `https://app.example.com/#/import/${data}`))).toEqual({ kind: 'shared', data });
   });
+});
+
+describe('הודעות אמיתיות, מהטקסט ועד מה שאומרים לה', () => {
+  const read = (text: string) => understandPaste(text) as PastedText;
+  const said = ({ draft, more, unsure }: PastedText) => whatToCheck(draft, { unsure, more: more.length });
+
+  it.each(MESSAGES)('$about', (m) => {
+    const got = read(m.text);
+    expect(got.isRecipe).toBe(true);
+    expect({ title: got.draft.title, ingredients: got.draft.ingredients, steps: got.draft.steps }).toEqual({ title: m.title, ingredients: m.ingredients, steps: m.steps });
+    expect(got.more.map((r) => r.title)).toEqual(m.more ?? []);
+    if (m.notes !== undefined) expect(got.draft.notes).toBe(m.notes);
+    if (m.check) expect(said(got)).not.toContain('מילאתי בשבילך');
+    else expect(said(got)).toContain('מילאתי בשבילך');
+  });
+
+  it.each(MESSAGES)('שום מצרך, כמות או שלב לא הלכו לאיבוד: $about', (m) => {
+    const { draft, more } = read(m.text);
+    const kept = [draft, ...more].flatMap((d) => [d.title, ...d.ingredients!, ...d.steps!, d.notes]).join('\n');
+    const amounts = m.text.split('\n').map((l) => l.replace(/^\[.*?\]|^\d+\. |^מתכון \d/, '')).join('\n').match(/[\d¼½¾]+|כוס\S*|כפ?ו?י?ת?(?= )|קופס\S+|חביל\S+|חצי|רבע/g) ?? [];
+    for (const amount of amounts) expect(kept, amount).toContain(amount);
+  });
+
+  it.each(NOT_RECIPES)('לא מתכון: %s', (text) => expect(understandPaste(text)).toMatchObject({ isRecipe: false }));
+
+  it('מתכון שהאפליקציה עצמה שולחת חוזר בדיוק כמו שהיה, בלי מצרכים שנוספו מתוך השלבים', () => {
+    for (const r of FIXTURES) expect(read(recipeToShareText({ ...r, createdAt: 1, updatedAt: 1 })), r.title).toMatchObject({ draft: { title: r.title, ingredients: r.ingredients, steps: r.steps }, more: [], unsure: false });
+  });
+
+  // הגבול רחב כי מכונת הבדיקות עמוסה לפעמים. ביטוי שהזמן שלו ריבועי היה לוקח כאן דקות
+  it('הודעה ענקית שהודבקה בטעות לא תוקעת את הטלפון', { timeout: 60_000 }, () => {
+    for (const piece of ['מילה ', '2 ', 'כוס ', 'מערבבים, ', '2 כוסות קמח\n', 'היי אמא מה שלומך ', 'הבטחתי לך את זה כבר אתמול בטלפון כשדיברנו\n', 'לוקחים 3 תפוחי אדמה ומגררים. ', 'סלט כרוב\n2 כרובים\nכף סוכר\nקוצצים\n', '30 - ', '(', 'א: ', 'מתכון של ', '😘']) {
+      const started = performance.now();
+      understandPaste(piece.repeat(100_000 / piece.length));
+      expect(performance.now() - started, piece).toBeLessThan(5000);
+    }
+  });
+});
+
+describe('whatToCheck', () => {
+  const draft = { title: 'מרק', ingredients: ['2 גזרים'], steps: ['מבשלים'] };
+  it.each([
+    [draft, {}, 'מילאתי בשבילך. כדאי לעבור ולבדוק.'],
+    [draft, { unsure: true }, 'כתבתי מה שהבנתי. כדאי לבדוק שלא חסר שום מצרך.'],
+    [{ ...draft, title: '' }, { unsure: true }, 'כתבתי מה שהבנתי. נשאר להשלים את השם.'],
+    [{ ...draft, ingredients: [] }, {}, 'כתבתי מה שהבנתי. נשאר להשלים את המצרכים.'],
+    [{}, {}, 'כתבתי מה שהבנתי. נשאר להשלים את השם, את המצרכים ואת ההכנה.'],
+    [draft, { more: 1 }, 'היו כאן שני מתכונים. זה הראשון, והשני מחכה לך ב"הוספה".'],
+    [draft, { more: 2 }, 'היו כאן 3 מתכונים. זה הראשון, והשאר מחכים לך ב"הוספה".'],
+  ])('%j %j', (d, about, text) => expect(whatToCheck(d, about)).toBe(text));
 });
 
 describe('withPageDetails', () => {
