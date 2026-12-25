@@ -372,8 +372,13 @@ function splitBrackets(line: string): string[] {
   return m && !hasVerb(m[1]) && items.length > 2 && items.filter(looksLikeIngredient).length > 1 ? [m[1], m[2]] : [line];
 }
 
+/** "הכי טעים בעולם, לוקחים קילו כנפיים": מחמאה היא לא שם ולא מצרך */
+const PRAISE = '(?:זה |יצא |יוצא )?(?:הכי |ממש |פשוט |כל כך )?(?:טעים|טעימה|טעימים|מושלם|מושלמת|מדהים|מדהימה|פצצה)(?: (?:בעולם|שיש|ביותר|ממש|מאוד|בטירוף))*';
+const PRAISE_FIRST = new RegExp(`^(${PRAISE})\\s*[!.,]+\\s*(?=[א-ת\\d])`);
+const ONLY_PRAISE = new RegExp(`^${PRAISE}[\\s!.,]*$`);
+
 function toLines(raw: string): Line[] {
-  const lines = withoutSpeakers(raw.split(/\r?\n/).map((l) => l.replace(CHAT_PREFIX, '').replace(SPEAKER, ''))).flatMap(splitBrackets)
+  const lines = withoutSpeakers(raw.split(/\r?\n/).map((l) => l.replace(CHAT_PREFIX, '').replace(SPEAKER, ''))).flatMap((l) => l.replace(PRAISE_FIRST, '$1\n').split('\n')).flatMap(splitBrackets)
     .map((l) => ({ text: cleanLine(l), tail: l.match(TRAILING_EMOJI)?.[0].trimEnd() ?? '', numbered: /^[\s*_\u200e\u200f]*(?:\d{1,2}\s*[.)](?!\d)|\d\uFE0F?\u20E3|שלב\s*\d)/.test(l) }))
     .filter((l) => l.text && !NOISE.test(l.text));
 
@@ -546,6 +551,10 @@ export function parseRecipeText(raw: string): ParsedRecipeText {
     /** עוד לא התחילו לבשל: כאן מברכים, מספרים, ואומרים איך קוראים למתכון */
     cooking ||= section !== 'none' || line.numbered || VERB_START.test(text);
     // "ראש חודש שמח" הוא ברכה, גם אם "ראש" הוא מידה
+    if (!cooking && ONLY_PRAISE.test(text)) {
+      notes.push(text + line.tail);
+      continue;
+    }
     if (!cooking && isChatter(text) && (!looksLikeIngredient(text) || !/[א-ת]/.test(withoutHello(text)))) {
       const { hello, rest } = splitGreeting(text);
       const name = nameInside(hello);
