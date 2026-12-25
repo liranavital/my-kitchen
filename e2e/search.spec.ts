@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, go, test } from './app';
+import { auditScreen } from './audit';
 
 const search = (app: Page, query: string) => app.getByRole('searchbox').fill(query);
 const cards = (app: Page) => app.locator('.recipe-card');
@@ -53,3 +54,25 @@ test('שום דבר לא מתאים: הסבר קצר והוספת מתכון', a
   await app.getByRole('button', { name: 'הוספת מתכון' }).click();
   await expect(app.getByRole('heading', { name: 'מתכון חדש' })).toBeVisible();
 });
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`תוצאות החיפוש ומה שיש בבית קריאים גם בטקסט גדול במסך צר: ${scheme}`, async ({ app }) => {
+    await app.setViewportSize({ width: 320, height: 844 });
+    await app.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await app.evaluate(() => localStorage.setItem('mk:textSize', 'xlarge'));
+    await app.reload();
+    for (const query of ['לביבות', 'פיתה', 'שקולד', 'זזזזזז']) {
+      await search(app, query);
+      await app.waitForTimeout(150);
+      expect.soft(await auditScreen(app), query).toEqual([]);
+    }
+    await go(app, '/what');
+    await app.getByRole('button', { name: 'לפי מה שיש בבית' }).click();
+    await app.getByRole('button', { name: 'קישואים' }).click();
+    await expect(app.locator('.row-card').first()).toBeVisible();
+    expect.soft(await auditScreen(app), 'לא קרוב').toEqual([]);
+    await app.getByRole('button', { name: 'ביצים' }).click();
+    await app.waitForTimeout(150);
+    expect.soft(await auditScreen(app), 'חסר קצת').toEqual([]);
+  });
+}
