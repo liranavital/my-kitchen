@@ -5,7 +5,7 @@ import KitchenHeader from '../../components/KitchenHeader';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
 import { sceneUrl } from '../../lib/art';
-import { createDraft, deleteDraft, listDrafts, restoreDraft, type StoredDraft } from '../../lib/drafts';
+import { createDraft, deleteDraft, draftName, restoreDraft, unfinishedRecipes, type StoredDraft } from '../../lib/drafts';
 import { draftHasContent } from '../../lib/recipe';
 import { scanStatus } from '../../lib/scanClient';
 import { takeShared } from '../../lib/shareTarget';
@@ -75,19 +75,17 @@ function Choice({ icon, tone, title, text, onClick }: { icon: IconName; tone: st
   );
 }
 
-const nameOf = ({ draft }: StoredDraft) => draft.title?.trim() || draft.ingredients?.[0] || 'מתכון בלי שם';
-
 /** מתכונים שהתחילה ועוד לא שמרה */
 function Unfinished() {
   const toast = useToast();
   const [drafts, setDrafts] = useState<StoredDraft[]>([]);
-  const load = () => listDrafts().then((all) => setDrafts(all.filter((d) => !d.recipeId && draftHasContent(d.draft))));
+  const load = () => unfinishedRecipes().then(setDrafts);
   useEffect(() => void load(), []);
 
   const remove = async (d: StoredDraft) => {
     await deleteDraft(d.id);
     await load();
-    toast(`"${nameOf(d)}" ירד מהרשימה`, {
+    toast(`"${draftName(d)}" ירד מהרשימה`, {
       label: 'להחזיר',
       onClick: () =>
         restoreDraft(d).then(load, () => toast('לא הצלחתי להחזיר אותו. אפשר לנסות שוב.')),
@@ -102,9 +100,9 @@ function Unfinished() {
         {drafts.map((d) => (
           <li key={d.id}>
             <button className="unfinished-open" onClick={() => navigate(`/new/${d.id}`)}>
-              <span className="unfinished-kicker">להמשיך:</span> {nameOf(d)}
+              <span className="unfinished-kicker">להמשיך:</span> {draftName(d)}
             </button>
-            <button className="round-btn" aria-label={`להסיר את ${nameOf(d)}`} onClick={() => remove(d)}>
+            <button className="round-btn" aria-label={`להסיר את ${draftName(d)}`} onClick={() => remove(d)}>
               <Icon name="trash" size={24} />
             </button>
           </li>

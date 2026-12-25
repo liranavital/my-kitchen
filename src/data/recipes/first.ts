@@ -12,7 +12,7 @@ export const FIRST_RECIPES: BookRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 25,
     servings: 4,
-    favorite: true,
+    favorite: false,
     ingredients: [
       '3 כפות שמן זית',
       '1 בצל בינוני קצוץ',
@@ -35,7 +35,7 @@ export const FIRST_RECIPES: BookRecipe[] = [
       'מכסים ומבשלים 6-8 דקות, עד שהחלבון יציב והחלמון עוד רך.',
       'מפזרים פטרוזיליה ומגישים מיד עם חלה טרייה או לחם טוב לנגב.',
     ],
-    notes: 'הסוד הוא העגבניות – רק בשלות מאוד, כמעט רכות. וחצי כפית סוכר מאזנת את החמיצות. אל תתפתו לערבב אחרי שהביצים בפנים!',
+    notes: 'הסוד הוא העגבניות – רק בשלות מאוד, כמעט רכות. וחצי כפית סוכר מאזנת את החמיצות. לא להתפתות לערבב אחרי שהביצים בפנים!',
   },
   {
     id: 'seed-chicken-soup',
@@ -47,7 +47,7 @@ export const FIRST_RECIPES: BookRecipe[] = [
     prepMinutes: 20,
     cookMinutes: 120,
     servings: 8,
-    favorite: true,
+    favorite: false,
     ingredients: [
       '1 עוף שלם חתוך ל-8 חלקים (או 1.5 ק"ג כרעיים)',
       '4 ליטר מים',
@@ -142,7 +142,7 @@ export const FIRST_RECIPES: BookRecipe[] = [
     prepMinutes: 10,
     cookMinutes: 40,
     servings: 12,
-    favorite: true,
+    favorite: false,
     ingredients: [
       'לעוגה:',
       '2 כוסות קמח תופח',

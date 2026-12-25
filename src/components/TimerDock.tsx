@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { navigate, type Route } from '../hooks/useHashRoute';
 import { useTimers } from '../hooks/useTimers';
 import { formatClock, remainingSeconds, type KitchenTimer } from '../lib/timers';
+import { keepNumbers } from '../lib/text';
 import Icon from './Icon';
 import Portal from './Portal';
 import Sheet from './Sheet';
 import './timers.css';
+
+const cookPath = (id: string) => `/recipe/${encodeURIComponent(id)}/cook`;
 
 /** הטיימרים שרצים, בתחתית כל מסך. לחיצה על טיימר פותחת את מה שאפשר לעשות איתו */
 export default function TimerDock({ route }: { route: Route }) {
@@ -14,6 +17,9 @@ export default function TimerDock({ route }: { route: Route }) {
   const ringing = timers.filter((t) => t.ringing);
   const running = timers.filter((t) => !t.ringing);
   const open = running.find((t) => t.id === openId);
+  const isOpenNow = (id: string) => route.name === 'cook' && route.id === id;
+  /** המתכון שמצלצל, אם היא עכשיו במסך אחר */
+  const backTo = ringing.map((t) => t.recipeId).find((id) => id && !isOpenNow(id));
 
   // מפנים מקום בתחתית המסך לפי הגובה האמיתי, גם עם כמה טיימרים וטקסט גדול
   const dock = useRef<HTMLDivElement>(null);
@@ -47,6 +53,7 @@ export default function TimerDock({ route }: { route: Route }) {
 
       {open && (
         <Sheet title={open.detail ?? 'טיימר'} onClose={() => setOpenId(null)}>
+          {open.about && <p className="hint center">{open.about}</p>}
           <p className="timer-big">{formatClock(remainingSeconds(open, now))}</p>
           <div className="timer-more">
             <button className="btn btn-ghost" onClick={() => addMinutes(open.id, 1)}>
@@ -59,12 +66,12 @@ export default function TimerDock({ route }: { route: Route }) {
           <button className="btn btn-block" onClick={() => togglePause(open.id)}>
             {open.pausedRemaining !== null ? 'להמשיך את הטיימר' : 'לעשות הפסקה'}
           </button>
-          {open.recipeId && !(route.name === 'cook' && route.id === open.recipeId) && (
+          {open.recipeId && !isOpenNow(open.recipeId) && (
             <button
               className="btn btn-block"
               onClick={() => {
                 setOpenId(null);
-                navigate(`/recipe/${encodeURIComponent(open.recipeId!)}/cook`);
+                navigate(cookPath(open.recipeId!));
               }}
             >
               לחזור לבישול
@@ -82,7 +89,21 @@ export default function TimerDock({ route }: { route: Route }) {
         </Sheet>
       )}
 
-      {ringing.length > 0 && <TimeIsUp timers={ringing} onStop={stopRinging} onMore={() => ringing.forEach((t) => addMinutes(t.id, 2))} />}
+      {ringing.length > 0 && (
+        <TimeIsUp
+          timers={ringing}
+          onStop={stopRinging}
+          onMore={() => ringing.forEach((t) => addMinutes(t.id, 2))}
+          onBack={
+            backTo
+              ? () => {
+                  stopRinging();
+                  navigate(cookPath(backTo));
+                }
+              : undefined
+          }
+        />
+      )}
     </>
   );
 }
@@ -97,7 +118,7 @@ function TimerName({ timer }: { timer: KitchenTimer }) {
 }
 
 /** באייפון אין רטט לאתרים, לכן ההתראה ממלאת את כל המסך ואי אפשר לפספס אותה */
-function TimeIsUp({ timers, onStop, onMore }: { timers: KitchenTimer[]; onStop: () => void; onMore: () => void }) {
+function TimeIsUp({ timers, onStop, onMore, onBack }: { timers: KitchenTimer[]; onStop: () => void; onMore: () => void; onBack?: () => void }) {
   const stop = useRef<HTMLButtonElement>(null);
   useEffect(() => stop.current?.focus(), []);
   // הזמן ממשיך להיספר, כדי שתדעי כמה דקות עברו אם לא היית ליד הטלפון
@@ -110,14 +131,19 @@ function TimeIsUp({ timers, onStop, onMore }: { timers: KitchenTimer[]; onStop: 
           <h2>הזמן נגמר!</h2>
           {timers.map((t) => (
             <p key={t.id}>
-              {t.label}
-              {t.detail && ` · ${t.detail}`}
+              {keepNumbers(t.about ?? t.label)}
+              {t.detail && <strong>{t.detail}</strong>}
             </p>
           ))}
           {late >= 1 && <p>{late === 1 ? 'לפני דקה' : `לפני ${late} דקות`}</p>}
           <button ref={stop} className="btn btn-light btn-xl" onClick={onStop}>
             לעצור את הצלצול
           </button>
+          {onBack && (
+            <button className="btn btn-glass btn-block" onClick={onBack}>
+              לחזור לבישול
+            </button>
+          )}
           <button className="btn btn-glass btn-block" onClick={onMore}>
             עוד 2 דקות
           </button>

@@ -87,3 +87,26 @@ test('תמונה שמוסיפים נשמרת עם המתכון', async ({ app })
   await app.reload();
   await expect(app.locator('img.recipe-hero')).toHaveAttribute('src', /^data:image\/jpeg/);
 });
+
+test('שורה שיצאה בטעות חוזרת למקום שלה', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka/edit');
+  const second = app.getByLabel('מצרך 2', { exact: true });
+  const text = await second.inputValue();
+  await app.getByRole('button', { name: `להסיר: ${text}` }).click();
+  await expect(second).not.toHaveValue(text);
+  await app.getByRole('button', { name: 'להחזיר' }).click();
+  await expect(second).toHaveValue(text);
+});
+
+test('כפתורי הסדר מופיעים רק כשמבקשים אותם', async ({ app }) => {
+  await go(app, '/recipe/seed-shakshuka/edit');
+  const second = app.getByLabel('שלב 2', { exact: true });
+  const text = await second.inputValue();
+  await second.click();
+  await expect(app.getByRole('button', { name: 'למעלה' })).toHaveCount(0);
+  await app.getByRole('button', { name: 'לשנות את הסדר' }).last().click();
+  await app.getByRole('button', { name: 'למעלה' }).nth(1).click();
+  await expect(app.getByLabel('שלב 1', { exact: true })).toHaveValue(text);
+  await app.getByRole('button', { name: 'סיימתי לסדר' }).click();
+  await expect(app.getByRole('button', { name: 'למעלה' })).toHaveCount(0);
+});

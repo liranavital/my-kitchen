@@ -3,6 +3,18 @@
   display: inline-block;
 }
 
+/* מה שמיוחד היום: נר של חנוכה, ערב שבת, מה שבישלה אתמול */
+.special-day {
+  margin: 14px 0 4px;
+  color: var(--accent-text);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+}
+.home-searching {
+  padding-top: calc(var(--safe-top) + 6px);
+}
+
 .kitchen-window {
   width: 9.4rem;
   max-width: 40vw;
@@ -179,6 +191,15 @@
   background: var(--gold-btn);
   color: var(--gold-ink);
   text-align: start;
+}
+.resume-writing {
+  border: 1.5px solid var(--separator);
+  background: var(--bg-elev);
+  color: var(--label);
+  box-shadow: var(--shadow-1);
+}
+.resume-writing > .icon {
+  color: var(--accent-text);
 }
 .resume span {
   flex: 1;

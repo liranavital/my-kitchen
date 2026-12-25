@@ -77,3 +77,42 @@ test('המסך נשאר דלוק כל עוד מבשלים, ומשתחרר ביצ
   await page.getByRole('button', { name: 'יציאה' }).click();
   await expect.poll(locks).toBe(0);
 });
+
+test('הצלצול אומר מה מוכן, ומחזיר לבישול בלחיצה אחת', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '1'));
+  await page.clock.install({ time: new Date('2026-12-22T10:00:00+02:00') });
+  await page.goto(`/#${COOK}`);
+  await page.getByRole('button', { name: 'טיימר ל-5 דקות' }).click();
+  await go(page, '/shopping');
+  await page.clock.runFor(5 * 60_000 + 1000);
+  const alert = page.getByRole('alertdialog', { name: 'הזמן נגמר' });
+  await expect(alert).toContainText('ומטגנים את הבצל 5 דקות');
+  await alert.getByRole('button', { name: 'לחזור לבישול' }).click();
+  await expect(alert).toBeHidden();
+  await expect(page.getByText('שלב 1 מתוך')).toBeVisible();
+});
+
+test('הטיימר מציע את הזמן של השלב, ולא את הזמן של כל המתכון', async ({ app }) => {
+  await go(app, COOK);
+  await app.getByRole('button', { name: 'טיימר', exact: true }).click();
+  await expect(app.getByRole('button', { name: '5 דקות, כמו בשלב הזה' })).toBeVisible();
+  await expect(app.getByRole('button', { name: /כמו במתכון/ })).toHaveCount(0);
+});
+
+test('"להקריא" מקריא בלחיצה אחת, וממשיך בשלב הבא', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mk:welcomed', '1');
+    const said: string[] = [];
+    Object.assign(window, { said });
+    speechSynthesis.speak = (u) => void said.push(u.text);
+  });
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+  await page.goto(`/#${COOK}`);
+  await page.getByRole('button', { name: 'להקריא' }).click();
+  expect(await said()).toHaveLength(1);
+  await page.getByRole('button', { name: 'הבא' }).click();
+  await expect.poll(said).toHaveLength(2);
+  await page.getByRole('button', { name: 'להפסיק' }).click();
+  await page.getByRole('button', { name: 'הבא' }).click();
+  expect(await said()).toHaveLength(2);
+});

@@ -179,56 +179,13 @@
 }
 .timer-own {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin: 18px 0 10px;
 }
 .timer-own .input {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
-}
-
-.hands-switch {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  min-height: 84px;
-  padding: 14px 18px;
-  border: 2px solid var(--separator);
-  border-radius: var(--r-md);
-  background: var(--bg-elev);
-  text-align: start;
-}
-.hands-switch + .hands-switch {
-  margin-top: 12px;
-}
-.hands-switch .icon {
-  flex-shrink: 0;
-  color: var(--accent-text);
-}
-.hands-switch span {
-  flex: 1;
-}
-.hands-switch small {
-  display: block;
-  margin-top: 2px;
-  color: var(--label-2);
-  font-size: var(--text-m);
-}
-.hands-switch em {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--fill);
-  font-size: var(--text-m);
-  font-style: normal;
-  font-weight: 700;
-}
-.hands-switch[aria-checked='true'] {
-  border-color: var(--olive);
-}
-.hands-switch[aria-checked='true'] em {
-  background: var(--olive);
-  color: #fff;
 }
 
 /* ---------- סוף הבישול ---------- */

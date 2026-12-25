@@ -130,6 +130,8 @@ export interface KitchenTimer {
   label: string;
   /** שם המתכון, לטיימר שהופעל מתוך בישול */
   detail?: string;
+  /** מה קורה בשלב, במילים שלו: "ומטגנים את הבצל 5 דקות". כשמצלצל, "שלב 1" לא אומר לה כלום */
+  about?: string;
   recipeId?: string;
   /** שניות */
   total: number;

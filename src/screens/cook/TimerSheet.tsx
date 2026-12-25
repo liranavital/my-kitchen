@@ -4,18 +4,19 @@ import { formatMinutes } from '../../lib/timers';
 
 const QUICK = [5, 10, 15, 20, 30, 45, 60, 90];
 
-export default function TimerSheet({ cookMinutes, onStart, onClose }: { cookMinutes: number; onStart: (minutes: number) => void; onClose: () => void }) {
+/** stepMinutes: הזמנים שכתובים בשלב שעל המסך. זמן הבישול של כל המתכון רק היה מבלבל כאן */
+export default function TimerSheet({ stepMinutes, onStart, onClose }: { stepMinutes: number[]; onStart: (minutes: number) => void; onClose: () => void }) {
   const [own, setOwn] = useState('');
   const minutes = Number(own);
   return (
     <Sheet title="טיימר לכמה זמן?" onClose={onClose}>
-      {cookMinutes > 0 && !QUICK.includes(cookMinutes) && (
-        <button className="btn btn-gold btn-xl" onClick={() => onStart(cookMinutes)}>
-          {formatMinutes(cookMinutes)}, כמו במתכון
+      {stepMinutes.map((m) => (
+        <button key={m} className="btn btn-gold btn-xl" onClick={() => onStart(m)}>
+          {formatMinutes(m)}, כמו בשלב הזה
         </button>
-      )}
+      ))}
       <div className="timer-quick">
-        {QUICK.map((m) => (
+        {QUICK.filter((m) => !stepMinutes.includes(m)).map((m) => (
           <button key={m} className="btn btn-ghost" onClick={() => onStart(m)}>
             {formatMinutes(m)}
           </button>

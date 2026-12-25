@@ -106,6 +106,11 @@ export async function listDrafts(): Promise<StoredDraft[]> {
   return all.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
+/** מתכונים חדשים שהתחילה לכתוב ועוד לא שמרה בספר */
+export const unfinishedRecipes = async (): Promise<StoredDraft[]> => (await listDrafts()).filter((d) => !d.recipeId && draftHasContent(d.draft));
+
+export const draftName = ({ draft }: StoredDraft): string => draft.title?.trim() || draft.ingredients?.[0] || 'מתכון בלי שם';
+
 /** מחזיר טיוטה שהוסרה, בדיוק כמו שהייתה */
 export async function restoreDraft(entry: StoredDraft): Promise<void> {
   closed.delete(entry.id);

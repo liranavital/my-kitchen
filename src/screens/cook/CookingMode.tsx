@@ -6,17 +6,17 @@ import Sheet from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
 import { goBack } from '../../hooks/useHashRoute';
 import { useTimers } from '../../hooks/useTimers';
-import { speak, stopSpeaking, useVoiceCommands } from '../../hooks/useVoice';
+import { speak, speechRecognitionSupported, speechSynthesisSupported, stopSpeaking, useVoiceCommands } from '../../hooks/useVoice';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { clearCookProgress, getCookProgress, setCookProgress } from '../../lib/cookProgress';
 import { scaleIngredients } from '../../lib/scale';
 import { ingredientsForStep } from '../../lib/stepIngredients';
 import { cookSteps } from '../../lib/steps';
 import { keepNumbers } from '../../lib/text';
+import { timerAbout } from '../../lib/timerAbout';
 import { detectDurations, formatMinutes, type DetectedDuration } from '../../lib/timers';
 import type { VoiceCommand } from '../../lib/voice';
 import CookFinish from './CookFinish';
-import HandsFree, { handsFreeSupported } from './HandsFree';
 import TimerSheet from './TimerSheet';
 import './cook.css';
 
@@ -44,7 +44,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
     return saved && saved.step < steps.length ? saved.step : 0;
   });
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
-  const [sheet, setSheet] = useState<'ingredients' | 'timer' | 'hands' | null>(null);
+  const [sheet, setSheet] = useState<'ingredients' | 'timer' | null>(null);
   const [readAloud, setReadAloud] = useState(false);
   const [voiceOn, setVoiceOn] = useState(false);
 
@@ -68,13 +68,20 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
   const timeText = (d: DetectedDuration) => formatMinutes(Math.round(d.seconds / 60)) || d.text;
   /** שני זמנים באותו שלב ("20 דקות, להפוך, ועוד 40") הם שני טיימרים, והשם מבדיל ביניהם */
   const timerName = (d: DetectedDuration) => (durations.length > 1 ? `שלב ${index + 1}, ${timeText(d)}` : `שלב ${index + 1}`);
-  const startTimer = (seconds: number, label: string) => timers.start({ label, seconds, detail: recipe.title, recipeId: recipe.id });
+  const startTimer = (seconds: number, label: string, about?: string) => timers.start({ label, seconds, about, detail: recipe.title, recipeId: recipe.id });
+  const startStepTimer = (d: DetectedDuration) => startTimer(d.seconds, timerName(d), timerAbout(step.text, d));
+  /** לחיצה אחת מקריאה את השלב, וממשיכה להקריא כל שלב חדש. עוד לחיצה מפסיקה */
+  const toggleReading = () => {
+    setReadAloud(!readAloud);
+    if (readAloud) stopSpeaking();
+    else read(index);
+  };
 
   const voice = useVoiceCommands(voiceOn, (command: VoiceCommand) => {
     if (command === 'next') goTo(index + 1);
     if (command === 'prev') goTo(index - 1);
     if (command === 'repeat') read(index);
-    if (command === 'timer' && durations[0]) startTimer(durations[0].seconds, timerName(durations[0]));
+    if (command === 'timer' && durations[0]) startStepTimer(durations[0]);
     if (command === 'ingredients') setSheet('ingredients');
     if (command === 'steps') setSheet(null);
     if (command === 'stop') {
@@ -146,7 +153,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
                 <Icon name="check" /> הטיימר פועל
               </p>
             ) : (
-              <button key={d.index} className="btn btn-gold btn-xl" onClick={() => startTimer(d.seconds, timerName(d))}>
+              <button key={d.index} className="btn btn-gold btn-xl" onClick={() => startStepTimer(d)}>
                 <Icon name="timer" size={28} /> טיימר ל-{timeText(d)}
               </button>
             );
@@ -161,7 +168,21 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
             </ul>
           )}
           {index === 0 && <p className="hint">{wake.locked ? 'המסך יישאר דלוק עד הסוף.' : wake.supported ? '' : 'בטלפון הזה המסך עלול לכבות. נגיעה קטנה מדי פעם תשאיר אותו דלוק.'}</p>}
-          {voiceOn && <p className="hint">{voice.heard ? `שמעתי: "${voice.heard}"` : 'אפשר לומר "הבא"'}</p>}
+          {voiceOn ? (
+            <p className="hint">
+              {voice.heard ? `שמעתי: "${voice.heard}"` : 'אני מקשיבה. אפשר לומר "הבא", "הקודם" או "שוב".'}{' '}
+              <button className="link-btn" onClick={() => setVoiceOn(false)}>
+                להפסיק להקשיב
+              </button>
+            </p>
+          ) : (
+            index === 0 &&
+            speechRecognitionSupported() && (
+              <button className="link-btn" onClick={() => setVoiceOn(true)}>
+                הידיים בבצק? אפשר להתקדם בקול
+              </button>
+            )
+          )}
         </article>
       </div>
 
@@ -173,9 +194,9 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
           <button onClick={() => setSheet('timer')}>
             <Icon name="timer" size={24} /> טיימר
           </button>
-          {handsFreeSupported() && (
-            <button onClick={() => setSheet('hands')} aria-pressed={readAloud || voiceOn}>
-              <Icon name="speaker" size={24} /> להקריא
+          {speechSynthesisSupported() && (
+            <button onClick={toggleReading} aria-pressed={readAloud}>
+              <Icon name="speaker" size={24} /> {readAloud ? 'להפסיק' : 'להקריא'}
             </button>
           )}
         </div>
@@ -197,25 +218,12 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, c
       )}
       {sheet === 'timer' && (
         <TimerSheet
-          cookMinutes={recipe.cookMinutes}
+          stepMinutes={[...new Set(durations.map((d) => Math.round(d.seconds / 60)))].filter((m) => m > 0)}
           onClose={() => setSheet(null)}
           onStart={(minutes) => {
             startTimer(minutes * 60, `טיימר ל-${formatMinutes(minutes)}`);
             setSheet(null);
           }}
-        />
-      )}
-      {sheet === 'hands' && (
-        <HandsFree
-          readAloud={readAloud}
-          onReadAloud={(on) => {
-            setReadAloud(on);
-            if (on) read(index);
-            else stopSpeaking();
-          }}
-          voiceOn={voiceOn}
-          onVoice={setVoiceOn}
-          onClose={() => setSheet(null)}
         />
       )}
     </div>

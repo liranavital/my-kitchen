@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromLines, insertAfter, moveLine, newLine, removeLine, replaceLine, splitPasted, toLines } from './lines';
+import { fromLines, insertAfter, moveLine, newLine, putBack, removeLine, replaceLine, splitPasted, toLines } from './lines';
 
 const texts = (l: { text: string }[]) => l.map((x) => x.text);
 
@@ -21,6 +21,13 @@ describe('עורך השורות', () => {
     expect(texts(next)).toEqual(['א', '1', '2', 'ב']);
     expect(next[1].id).toBe(lines[1].id);
     expect(new Set(next.map((l) => l.id)).size).toBe(4);
+  });
+
+  it('puts a removed row back where it was, without touching what was written since', () => {
+    const lines = toLines(['א', 'ב', 'ג']);
+    const after = insertAfter(removeLine(lines, lines[1].id), null, newLine('חדש'));
+    expect(texts(putBack(after, lines[1], 1))).toEqual(['א', 'ב', 'ג', 'חדש']);
+    expect(texts(putBack(removeLine([lines[0]], lines[0].id), lines[0], 0))).toEqual(['א']);
   });
 
   it('inserts, removes and moves rows', () => {

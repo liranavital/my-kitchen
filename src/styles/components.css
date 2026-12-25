@@ -652,6 +652,10 @@ html:has(.cook-foot, .form-save) .toast.show {
   transform: translate(-50%, 0);
 }
 
+html:has(.sheet-foot) .toast {
+  bottom: calc(7rem + var(--safe-bottom));
+}
+
 /* ---------- שדה חיפוש ---------- */
 .search-box {
   display: flex;

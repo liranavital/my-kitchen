@@ -35,6 +35,12 @@ export function removeLine(lines: Line[], id: number): Line[] {
   return rest.length ? rest : [newLine()];
 }
 
+/** מחזיר שורה שהוסרה למקום שבו הייתה, בלי לגעת במה שנכתב בינתיים */
+export function putBack(lines: Line[], line: Line, index: number): Line[] {
+  const rest = lines.length === 1 && !lines[0].text ? [] : lines;
+  return [...rest.slice(0, index), line, ...rest.slice(index)];
+}
+
 export function moveLine(lines: Line[], id: number, by: 1 | -1): Line[] {
   const from = lines.findIndex((l) => l.id === id);
   const to = from + by;

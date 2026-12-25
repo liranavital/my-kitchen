@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import Icon from '../../components/Icon';
 import { isHeaderLine } from '../../lib/scale';
-import { insertAfter, moveLine, newLine, removeLine, replaceLine, splitPasted, type Line } from './lines';
+import { useToast } from '../../components/Toast';
+import { insertAfter, moveLine, newLine, putBack, removeLine, replaceLine, splitPasted, type Line } from './lines';
 
 interface Props {
   lines: Line[];
@@ -17,7 +18,10 @@ interface Props {
 /** שורה לכל מצרך או שלב. Enter עובר לשורה חדשה, והדבקה של רשימה שלמה מתפצלת לבד לשורות */
 export default function LinesEditor({ lines, onChange, item, placeholder, addLabel, numbered = false }: Props) {
   const fields = useRef(new Map<number, HTMLTextAreaElement>());
-  const [active, setActive] = useState<number | null>(null);
+  const toast = useToast();
+  const [ordering, setOrdering] = useState(false);
+  const latest = useRef({ lines, onChange });
+  latest.current = { lines, onChange };
 
   // הפוקוס חייב לעבור באותה לחיצה, אחרת המקלדת של האייפון נסגרת
   const change = (next: Line[], focusId?: number) => {
@@ -29,6 +33,14 @@ export default function LinesEditor({ lines, onChange, item, placeholder, addLab
     change(insertAfter(lines, afterId, line), line.id);
   };
 
+  const remove = (line: Line, index: number) => {
+    onChange(removeLine(lines, line.id));
+    if (!line.text.trim()) return;
+    const name = line.text.length > 30 ? `${line.text.slice(0, 30)}…` : line.text;
+    toast(`"${name}" יצא מהמתכון`, { label: 'להחזיר', passing: true, onClick: () => latest.current.onChange(putBack(latest.current.lines, line, index)) });
+  };
+
+  const canOrder = lines.filter((l) => l.text.trim()).length > 1;
   let number = 0;
   return (
     <div className="lines">
@@ -49,7 +61,6 @@ export default function LinesEditor({ lines, onChange, item, placeholder, addLab
                   aria-label={`${item} ${i + 1}`}
                   value={line.text}
                   placeholder={i === 0 ? placeholder : undefined}
-                  onFocus={() => setActive(line.id)}
                   onChange={(e) => {
                     const { value } = e.target;
                     // מקלדות מסוימות לא שולחות Enter אלא ירידת שורה, וככה גם מגיע טקסט שהודבק
@@ -74,12 +85,12 @@ export default function LinesEditor({ lines, onChange, item, placeholder, addLab
                   }}
                 />
                 {(line.text || lines.length > 1) && (
-                  <button type="button" className="line-remove" aria-label={`להסיר: ${line.text || `${item} ${i + 1}`}`} onClick={() => onChange(removeLine(lines, line.id))}>
+                  <button type="button" className="line-remove" aria-label={`להסיר: ${line.text || `${item} ${i + 1}`}`} onClick={() => remove(line, i)}>
                     <Icon name="close" size={20} />
                   </button>
                 )}
               </div>
-              {active === line.id && lines.length > 1 && line.text && (
+              {ordering && canOrder && line.text && (
                 <div className="line-tools">
                   <button type="button" className="chip" disabled={i === 0} onClick={() => onChange(moveLine(lines, line.id, -1))}>
                     <Icon name="up" size={18} /> למעלה
@@ -96,11 +107,18 @@ export default function LinesEditor({ lines, onChange, item, placeholder, addLab
       <button type="button" className="btn btn-ghost lines-add" onClick={() => add(null)}>
         <Icon name="plus" /> {addLabel}
       </button>
-      {!numbered && (
-        <button type="button" className="link-btn" onClick={() => add(null, 'לרוטב:')}>
-          להוסיף כותרת, כמו "לבצק" או "לרוטב"
-        </button>
-      )}
+      <div className="lines-more">
+        {!numbered && (
+          <button type="button" className="link-btn" onClick={() => add(null, 'לרוטב:')}>
+            להוסיף כותרת, כמו "לבצק" או "לרוטב"
+          </button>
+        )}
+        {canOrder && (
+          <button type="button" className="link-btn" aria-pressed={ordering} onClick={() => setOrdering(!ordering)}>
+            {ordering ? 'סיימתי לסדר' : 'לשנות את הסדר'}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

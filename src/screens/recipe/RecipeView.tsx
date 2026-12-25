@@ -68,7 +68,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
             </span>
           )}
           <span>
-            <Icon name="plate" size={22} /> {recipe.servings} מנות
+            <Icon name="plate" size={22} /> {servings} מנות
           </span>
         </p>
         {total > 0 && recipe.prepMinutes > 0 && recipe.cookMinutes > 0 && (

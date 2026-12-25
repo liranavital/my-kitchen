@@ -48,7 +48,7 @@ export default function NotesCard({ notes, onSave }: { notes: string; onSave: (n
   }
   return (
     <section className="note">
-      <h2>ההערות שלי</h2>
+      <h2>הערות</h2>
       {editing ? (
         <>
           <textarea

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES, type Recipe } from '../../types';
 import Icon from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
@@ -12,6 +12,7 @@ import { useNow } from '../../hooks/useNow';
 import { useSessionState } from '../../hooks/useSessionState';
 import { categoryArt } from '../../lib/art';
 import { cookingNow } from '../../lib/cookProgress';
+import { draftName, unfinishedRecipes, type StoredDraft } from '../../lib/drafts';
 import { hebrewDateLabel, isQuietDay } from '../../lib/hebcal';
 import { suggestForToday } from '../../lib/recommend';
 import { searchRecipes } from '../../lib/search';
@@ -19,6 +20,8 @@ import { greetingFor, hanukkahCandlesTonight, skySlot } from '../../lib/sky';
 import KitchenWindow from './KitchenWindow';
 import SearchResults from './SearchResults';
 import './home.css';
+
+const isHers = (r: Recipe) => !r.id.startsWith('seed-');
 
 export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[]; onToggleFavorite: (r: Recipe) => void }) {
   const [query, setQuery] = useSessionState('mk:query', '');
@@ -35,23 +38,34 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
     const recipe = recipes.find((r) => r.id === recipeId);
     return recipe ? [{ recipe, step }] : [];
   });
+  // מתכון שהתחילה לכתוב, והגיע טלפון. בלי זה הבית היה נראה כאילו הכול הלך לאיבוד
+  const [unfinished, setUnfinished] = useState<StoredDraft>();
+  useEffect(() => void unfinishedRecipes().then(([latest]) => setUnfinished(latest)), []);
+  // המתכונים שהיא הכניסה קודם. מה שהגיע עם האפליקציה אחריהם
+  const shelf = useMemo(() => [...results.filter(isHers), ...results.filter((r) => !isHers(r))], [results]);
+  const quiet = isQuietDay(today);
+  const special = quiet ? null : contextLine(today, recipes);
   const weekday = new Intl.DateTimeFormat('he', { weekday: 'long' }).format(today);
 
   return (
-    <div className="page">
-      <KitchenHeader
-        title={
-          <>
-            <span className="greeting">{greetingFor(today)},</span> {PROFILE.name}
-          </>
-        }
-        sub={`${weekday}, ${hebrewDateLabel(today)}`}
-        scene={<KitchenWindow now={today} />}
-      >
-        <button className="settings-btn" onClick={() => navigate('/settings')}>
-          <Icon name="gear" size={20} /> הגדרות
-        </button>
-      </KitchenHeader>
+    <div className={`page ${searching ? 'home-searching' : ''}`}>
+      {/* בזמן חיפוש התוצאות עולות למעלה, אחרת המקלדת מכסה אותן */}
+      {!searching && (
+        <KitchenHeader
+          title={
+            <>
+              <span className="greeting">{greetingFor(today)},</span> {PROFILE.name}
+            </>
+          }
+          sub={`${weekday}, ${hebrewDateLabel(today)}`}
+          scene={<KitchenWindow now={today} />}
+        >
+          <button className="settings-btn" onClick={() => navigate('/settings')}>
+            <Icon name="gear" size={20} /> הגדרות
+          </button>
+        </KitchenHeader>
+      )}
+      {!searching && special && <p className="special-day">{special}</p>}
 
       <SearchBox value={query} onChange={setQuery} placeholder="מה מחפשים?" />
 
@@ -87,6 +101,17 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
             </button>
           ))}
 
+          {unfinished && (
+            <button className="resume resume-writing" onClick={() => navigate(`/new/${unfinished.id}`)}>
+              <Icon name="edit" size={28} />
+              <span>
+                התחלת לכתוב. להמשיך?
+                <strong>{draftName(unfinished)}</strong>
+              </span>
+              <Icon name="chevron" />
+            </button>
+          )}
+
           {suggestion && (
             <button className="today" onClick={(e) => openRecipe(suggestion.recipe, e.currentTarget)}>
               <RecipeImage recipe={suggestion.recipe} />
@@ -100,7 +125,7 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
 
           <h2 className="section-title">כל המתכונים</h2>
           {recipes.length > 0 ? (
-            <RecipeGrid recipes={results} onToggleFavorite={onToggleFavorite} />
+            <RecipeGrid recipes={shelf} onToggleFavorite={onToggleFavorite} />
           ) : (
             <div className="empty">
               <p>הספר מחכה למתכון הראשון שלך.</p>
@@ -110,7 +135,7 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
             </div>
           )}
 
-          {!isQuietDay(today) && <p className="daily-note">{contextLine(today, recipes) ?? lineOfTheDay(today)}</p>}
+          {!quiet && !special && <p className="daily-note">{lineOfTheDay(today)}</p>}
         </>
       )}
     </div>

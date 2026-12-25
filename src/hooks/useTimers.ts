@@ -116,10 +116,10 @@ function useTimersState() {
     };
   }, [anyRinging]);
 
-  const start = useCallback(({ label, seconds, detail, recipeId }: { label: string; seconds: number; detail?: string; recipeId?: string }) => {
+  const start = useCallback(({ seconds, ...about }: { label: string; seconds: number; detail?: string; about?: string; recipeId?: string }) => {
     unlockAudio();
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setTimers((list) => [...list, { id, label, detail, recipeId, total: seconds, endAt: Date.now() + seconds * 1000, pausedRemaining: null, ringing: false }]);
+    setTimers((list) => [...list, { ...about, id, total: seconds, endAt: Date.now() + seconds * 1000, pausedRemaining: null, ringing: false }]);
     setNow(Date.now());
   }, []);
 

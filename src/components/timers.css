@@ -88,6 +88,9 @@ html.has-tabbar .timer-dock {
   margin-top: 6px;
   font-size: var(--text-l);
 }
+.timer-alert p strong {
+  display: block;
+}
 .timer-alert .btn-xl {
   margin-top: 28px;
 }

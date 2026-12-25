@@ -117,13 +117,16 @@ test('שמירה שנכשלה אומרת את זה, משאירה את מה שנ�
   await expect(card(app, 'מרק שלא נשמר')).toHaveCount(0);
 });
 
-test('לב שלא נשמר לא נראה כאילו נשמר', async ({ app }) => {
-  const heart = card(app, 'שקשוקה').getByRole('button', { name: /אהובים/ });
-  await expect(heart).toHaveAttribute('aria-pressed', 'true');
+test('לב שלא נשמר לא נראה כאילו נשמר, לא בהוספה ולא בהסרה', async ({ app }) => {
+  const heart = (title: string) => card(app, title).getByRole('button', { name: /אהובים/ });
+  await heart('שקשוקה').click();
+  await expect(heart('שקשוקה')).toHaveAttribute('aria-pressed', 'true');
   await breakRecipes(app);
-  await heart.click();
-  await expect(app.getByRole('status').filter({ hasText: 'לא הצלחתי לשמור' })).toBeVisible();
-  await expect(heart).toHaveAttribute('aria-pressed', 'true');
+  for (const [title, before] of [['שקשוקה', 'true'], ['שניצל', 'false']]) {
+    await heart(title).click();
+    await expect(app.getByRole('status').filter({ hasText: 'לא הצלחתי לשמור' })).toBeVisible();
+    await expect(heart(title)).toHaveAttribute('aria-pressed', before);
+  }
 });
 
 test('ספר שלא נקרא אומר שהוא לא נפתח, ונפתח בניסיון הבא', async ({ page }) => {
