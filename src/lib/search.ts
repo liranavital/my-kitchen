@@ -326,16 +326,28 @@ const occasionsOf = once((r): OccasionId[] => {
 
 export const recipesForOccasion = (recipes: Recipe[], id: OccasionId): Recipe[] => recipes.filter((r) => occasionsOf(r).includes(id));
 
-const HOLIDAYS = Object.values(OCCASIONS).filter((o) => o.id !== 'shabbat');
-const HOLIDAY_TITLE = anyOf([...HOLIDAYS.map((o) => o.label), 'חג', 'סופגנייה', 'סופגניה', 'סופגניות', 'אוזני המן', 'אזני המן', 'מצה', 'מצות', 'חרוסת', 'מופלטה', 'מופלטות']);
+/** מאכלים שיש להם חג אחד בלבד */
+const ONLY_THEN: Partial<Record<OccasionId, string[]>> = {
+  hanukkah: ['סופגנייה', 'סופגניה', 'סופגניות'],
+  purim: ['אוזני המן', 'אזני המן'],
+  pesach: ['מצה', 'מצות', 'חרוסת'],
+  mimouna: ['מופלטה', 'מופלטות'],
+};
+const HOLIDAY_NAMES = Object.values(OCCASIONS).filter((o) => o.id !== 'shabbat').map((o) => [o.id, anyOf([o.label, ...(ONLY_THEN[o.id] ?? [])])] as const);
+const ANY_HOLIDAY = anyOf(['חג']);
 const SHABBAT_TITLE = anyOf([OCCASIONS.shabbat.label]);
 
 /**
  * מאכל של חג, שמחוץ לחג נראה מוזר: מסוג "חגים", או ששמו אומר את זה ("סופגניות"). מחזיר את החגים שלו.
+ * מה שסימנו ומה שהשם אומר קודמים למילים שרק מזכירות חג: חרוסת עם תמרים היא של פסח, לא של ט"ו בשבט.
  * null: מתכון של כל השנה, גם אם הוא מתאים לחג. פשטידת גבינה טובה לא רק בשבועות.
  */
-export const holidaysOfDish = once((r): OccasionId[] | null =>
-  r.categories.includes('holidays') || HOLIDAY_TITLE.test(normalize(r.title)) ? occasionsOf(r).filter((o) => o !== 'shabbat') : null,
-);
+export const holidaysOfDish = once((r): OccasionId[] | null => {
+  const title = normalize(r.title);
+  const named = HOLIDAY_NAMES.flatMap(([id, words]) => (words.test(title) ? [id] : []));
+  if (!r.categories.includes('holidays') && named.length === 0 && !ANY_HOLIDAY.test(title)) return null;
+  const own = [...named, ...(r.occasions ?? [])].filter((o) => o !== 'shabbat');
+  return own.length > 0 ? own : occasionsOf(r).filter((o) => o !== 'shabbat');
+});
 /** "חלה מתוקה לשבת" */
 export const isShabbatDish = once((r) => SHABBAT_TITLE.test(normalize(r.title)));

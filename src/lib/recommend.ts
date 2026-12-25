@@ -79,7 +79,7 @@ function momentsOf(now: Date): Moment[] {
 const occasionReason = (label: string, id: string) => (id === 'yom-kippur' ? 'מתאים לערב יום כיפור' : `מתאים ל${label.replace(/^ה/, '')}`);
 
 /**
- * הצעות להיום, הטובה ביותר קודם. קבוע לאורך היום, ומתחלף בחצות.
+ * הצעות להיום, הטובה ביותר קודם. קבוע לאורך היום, ומתחלף בחצות, וגם כששבת נכנסת וכששבת או חג יוצאים.
  * מה שכבר הוצע ראשון מתחילת השבוע יורד למטה. אחרת מתכון אהוב אחד היה מוצע כל יום.
  * מאכל של חג יורד מחוץ לחג, ובחג עצמו תמיד יש אחד כזה בין שלוש ההצעות הראשונות.
  * ביום כיפור אין הצעות, בימי צום ואבל אין סיבות שמחות, ובפסח אין חמץ.
@@ -99,8 +99,8 @@ function rank(book: Recipe[], now: Date, have: string[], limit: number, offered:
   const recipes = offerable(book, now);
   const quiet = isQuietDay(now);
   const day = dayNumber(now);
-  const moments = momentsOf(now).map((m) => ({ ...m, fits: new Set(recipesForOccasion(recipes, m.occasion.id)) }));
   const farHoliday = notItsHoliday(now);
+  const moments = momentsOf(now).map((m) => ({ ...m, fits: new Set(recipesForOccasion(recipes, m.occasion.id).filter((r) => !farHoliday(r))) }));
   const preparing = moments.some((m) => m.occasion.id === 'shabbat');
   const pantry = new Map((have.length ? matchPantry(recipes, have) : []).map((m) => [m.recipe.id, m]));
 

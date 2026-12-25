@@ -3,7 +3,7 @@ import type { Recipe } from '../types';
 import { normalizeRecipe } from './recipe';
 import { suggestForToday } from './recommend';
 
-/** ספר לדוגמה: מאכל אחד או שניים לכל חג, מה שמכינים לשבת, והרבה ימי חול */
+/** ספר לדוגמה: מאכל אחד או שניים לכל חג, מה שמכינים לשבת, והרבה ימי חול. התמרים והתפוחים שבשמות מזכירים גם חג אחר, בכוונה */
 const make = (title: string, categories: Recipe['categories'], ingredients: string[], extra: Partial<Recipe> = {}): Recipe =>
   normalizeRecipe({ id: title, title, categories, ingredients, prepMinutes: 40, cookMinutes: 20, ...extra }, 1)!;
 
@@ -12,8 +12,8 @@ const HOLIDAY_DISHES: Record<string, Recipe[]> = {
   סוכות: [make('כרוב ממולא לסוכות', ['mains'], ['1 כרוב', '500 גרם בשר', '1 כוס אורז'])],
   חנוכה: [make('סופגניות', ['desserts'], ['500 גרם קמח', '1 כף שמרים'])],
   'ט"ו בשבט': [make('עוגת תמרים לט"ו בשבט', ['desserts'], ['2 כוסות קמח', '20 תמרים'])],
-  פורים: [make('אוזני המן', ['holidays'], ['3 כוסות קמח', '1 כוס פרג'])],
-  פסח: [make('מצה בריי', ['holidays'], ['4 מצות', '3 ביצים'], { occasions: ['pesach'] }), make('חרוסת', ['holidays'], ['3 תפוחים', '10 תמרים'])],
+  פורים: [make('אוזני המן במילוי תמרים', ['holidays'], ['3 כוסות קמח', '1 כוס פרג'])],
+  פסח: [make('מצה בריי', ['holidays'], ['4 מצות', '3 ביצים'], { occasions: ['pesach'] }), make('חרוסת תפוחים ותמרים', ['holidays'], ['3 תפוחים', '10 תמרים'])],
   מימונה: [make('מופלטות', ['holidays'], ['1 ק"ג קמח', '1 כף שמרים'])],
   'ל"ג בעומר': [make('קבב למדורה', ['holidays'], ['1 ק"ג בשר טחון'], { occasions: ['lag-baomer'] })],
   שבועות: [make('בלינצס גבינה', ['holidays'], ['1 כוס קמח', '500 גרם גבינה'])],

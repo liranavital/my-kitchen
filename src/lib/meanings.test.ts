@@ -54,6 +54,10 @@ describe('מילים של יום-יום', () => {
       ['צמחוני', { ingredients: ['2 ביצים', '200 גרם גבינה'] }, { ingredients: ['4 נתחי סלמון'] }],
       ['טבעוני', { ingredients: ['כוס עדשים'] }, { ingredients: ['2 ביצים'] }],
       ['טבעוני', { ingredients: ['כוס חלב סויה'] }, { ingredients: ['כף דבש'] }],
+      ['לחורף', { categories: ['soups'] }, { categories: ['salads'] }],
+      ['לקיץ', { categories: ['salads'] }, { categories: ['soups'] }],
+      ['לחולה', { categories: ['soups'] }, { title: 'חלה', categories: ['baking'] }],
+      ['לשישי', { occasions: ['shabbat'] }, {}],
     ];
     for (const [word, yes, no] of cases) {
       expect(fits(word, yes), `${word}: כן`).toBe(true);
