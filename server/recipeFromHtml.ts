@@ -3,11 +3,16 @@
  * לוגיקה טהורה: מקבלת HTML ומחזירה טקסט נקי בלבד. שום HTML של האתר לא יוצא מכאן.
  */
 import type { ImportedRecipe } from '../src/lib/importTypes';
-import { parseIngredient } from '../src/lib/scale';
+import { hasVerb, quantityIn } from '../src/lib/paragraph';
 import { cleanLine, mergeStepHeaders, tidyTitle } from '../src/lib/smartPaste';
-import { detectDurations } from '../src/lib/timers';
+import { isNode, list, servingsOf, textOf, timesOf, type Node } from './fields';
+import { withGroups } from './groups';
 import { attr, metaContent, tags, textLine, textLines, upToLastTag } from './html';
-import { recipeFromText } from './recipeFromText';
+import { readData } from './pageData';
+import { openPage, pageLines } from './pageLines';
+import { recipeFromText, splitNumbered } from './recipeFromText';
+
+export { minutesOf, servingsOf } from './fields';
 
 export interface PageContent {
   /** null: אין בדף מתכון מסודר */
@@ -22,38 +27,46 @@ export interface PageContent {
 /** הרבה מעל כל מתכון אמיתי. מגן מדף שמנסה להחזיר תשובה ענקית */
 const LIMITS = { title: 200, site: 60, ingredients: 200, ingredient: 500, steps: 100, step: 2000 };
 
-type Node = Record<string, unknown>;
-const isNode = (v: unknown): v is Node => !!v && typeof v === 'object' && !Array.isArray(v);
-const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
-
 export function extractPage(html: string, url: URL): PageContent {
   const meta = metaContent(html);
   const host = url.hostname.replace(/^www\./, '');
   const site = (textLine(meta('og:site_name')) || host).slice(0, LIMITS.site);
-  const pageTitle = meta('og:title') || (upToLastTag(html).match(/<title\b[^>]*>([^<]*)/i)?.[1] ?? '');
-  const title = cleanTitle(pageTitle, [site, host]);
+  const names = [site, host];
+  const pageTitle = cleanTitle(meta('og:title') || (upToLastTag(html).match(/<title\b[^>]*>([^<]*)/i)?.[1] ?? ''), names);
+  const title = nameInHeadings(pageTitle, topHeadings(html), names) || pageTitle;
 
-  const graph = jsonLd(html);
-  const candidates = [...graph.recipes, ...(graph.recipes.some(isFull) ? [] : microdata(html))];
-  const best = candidates.find(isFull) ?? candidates.find((r) => ingredientsOf(r).length > 0 || stepsOf(r.recipeInstructions).length > 0);
-  const images = [...list(best?.image).flatMap((v) => imageUrls(v, graph.byId)), meta('og:image'), meta('twitter:image')];
+  const { recipes, byId } = jsonLd(html);
+  const candidates = [...recipes, ...(recipes.some(isFull) ? [] : microdata(html))];
+  const best = bestOf(candidates, title) ?? candidates.find((r) => ingredientsOf(r).length > 0 || stepsOf(r.recipeInstructions).length > 0);
+  const images = [...list(best?.image).flatMap((v) => imageUrls(v, byId)), meta('og:image'), meta('twitter:image')];
+  const tidy = best && toRecipe(best, title, names);
   return {
-    recipe: best && isFull(best) ? toRecipe(best, title, [site, host]) : withText(html, title, best && toRecipe(best, title, [site, host])),
+    recipe: tidy && isFull(best) ? { ...tidy, ingredients: withGroups(tidy.ingredients, pageLines(openPage(html), { strict: false })) } : (withText(html, title, names, tidy) ?? fromData(html, title, names) ?? tidy ?? null),
     title,
     site,
     images: [...new Set(images.filter(Boolean))],
   };
 }
 
+type Recipe = NonNullable<PageContent['recipe']>;
 const isFull = (r: Node) => ingredientsOf(r).length > 0 && stepsOf(r.recipeInstructions).length > 0;
 
+/** בדף יש לפעמים כמה מתכונים מלאים. שלנו הוא זה שעל שמו הדף, ואם אין כזה, הראשון */
+function bestOf(recipes: Node[], title: string): Node | undefined {
+  const full = recipes.filter(isFull);
+  const name = (r: Node) => nameKey(textLine(textOf(r.name)));
+  return full.find((r) => name(r) && name(r) === nameKey(title)) ?? full.find((r) => name(r).length > 3 && nameKey(title).includes(name(r))) ?? full[0];
+}
+
+const limit = (lines: string[], many: number, long: number) => lines.slice(0, many).map((l) => l.slice(0, long));
+
 /** אין schema.org, או שחסרים בו השלבים או המצרכים: משלימים מהטקסט שבדף */
-function withText(html: string, title: string, partial?: PageContent['recipe']): PageContent['recipe'] {
+function withText(html: string, title: string, names: string[], partial?: Recipe): Recipe | null {
   const found = recipeFromText(html);
-  if (!found) return partial ?? null;
-  const limit = (lines: string[], many: number, long: number) => lines.slice(0, many).map((l) => l.slice(0, long));
+  if (!found) return null;
+  const near = found.another ? (found.above.find((t) => !names.map(nameKey).includes(nameKey(t))) ?? '') : nameInHeadings(title, found.above, names) || longerName(title, found.above);
   return {
-    title: partial?.title || title,
+    title: partial?.title || cleanTitle(near, names) || title,
     ingredients: partial?.ingredients.length ? partial.ingredients : limit(found.ingredients, LIMITS.ingredients, LIMITS.ingredient),
     steps: partial?.steps.length ? partial.steps : limit(found.steps, LIMITS.steps, LIMITS.step),
     servings: partial?.servings ?? found.servings ?? null,
@@ -64,11 +77,49 @@ function withText(html: string, title: string, partial?: PageContent['recipe']):
   };
 }
 
-function toRecipe(r: Node, pageTitle: string, siteNames: string[]): PageContent['recipe'] {
+/** הדף ריק, והמתכון נמצא רק בנתונים שהדפדפן מצייר ממנו */
+function fromData(html: string, title: string, names: string[]): Recipe | null {
+  const roots = scripts(html).flatMap(({ attrs, body }) => (/application\/json/i.test(attrs) ? [parseJson(body)] : []));
+  if (roots.length === 0) return null;
+  const { recipes, html: post } = readData(roots);
+  const best = bestOf(recipes, title);
+  return best ? { ...toRecipe(best, title, names), guessed: true } : withText(post, title, names);
+}
+
+const nameKey = (s: string) => s.toLowerCase().replace(/^www\./, '').replace(/[^\p{L}\p{N}]+/gu, '');
+
+/** כותרת הדף היא לפעמים "הבלוג של תמי: עוגת שוקולד". מה שכתוב גם בה וגם בכותרת שבדף הוא השם, אם הוא לא שם האתר */
+function nameInHeadings(title: string, headings: string[], names: string[]): string {
+  const sites = names.map(nameKey);
+  return headings.find((h) => nameKey(h).length > 2 && nameKey(title).includes(nameKey(h)) && !sites.some((n) => n.includes(nameKey(h)))) ?? '';
+}
+
+/** כותרת הדף היא "המטבח של זהבה - ממולאים", ומעל המתכון כתוב "עלי גפן ממולאים" */
+const longerName = (title: string, headings: string[]): string => {
+  const parts = title.split(/\s+[-–|:]\s+|:\s+/).slice(1).map(nameKey).filter((p) => p.length > 3 && !/^ה?מתכו/.test(p));
+  return headings.find((h) => h.split(' ').length <= 7 && parts.some((p) => nameKey(h).includes(p))) ?? '';
+};
+
+function topHeadings(html: string): string[] {
+  const found: string[] = [];
+  const open = /<h1\b[^>]*>/gi;
+  const close = /<\/h1/gi;
+  const text = upToLastTag(html);
+  for (let m = open.exec(text); m && found.length < 5; m = open.exec(text)) {
+    close.lastIndex = open.lastIndex;
+    const end = close.exec(text);
+    if (!end) break;
+    if (end.index - open.lastIndex < 2000) found.push(textLine(text.slice(open.lastIndex, end.index)));
+    open.lastIndex = end.index;
+  }
+  return found;
+}
+
+function toRecipe(r: Node, pageTitle: string, siteNames: string[]): Recipe {
   return {
     title: cleanTitle(textOf(list(r.name ?? r.headline)[0]), siteNames) || pageTitle,
-    ingredients: ingredientsOf(r).slice(0, LIMITS.ingredients).map((l) => l.slice(0, LIMITS.ingredient)),
-    steps: stepsOf(r.recipeInstructions).slice(0, LIMITS.steps).map((l) => l.slice(0, LIMITS.step)),
+    ingredients: limit(ingredientsOf(r), LIMITS.ingredients, LIMITS.ingredient),
+    steps: limit(stepsOf(r.recipeInstructions), LIMITS.steps, LIMITS.step),
     servings: servingsOf(r.recipeYield ?? r.yield),
     ...timesOf(r),
   };
@@ -76,8 +127,22 @@ function toRecipe(r: Node, pageTitle: string, siteNames: string[]): PageContent[
 
 /* ---------- JSON-LD ---------- */
 
-function jsonLd(page: string): { recipes: Node[]; byId: Map<string, Node> } {
+function scripts(page: string): { attrs: string; body: string }[] {
   const html = upToLastTag(page);
+  const found: { attrs: string; body: string }[] = [];
+  const open = /<script\b([^>]*)>/gi;
+  const close = /<\/script/gi;
+  for (let m = open.exec(html); m; m = open.exec(html)) {
+    close.lastIndex = open.lastIndex;
+    const end = close.exec(html);
+    if (!end) break;
+    if (/json/i.test(m[1])) found.push({ attrs: m[1], body: html.slice(open.lastIndex, end.index) });
+    open.lastIndex = end.index;
+  }
+  return found;
+}
+
+function jsonLd(page: string): { recipes: Node[]; byId: Map<string, Node> } {
   const recipes: Node[] = [];
   const byId = new Map<string, Node>();
   let budget = 20_000; // תקרה לצמתים, כדי שדף עוין לא יעסיק את השרת
@@ -89,15 +154,7 @@ function jsonLd(page: string): { recipes: Node[]; byId: Map<string, Node> } {
     if (hasType(v, 'Recipe')) recipes.push(v);
     else Object.values(v).forEach((x) => visit(x, depth + 1));
   };
-  const open = /<script\b([^>]*)>/gi;
-  const close = /<\/script/gi;
-  for (let m = open.exec(html); m; m = open.exec(html)) {
-    close.lastIndex = open.lastIndex;
-    const end = close.exec(html);
-    if (!end) break;
-    if (/ld\+json/i.test(m[1])) visit(parseJson(html.slice(open.lastIndex, end.index)), 0);
-    open.lastIndex = end.index;
-  }
+  for (const { attrs, body } of scripts(page)) if (/ld\+json/i.test(attrs)) visit(parseJson(body), 0);
   return { recipes, byId };
 }
 
@@ -158,9 +215,12 @@ interface OpenTag {
   scope: boolean;
 }
 
-/** הופך microdata לאותו מבנה של JSON-LD, כדי שהניקוי יהיה אחד */
+const RECIPE_TYPE = /schema\.org\/Recipe\b/i;
+const isRecipe = (attrs: string) => RECIPE_TYPE.test(attr(attrs, 'itemtype') ?? '') || /^(?:schema:|https?:\/\/schema\.org\/)?Recipe$/.test(attr(attrs, 'typeof') ?? '');
+
+/** הופך microdata, וגם RDFa שבנוי באותה צורה, לאותו מבנה של JSON-LD, כדי שהניקוי יהיה אחד */
 function microdata(html: string): Node[] {
-  if (!/itemtype\s*=\s*["']?[^"'>]{0,300}schema\.org\/Recipe\b/i.test(html)) return [];
+  if (!/itemtype\s*=\s*["']?[^"'>]{0,300}schema\.org\/Recipe\b|typeof\s*=\s*["']?[^"'>\s]{0,30}Recipe\b/i.test(html)) return [];
   const found: Node[] = [];
   let recipe: Node | null = null;
   let stack: OpenTag[] = [];
@@ -191,7 +251,7 @@ function microdata(html: string): Node[] {
 
   for (const tag of tags(html)) {
     if (!recipe) {
-      if (!tag.closing && /schema\.org\/Recipe\b/i.test(attr(tag.attrs, 'itemtype') ?? '')) {
+      if (!tag.closing && isRecipe(tag.attrs)) {
         recipe = {};
         stack = [{ name: tag.name, props: [], attrs: tag.attrs, contentAt: tag.end, scope: true }];
       }
@@ -209,10 +269,10 @@ function microdata(html: string): Node[] {
     }
     const open: OpenTag = {
       name: tag.name,
-      props: (attr(tag.attrs, 'itemprop') ?? '').split(/\s+/).filter(Boolean),
+      props: (attr(tag.attrs, 'itemprop') ?? attr(tag.attrs, 'property') ?? '').split(/\s+/).map((p) => p.replace(/^schema:/, '')).filter(Boolean),
       attrs: tag.attrs,
       contentAt: tag.end,
-      scope: /(?:^|\s)itemscope(?=[\s=/]|$)/i.test(tag.attrs),
+      scope: /(?:^|\s)(?:itemscope|typeof)(?=[\s=/]|$)/i.test(tag.attrs),
     };
     // <li> חדש סוגר את הקודם, גם אם שכחו </li>
     if ((tag.name === 'li' || tag.name === 'p') && stack.at(-1)?.name === tag.name) close(stack.length - 1, tag.start);
@@ -233,24 +293,16 @@ function microdata(html: string): Node[] {
 
 /** מוריד את שם האתר מסוף הכותרת. "עוגה - בלי אפייה" נשאר, כי זה לא שם האתר */
 export function cleanTitle(raw: string, siteNames: string[]): string {
-  let t = textLine(raw).slice(0, 500);
-  const key = (s: string) => s.toLowerCase().replace(/^www\./, '').replace(/[^\p{L}\p{N}]+/gu, '');
-  const names = siteNames.map(key).filter((n) => n.length > 2);
+  let t = textLine(raw).slice(0, 500).replace(/^ה?מתכון (?:של )?ה(?:יום|שבוע|חודש|שבת|חג)\s*[:–-]\s*/, '');
+  const names = siteNames.map(nameKey).filter((n) => n.length > 2);
   for (let m = t.match(/^(.+)(\s+[-–—»:•]\s+|\s*[|]\s*)([^|]+)$/); m; m = t.match(/^(.+)(\s+[-–—»:•]\s+|\s*[|]\s*)([^|]+)$/)) {
-    const last = key(m[3]);
+    const last = nameKey(m[3]);
     const isSite = names.some((n) => n.includes(last) || last.includes(n) || last.includes(n.replace(/(?:co|org|net)?(?:il|com)$/, '')));
     if (!isSite && !m[2].includes('|')) break;
     t = m[1];
   }
   return tidyTitle(t).slice(0, LIMITS.title);
 }
-
-/** טקסט מתוך מחרוזת או אובייקט */
-const textOf = (v: unknown): string => {
-  if (typeof v === 'string' || typeof v === 'number') return String(v);
-  if (Array.isArray(v)) return v.map(textOf).join('\n');
-  return isNode(v) ? textOf(v.text ?? v.name ?? v['@value'] ?? '') : '';
-};
 
 /** שורות כפולות ברצף, או רשימה שלמה שמופיעה פעמיים (גרסת מחשב וגרסת טלפון). keep: שורה שמותר לה לחזור */
 function withoutRepeats(lines: string[], keep: (line: string) => boolean = () => false): string[] {
@@ -261,11 +313,15 @@ function withoutRepeats(lines: string[], keep: (line: string) => boolean = () =>
   return half >= 2 && Number.isInteger(half) && out.slice(0, half).every((l, i) => l === out[half + i]) ? out.slice(0, half) : out;
 }
 
-const GENERAL_HEADING = /^(?:ה?מצרכים|ה?מרכיבים|ה?רכיבים|אופן ה?הכנה|הוראות ה?הכנה|הוראות|ה?הכנה|ingredients|instructions|directions)\s*:?$/i;
-const cleanLines = (lines: string[], keep?: (line: string) => boolean) => withoutRepeats(lines.map(cleanLine).filter((l) => l && !GENERAL_HEADING.test(l)), keep);
+const LIST_HEADING = /^(?:ה?מצרכים|ה?מרכיבים|ה?רכיבים|ingredients)\s*:?$/i;
+/** בלי "מרכיבים:", שבתוך ההכנה הוא פועל */
+const STEPS_HEADING = /^(?:אופן ה?הכנה|הוראות ה?הכנה|הוראות|ה?הכנה|מצרכים|instructions|directions|method)\s*:?$/i;
+/** גרשיים מסולסלים ב-מ"ל, וסוגריים כפולים שהתוספים מייצרים מהערה שכבר הייתה בסוגריים */
+const cleanText = (line: string) => cleanLine(line).replace(/(?<=[א-ת])[”״“](?=[א-ת])/g, '"').replace(/\(\(([^()]*)\)\)/g, '($1)');
+const cleanLines = (lines: string[], heading: RegExp, keep?: (line: string) => boolean) => withoutRepeats(lines.map(cleanText).filter((l) => l && !heading.test(l)), keep);
 
 /** "קורט מלח" בסוף הבצק ושוב בתחילת המילוי: שתי כמויות, ולא שורה שהוכפלה בטעות */
-const hasAmount = (line: string) => /^(?:קורט|קמצוץ|מעט)\s/.test(line) || parseIngredient(line).qty !== null;
+const hasAmount = (line: string) => /^(?:קורט|קמצוץ|מעט)\s/.test(line) || quantityIn(line) !== null;
 
 /** { name: "קמח", value: "2 כוסות" }: הכמות לפני השם, אם היא לא כבר בתוכו */
 function ingredientText(v: unknown): string {
@@ -279,11 +335,20 @@ function ingredientText(v: unknown): string {
 
 function ingredientsOf(r: Node): string[] {
   const lines = list(r.recipeIngredient ?? r.ingredients).flatMap((v) => textLines(ingredientText(v)));
-  return cleanLines(lines.length === 1 && lines[0].split(', ').length > 2 ? lines[0].split(', ') : lines, hasAmount);
+  return cleanLines(lines.length === 1 && lines[0].split(', ').length > 2 ? lines[0].split(', ') : lines, LIST_HEADING, hasAmount);
 }
 
+/** "הוראות ההכנה המלאות בגוף הכתבה" הוא לא שלב */
+const POINTER = /^https?:\S+$|בגוף ה(?:כתבה|פוסט|טקסט)|בהמשך ה(?:כתבה|דף)|(?:ראו|מופיע(?:ים|ות)?|לחצו) (?:ב|ל|כאן)|see (?:the )?(?:post|recipe|website|above|below)/i;
+
 export function stepsOf(v: unknown): string[] {
-  const lines = mergeStepHeaders(cleanLines(instructionLines(v, 0)));
+  const all = instructionLines(v, 0);
+  // יש אתרים שמדביקים בשדה של ההכנה את כל המתכון, עם המצרכים
+  const list = all.findIndex((l) => LIST_HEADING.test(l));
+  const from = list < 0 ? -1 : all.findIndex((l, i) => i > list && STEPS_HEADING.test(l) && !LIST_HEADING.test(l));
+  // "1" לבד בשורה הוא המספר של השלב שאחריו
+  const lines = mergeStepHeaders(cleanLines(from < 0 ? all : [...all.slice(0, list), ...all.slice(from)], STEPS_HEADING).filter((l) => !/^\d{1,2}[.)]?$/.test(l)));
+  if (lines.length === 1 && lines[0].length < 100 && POINTER.test(lines[0]) && !hasVerb(lines[0])) return [];
   return lines.length === 1 ? splitParagraph(lines[0]) : lines;
 }
 
@@ -304,51 +369,9 @@ function instructionLines(v: unknown, depth: number): string[] {
 
 /** כל ההוראות בפסקה אחת ארוכה: מחלקים לפי מספור, ואם אין אז לפי משפטים */
 function splitParagraph(s: string): string[] {
-  if (/\s2[.)]\s/.test(s)) return s.split(/\s(?=\d{1,2}[.)]\s)/).map(cleanLine).filter(Boolean);
+  const numbered = splitNumbered(s);
+  if (numbered.length > 1) return numbered;
   return s.length > 200 ? s.split(/(?<=[א-ת\d)a-z]{2}[.!])\s+(?=[א-תA-Z"(])/).filter(Boolean) : [s];
-}
-
-/** ISO-8601 ("PT1H30M"), מספר דקות, או טקסט ("שעה וחצי") */
-export function minutesOf(v: unknown): number | null {
-  const s = textLine(textOf(Array.isArray(v) ? v[0] : v));
-  const m = s.match(/^P(?:[\d.]+Y)?(?:[\d.]+M)?(?:[\d.]+W)?(?:([\d.,]+)D)?(?:T(?:([\d.,]+)H)?(?:([\d.,]+)M)?(?:([\d.,]+)S)?)?$/i);
-  const n = (x?: string) => Number((x ?? '0').replace(',', '.')) || 0;
-  const minutes = m
-    ? n(m[1]) * 1440 + n(m[2]) * 60 + n(m[3]) + n(m[4]) / 60
-    : /^\d+$/.test(s)
-      ? Number(s)
-      : detectDurations(s).reduce((sum, d) => sum + d.seconds, 0) / 60;
-  const rounded = Math.round(minutes);
-  return rounded > 0 && rounded <= 14 * 1440 ? rounded : null;
-}
-
-function timesOf(r: Node): { prepMinutes: number | null; cookMinutes: number | null } {
-  const prep = minutesOf(r.prepTime);
-  const cook = minutesOf(r.cookTime);
-  const total = minutesOf(r.totalTime);
-  if (!total || (prep && cook)) return { prepMinutes: prep, cookMinutes: cook };
-  // יש זמן כולל וחסר אחד משני החלקים: משלימים אותו
-  if (prep) return { prepMinutes: prep, cookMinutes: total > prep ? total - prep : null };
-  if (cook) return { prepMinutes: total > cook ? total - cook : null, cookMinutes: cook };
-  return { prepMinutes: total, cookMinutes: null };
-}
-
-/** מספר המנות. "תבנית 26 ס"מ" ו"עוגה אחת" הם לא מספר מנות */
-export function servingsOf(v: unknown): number | null {
-  for (const item of list(isNode(v) ? (v.value ?? v.name) : v)) {
-    const s = textLine(textOf(item)).replace(/^(?:מתאים\s+)?ל[-־\s]?(?=\d|[א-ת]+ (?:מנות|סועדים))/, '');
-    const n = /ס["״']{1,2}?מ|ס״מ|קוטר|תבנית|גרם|ק"ג|ליטר|\bcm\b|inch|\bpan\b/i.test(s)
-      ? s.match(/(\d+)(?:\s*[-–]\s*\d+)?\s*(?:מנות|סועדים|servings)/i)?.[1]
-      : (s.match(/\d+/)?.[0] ?? wordServings(s));
-    if (n && Number(n) >= 1 && Number(n) <= 200) return Number(n);
-  }
-  return null;
-}
-
-/** "שש מנות" */
-function wordServings(s: string): number | null {
-  const { qty, rest } = parseIngredient(s);
-  return qty && Number.isInteger(qty) && /^(?:מנות|מנה|סועדים|אנשים)/.test(rest) ? qty : null;
 }
 
 function imageUrls(v: unknown, byId: Map<string, Node>): string[] {

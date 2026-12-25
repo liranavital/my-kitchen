@@ -159,6 +159,10 @@ describe('instructions', () => {
     ['directions inside a step', [{ '@type': 'HowToStep', itemListElement: [{ '@type': 'HowToDirection', text: 'קוצצים' }, { '@type': 'HowToTip', text: 'סכין חדה עוזרת' }] }], ['קוצצים', 'סכין חדה עוזרת']],
     ['an ItemList', { '@type': 'ItemList', itemListElement: [{ '@type': 'ListItem', item: { '@type': 'HowToStep', text: 'קוצצים' } }] }, ['קוצצים']],
     ['nothing', undefined, []],
+    ['מספר לבד בשורה', ['1', 'קוצצים', '2.', 'מטגנים'], ['קוצצים', 'מטגנים']],
+    ['כל המתכון בתוך השדה של ההכנה', 'מצרכים:\n2 בצלים\nשמן\nאופן ההכנה:\nקוצצים\nמטגנים', ['קוצצים', 'מטגנים']],
+    ['רק הפניה לכתבה', 'הוראות ההכנה המלאות בגוף הכתבה', []],
+    ['רק קישור', 'https://www.x.example/recipe', []],
   ])('%s', (_name, value, steps) => expect(stepsOf(value)).toEqual(steps));
 
   it('puts the name of a section next to its first step', () => {
@@ -185,6 +189,7 @@ describe('minutesOf', () => {
   it.each<[unknown, number | null]>([
     ['PT45M', 45], ['PT1H30M', 90], ['P0DT45M', 45], ['P1DT2H', 1560], ['PT90M', 90], ['P0Y0M0DT0H35M0.000S', 35], ['PT1.5H', 90], ['PT3600S', 60], ['pt20m', 20],
     ['45', 45], [30, 30], ['45 דקות', 45], ['שעה וחצי', 90], [['PT10M'], 10], ['PT0M', null], ['PT', null], ['', null], ['בערך', null], [undefined, null], ['P400D', null],
+    ['20 min', 20], ['1 hour 10 minutes', 70], ['2 hrs', 120], ['00:20', 20], ['1:30', 90], ['01:15:00', 75],
   ])('%s', (v, minutes) => expect(minutesOf(v)).toBe(minutes));
 
   it('completes a missing part from the total time', () => {
@@ -205,6 +210,8 @@ describe('servingsOf', () => {
   it.each<[unknown, number | null]>([
     [6, 6], ['6', 6], ['4-6 מנות', 4], ['ל-8 סועדים', 8], [['12', '12 עוגיות'], 12], ['Serves 4', 4], ['שש מנות', 6], [{ '@type': 'QuantitativeValue', value: 5 }, 5],
     ['עוגה אחת', null], ['תבנית 26 ס"מ', null], [['קוטר 24', '10 מנות'], 10], ['0', null], ['5000', null], ['', null], [undefined, null],
+    // כיכר אחת היא לא מנה אחת
+    [['1', '1 loaf'], null], ['2 כיכרות', null], ['1 עוגה', null], ['3 צנצנות', 3], ['מנה אחת', 1],
   ])('%j', (v, n) => expect(servingsOf(v)).toBe(n));
 });
 

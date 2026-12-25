@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { onRequestGet } from '../functions/api/import';
 import { importRecipe } from './importRecipe';
+import { PAGES } from './pages.fixtures';
 import type { FetchFn } from './safeFetch';
 
 const recipe = { '@type': 'Recipe', name: 'מרק כתום', recipeIngredient: ['2 גזרים'], recipeInstructions: ['מבשלים'], image: ['/big.jpg', 'https://cdn.taim-example.com/small.webp'], totalTime: 'PT30M' };
@@ -57,6 +58,12 @@ describe('importRecipe', () => {
   it('reads an old page in windows-1255', async () => {
     const bytes = Uint8Array.from(html(), (c) => (c >= 'א' && c <= 'ת' ? c.charCodeAt(0) - 0x5d0 + 0xe0 : c.charCodeAt(0)));
     expect(await importRecipe(LINK, { fetch: site({ [LINK]: () => reply(bytes, 'text/html; charset=windows-1255') }) })).toMatchObject({ body: { recipe: { title: 'מרק כתום', ingredients: ['2 גזרים'] } } });
+  });
+
+  it('פורטל ישן ב-windows-1255 בלי schema.org, מהבתים ועד המתכון', async () => {
+    const old = PAGES.find((p) => p.html.includes('charset=windows-1255'))!;
+    const bytes = Uint8Array.from(old.html, (c) => (c >= 'א' && c <= 'ת' ? c.charCodeAt(0) - 0x5d0 + 0xe0 : c.charCodeAt(0)));
+    expect(await importRecipe(LINK, { fetch: site({ [LINK]: () => reply(bytes, 'text/html') }) })).toMatchObject({ status: 200, body: { recipe: old.want! } });
   });
 
   it('keeps the final address as the source, without tracking codes', async () => {

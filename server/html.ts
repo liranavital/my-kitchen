@@ -6,7 +6,7 @@
 const ENTITIES: Record<string, string> = {
   amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ensp: ' ', emsp: ' ', thinsp: ' ', shy: '', zwnj: '', zwj: '', lrm: '', rlm: '',
   ndash: '–', mdash: '–', lsquo: "'", rsquo: "'", ldquo: '"', rdquo: '"', sbquo: ',', bdquo: '"', laquo: '«', raquo: '»', hellip: '…', bull: '•', middot: '·',
-  frac12: '½', frac14: '¼', frac34: '¾', frac13: '⅓', frac23: '⅔', deg: '°', times: '×', eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à', aacute: 'á', acirc: 'â',
+  frasl: '/', frac12: '½', frac14: '¼', frac34: '¾', frac13: '⅓', frac23: '⅔', deg: '°', times: '×', eacute: 'é', egrave: 'è', ecirc: 'ê', agrave: 'à', aacute: 'á', acirc: 'â',
   ccedil: 'ç', ntilde: 'ñ', ouml: 'ö', uuml: 'ü', auml: 'ä', iuml: 'ï', icirc: 'î', ocirc: 'ô', oacute: 'ó', iacute: 'í', uacute: 'ú',
 };
 
@@ -17,6 +17,14 @@ export function decodeEntities(s: string): string {
     return code >= 32 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : ' ';
   });
 }
+
+/** "1<sup>1</sup>/<sub>2</sub>" הוא אחד וחצי ולא 11/2, ו-"180<sup>0</sup>" הוא 180 מעלות */
+export const withPlainFractions = (html: string): string =>
+  !/<sup/i.test(html)
+    ? html
+    : html
+        .replace(/<sup\b[^<>]{0,200}>\s{0,5}(\d{1,2})\s{0,5}<\/sup>\s{0,5}(?:\/|\u2044|&frasl;|&#8260;)\s{0,5}<sub\b[^<>]{0,200}>\s{0,5}(\d{1,2})\s{0,5}<\/sub>/gi, ' $1/$2 ')
+        .replace(/(\d)<sup\b[^<>]{0,200}>\s{0,5}[0o\u00b0]\s{0,5}<\/sup>/gi, '$1°');
 
 const BLOCK_TAG = /<\/?(?:p|div|li|ul|ol|br|h[1-6]|tr|table|section|article|blockquote|dd|dt|dl)\b[^>]*>/gi;
 const ANY_TAG = /<\/?[a-z!][^<>]*>/gi;
@@ -49,7 +57,7 @@ function withoutHidden(html: string): string {
 }
 
 function withoutTags(html: string): string {
-  const s = withoutHidden(html);
+  const s = withPlainFractions(withoutHidden(html));
   const end = upToLastTag(s).length;
   return s.slice(0, end).replace(BLOCK_TAG, '\n').replace(ANY_TAG, ' ') + s.slice(end);
 }
