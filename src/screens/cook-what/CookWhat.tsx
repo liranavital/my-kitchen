@@ -6,7 +6,7 @@ import { openRecipe } from '../../components/RecipeCard';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
 import { useSessionState } from '../../hooks/useSessionState';
-import { categoryArt } from '../../lib/art';
+import { sceneUrl } from '../../lib/art';
 import { matchPantry, pantryVocabulary, type PantryMatch } from '../../lib/pantry';
 import { suggestForToday } from '../../lib/recommend';
 import { pickSurprise } from '../../lib/surprise';
@@ -43,7 +43,7 @@ export default function CookWhat({ recipes, onAddMissing }: { recipes: Recipe[];
 
   return (
     <div className="page">
-      <KitchenHeader title="מה לבשל?" sub="בואי נמצא משהו טעים" scene={<img src={categoryArt('soups')} alt="" />} />
+      <KitchenHeader title="מה לבשל?" sub="בואי נמצא משהו טעים" scene={<img src={sceneUrl('pot')} alt="" />} />
       <div className="what-switch" role="group" aria-label="איך לבחור?">
         <button aria-pressed={view === 'today'} onClick={() => setView('today')}>
           הצעות להיום

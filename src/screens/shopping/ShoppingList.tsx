@@ -5,7 +5,7 @@ import { useToast } from '../../components/Toast';
 import WhatsAppIcon from '../../components/WhatsAppIcon';
 import { navigate } from '../../hooks/useHashRoute';
 import type { ShoppingApi } from '../../hooks/useShoppingList';
-import { categoryArt } from '../../lib/art';
+import { sceneUrl } from '../../lib/art';
 import { whatsappUrl } from '../../lib/share';
 import { groupByAisle, itemLabel, shoppingShareText } from '../../lib/shopping';
 import './shopping.css';
@@ -28,7 +28,7 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
       <KitchenHeader
         title="קניות"
         sub={left === 1 ? 'נשאר דבר אחד לקנות' : left > 1 ? `נשארו ${left} דברים לקנות` : items.length ? 'הכול כבר בסל' : 'מה צריך מהסופר?'}
-        scene={<img src={categoryArt('salads')} alt="" />}
+        scene={<img src={sceneUrl('basket')} alt="" />}
       />
 
       <form

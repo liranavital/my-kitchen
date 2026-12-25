@@ -27,13 +27,17 @@ const PRODUCE: { name: string; label: string; months: number[] }[] = [
   { name: 'דלעת', label: 'דלעת', months: [10, 11, 12, 1] },
 ];
 
+/** ריבת תות היא לא תותים בעונה */
+const PRESERVED = /ריבת|ריבה|קפוא|סירופ|יבש|שימור|רכז/;
+
 const COZY = ['מרק', 'נזיד', 'חמין', 'תבשיל', 'קדירה', 'צלי', 'גולש', 'ממולא', 'סחלב', 'קוגל', 'פשטידה'];
 const FRESH = ['סלט', 'קר', 'קרה', 'גלידה', 'ארטיק', 'לימונדה', 'גספצ', 'אבטיח', 'צינית'];
 
 /** סיבה עונתית אמיתית למתכון, או null */
 export function seasonalReason(recipe: Recipe, date: Date): string | null {
   const month = date.getMonth() + 1;
-  const inSeason = PRODUCE.find((p) => p.months.includes(month) && recipe.ingredients.some((line) => mentions(line, p.name)));
+  const fresh = recipe.ingredients.filter((line) => !PRESERVED.test(line));
+  const inSeason = PRODUCE.find((p) => p.months.includes(month) && fresh.some((line) => mentions(line, p.name)));
   if (inSeason) return `עכשיו העונה של ${inSeason.label}`;
   const season = seasonOf(date);
   const titled = (words: string[]) => words.some((w) => mentions(recipe.title, w));

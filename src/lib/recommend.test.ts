@@ -57,6 +57,11 @@ describe('סיבות אמיתיות להצעה', () => {
     expect(reasonOf([recipe('x', { ingredients: ['2 חצילים גדולים'] })], 'x', new Date(2026, 6, 13))).toBe('עכשיו העונה של חצילים');
   });
 
+  it('jam is not fruit in season', () => {
+    expect(reasonOf([recipe('x', { ingredients: ['1 כוס ריבת תות'] })], 'x', new Date(2026, 0, 12))).toBe('');
+    expect(reasonOf([recipe('x', { ingredients: ['1 סלסלת תותים'] })], 'x', new Date(2026, 0, 12))).toBe('עכשיו העונה של תותים');
+  });
+
   it('holidays and Shabbat', () => {
     const latkes = recipe('x', { occasions: ['hanukkah'] });
     expect(reasonOf([latkes], 'x', new Date(2026, 11, 7))).toBe('מתאים לחנוכה');
