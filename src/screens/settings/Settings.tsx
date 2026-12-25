@@ -24,7 +24,7 @@ export default function Settings({ recipes, damaged, onMerge, onRestore, onRepla
       </section>
       <CopyPanel recipes={recipes} damaged={damaged} onMerge={onMerge} />
       <DeletedPanel recipes={recipes} onRestore={onRestore} />
-      <InstallPanel />
+      <InstallPanel recipes={recipes} />
       <button className="link-btn settings-welcome" onClick={onReplayWelcome}>
         לראות שוב את ברוכים הבאים
       </button>

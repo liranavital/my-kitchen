@@ -11,7 +11,10 @@ export const hasWelcomed = () => !!localStorage.getItem(WELCOME_KEY);
 
 /** קבלת הפנים: מסך אחד, פעם אחת. אפשר לראות אותו שוב מההגדרות */
 export default function Welcome({ onDone }: { onDone: () => void }) {
-  useEffect(() => window.scrollTo(0, 0), []);
+  // בסוגריים: בדפדפנים חדשים scrollTo מחזיר Promise, ו-useEffect היה מנסה להפעיל אותו כניקוי
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
   const enter = () => {
     localStorage.setItem(WELCOME_KEY, '1');
     window.scrollTo(0, 0);

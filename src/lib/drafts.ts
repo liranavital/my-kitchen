@@ -5,6 +5,7 @@
 import type { RecipeDraft } from '../types';
 import { ask, extraDb } from './db';
 import { draftHasContent, newId } from './recipe';
+import { makingRoom } from './snapshots';
 
 export interface StoredDraft {
   id: string;
@@ -51,11 +52,13 @@ function write(entry: StoredDraft): Promise<void> {
   return inOrder(async () => {
     const latest = waiting.get(entry.id);
     if (!latest) return; // שמירה קודמת בתור כבר כתבה את הגרסה הזו
-    await extraDb.run(STORE, 'readwrite', async (t) => {
-      const store = t.objectStore(STORE);
-      if (draftHasContent(latest.draft)) await ask(store.put(latest));
-      else await ask(store.delete(latest.id));
-    });
+    await makingRoom(() =>
+      extraDb.run(STORE, 'readwrite', async (t) => {
+        const store = t.objectStore(STORE);
+        if (draftHasContent(latest.draft)) await ask(store.put(latest));
+        else await ask(store.delete(latest.id));
+      }),
+    );
     // אם נכשל, או אם הגיעה בינתיים גרסה חדשה יותר, היא נשארת בהמתנה
     if (waiting.get(entry.id) === latest) waiting.delete(entry.id);
   });

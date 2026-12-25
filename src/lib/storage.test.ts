@@ -333,5 +333,12 @@ describe('טלפון מלא', () => {
     await app.saveRecipe(recipe());
     expect(ids(await app.readBook())).toContain('mine');
     expect(await app.listSnapshots()).toEqual([]);
+
+    vi.restoreAllMocks();
+    await app.takeSnapshot(recipes);
+    breakStore('drafts', 'put', { times: 1 });
+    await app.createDraft({ title: 'באמצע' });
+    expect(await app.listDrafts()).toHaveLength(1);
+    expect(await app.listSnapshots()).toEqual([]);
   });
 });

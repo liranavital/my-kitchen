@@ -7,7 +7,9 @@ export default function TextSizeChoice({ title }: { title: string }) {
   const [current, setCurrent] = useState(getTextSize);
   return (
     <fieldset className="text-size">
-      <legend>{title}</legend>
+      <legend>
+        <h2>{title}</h2>
+      </legend>
       <div className="text-size-options">
         {TEXT_SIZES.map(({ id, label, scale }) => (
           <label key={id} className="text-size-option">

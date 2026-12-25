@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import type { Recipe } from '../../types';
 import Icon from '../../components/Icon';
 import { useToast } from '../../components/Toast';
+import { isHers } from '../../lib/backup';
 import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from '../../lib/install';
 
 /** מה מחפשים על המסך, ומה עושים איתו */
@@ -41,7 +43,7 @@ const ANDROID: [ReactNode, ReactNode][] = [
   ],
 ];
 
-export default function InstallPanel() {
+export default function InstallPanel({ recipes }: { recipes: Recipe[] }) {
   const toast = useToast();
   const [oneTap, setOneTap] = useState(canPromptInstall);
   useEffect(() => onInstallChange(() => setOneTap(canPromptInstall())), []);
@@ -49,7 +51,11 @@ export default function InstallPanel() {
   return (
     <section className="panel">
       <h2>לשים את האפליקציה במסך הבית</h2>
-      <p className="hint">ככה פותחים את הספר בלחיצה אחת, כמו כל אפליקציה.</p>
+      <p className="hint">ככה פותחים את הספר בלחיצה אחת, והמתכונים שמורים בו טוב יותר.</p>
+      {/* באייפון לאפליקציה שבמסך הבית יש זיכרון נפרד מהדפדפן. בלי ההסבר היה נראה שהכול נמחק */}
+      {isIOS() && recipes.some(isHers) && (
+        <p className="copy-note">המתכונים שכתבת כאן לא עוברים לשם לבד. קודם שולחים עותק, ואחרי ההוספה מחזירים אותו בהגדרות של האפליקציה החדשה.</p>
+      )}
       {oneTap ? (
         <button className="btn btn-olive btn-xl install-now" onClick={async () => (await promptInstall()) && toast('האפליקציה מחכה לך במסך הבית')}>
           <Icon name="plus" /> להוסיף למסך הבית

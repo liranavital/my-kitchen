@@ -9,7 +9,7 @@ import { STARTER_RECIPES } from '../data/recipes';
 import { ask, bookDb, extraDb, getMeta, setMeta } from './db';
 import { editDraftId } from './drafts';
 import { keepDiary, normalizeRecipe } from './recipe';
-import { dropSnapshots } from './snapshots';
+import { makingRoom } from './snapshots';
 
 const STORE = 'recipes';
 export const TRASH_DAYS = 60;
@@ -131,20 +131,9 @@ export function upgradeSeeds(existing: Recipe[]): Recipe[] {
 
 // ---- כתיבה ----
 
-/** שמירה אמיתית. אם הטלפון מלא, מפנים את העותקים האוטומטיים ומנסים שוב */
-async function important<T>(job: () => Promise<T>): Promise<T> {
-  try {
-    return await job();
-  } catch (e) {
-    if ((e as DOMException | null)?.name !== 'QuotaExceededError') throw e;
-    await dropSnapshots();
-    return job();
-  }
-}
-
 /** קורא את הגרסה ששמורה עכשיו ומחליף אותה באותה פעולה, כך ששום דבר לא נכנס באמצע */
 const change = (id: string, next: (current: Recipe | null) => Recipe): Promise<Recipe> =>
-  important(() =>
+  makingRoom(() =>
     bookDb.run(STORE, 'readwrite', async (t) => {
       const store = t.objectStore(STORE);
       const recipe = next(fromRecord(await ask(store.get(id))));
@@ -165,7 +154,7 @@ export const updateRecipe = (id: string, edit: (current: Recipe) => Recipe): Pro
 
 /** מוסיף את מה שחסר ומעדכן רק את מה שחדש יותר. שום דבר לא נמחק */
 export async function mergeRecipes(incoming: Recipe[]): Promise<MergeResult> {
-  return important(() =>
+  return makingRoom(() =>
     bookDb.run(STORE, 'readwrite', async (t) => {
       const store = t.objectStore(STORE);
       const result: MergeResult = { added: 0, updated: 0, kept: 0 };
@@ -194,7 +183,7 @@ export const isStillDeleted = (d: DeletedRecipe, book: Recipe[]): boolean =>
 export async function deleteRecipe(id: string): Promise<void> {
   const recipe = await bookDb.run(STORE, 'readonly', (t) => ask(t.objectStore(STORE).get(id)));
   if (!recipe) return; // כבר נמחק בחלון אחר
-  await important(() => extraDb.run('trash', 'readwrite', (t) => ask(t.objectStore('trash').put({ id, recipe, deletedAt: Date.now() }))));
+  await makingRoom(() => extraDb.run('trash', 'readwrite', (t) => ask(t.objectStore('trash').put({ id, recipe, deletedAt: Date.now() }))));
   await bookDb.run(STORE, 'readwrite', (t) => ask(t.objectStore(STORE).delete(id)));
 }
 

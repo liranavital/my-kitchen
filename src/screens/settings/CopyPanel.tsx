@@ -33,13 +33,13 @@ export default function CopyPanel({ recipes, damaged, onMerge }: { recipes: Reci
   return (
     <section className="panel">
       <h2>עותק של הספר</h2>
-      <p className="hint">שולחים את כל המתכונים לעצמך או למישהו מהמשפחה. אם הטלפון יתקלקל, אפשר להחזיר אותם משם.</p>
+      {/* התזכורת מחליפה את ההסבר הקבוע, כדי שלא יהיו שני טקסטים שאומרים כמעט אותו דבר */}
+      {reminder ? <p className="copy-note">{reminder}</p> : <p className="hint">שולחים את כל המתכונים לעצמך או למישהו מהמשפחה. אם הטלפון יתקלקל, אפשר להחזיר אותם משם.</p>}
       {damaged > 0 && (
         <p className="copy-note">
           {damaged === 1 ? 'מתכון אחד לא נפתח. הוא לא נמחק' : `${damaged} מתכונים לא נפתחו. הם לא נמחקו`}, ואם יש לך עותק של הספר אפשר להחזיר ממנו.
         </p>
       )}
-      {reminder && <p className="copy-note">{reminder}</p>}
       <p className={`copy-status ${last ? 'done' : ''}`}>
         {last !== null && (
           <>

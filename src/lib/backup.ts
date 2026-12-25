@@ -98,7 +98,7 @@ export const lastCopyText = (at: number | undefined, now = Date.now()): string =
 const DAY = 24 * 60 * 60 * 1000;
 const starterIds = new Set(STARTER_RECIPES.map((r) => r.id));
 /** מתכון שהיא כתבה, או מתכון דוגמה שהיא שינתה */
-const isHers = (r: Recipe) => !starterIds.has(r.id) || r.updatedAt > r.createdAt;
+export const isHers = (r: Recipe) => !starterIds.has(r.id) || r.updatedAt > r.createdAt;
 
 /** תזכורת עדינה, או null. רק כשיש מה לאבד: חמישה מתכונים שלה, ושינוי שעוד לא נמצא באף עותק */
 export function copyReminder(recipes: Recipe[], lastCopy: number | undefined, now = Date.now()): string | null {

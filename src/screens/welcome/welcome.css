@@ -83,8 +83,10 @@
   font-size: 1.3125rem;
   text-wrap: balance;
 }
-.welcome-text .text-size legend {
+.welcome-text legend {
   width: 100%;
+}
+.welcome-text h2 {
   font-family: var(--font);
   font-size: var(--text);
   font-weight: 700;

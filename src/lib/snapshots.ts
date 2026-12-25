@@ -105,10 +105,16 @@ export async function readSnapshot(day: string): Promise<Recipe[]> {
   });
 }
 
-/** הטלפון מלא: מוותרים על העותקים האוטומטיים כדי שיהיה מקום למתכון עצמו */
-export async function dropSnapshots(): Promise<void> {
-  await extraDb.run(['snapshots', 'images'], 'readwrite', async (t) => {
-    await ask(t.objectStore('snapshots').clear());
-    await ask(t.objectStore('images').clear());
-  });
+/** שמירה של משהו שאמא כתבה. אם הטלפון מלא, מוותרים על העותקים האוטומטיים ומנסים שוב */
+export async function makingRoom<T>(save: () => Promise<T>): Promise<T> {
+  try {
+    return await save();
+  } catch (e) {
+    if ((e as DOMException | null)?.name !== 'QuotaExceededError') throw e;
+    await extraDb.run(['snapshots', 'images'], 'readwrite', async (t) => {
+      await ask(t.objectStore('snapshots').clear());
+      await ask(t.objectStore('images').clear());
+    });
+    return save();
+  }
 }
