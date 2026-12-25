@@ -2,7 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Anthropic from '@anthropic-ai/sdk';
-import { MAX_IMAGES, MODEL, scanRecipe, validateImages } from './scanRecipe';
+import { CATEGORIES } from '../src/types';
+import { MAX_IMAGES, MODEL, scanRecipe, ScannedRecipeSchema, validateImages } from './scanRecipe';
 
 // שרת מקומי שמחקה את /v1/messages – בודקים את הבקשה האמיתית שה-SDK שולח
 let server: Server;
@@ -93,6 +94,14 @@ describe('scanRecipe', () => {
     expect(body.thinking).toBeUndefined();
     expect(body.messages[0].content.map((c: { type: string }) => c.type)).toEqual(['image', 'image', 'text']);
     expect(body.messages[0].content[1].source).toEqual({ type: 'base64', media_type: 'image/png', data: 'd29ybGQ=' });
+  });
+
+  it('מכיר את כל הקטגוריות שבספר, גם בהסבר, כדי שתוספת לא תיכנס כמנה עיקרית', async () => {
+    const ids = CATEGORIES.map((c) => c.id);
+    expect([...ScannedRecipeSchema.shape.category.options].sort()).toEqual([...ids].sort());
+    await scanRecipe({ images: [img] }, null, {}, client());
+    const sent = JSON.stringify(lastRequest!.body.system);
+    for (const id of ids) expect(sent).toMatch(new RegExp(`category: .*\\b${id}\\b`));
   });
 
   it('reports a refusal and an unreadable photo', async () => {

@@ -94,6 +94,45 @@ describe('JSON-LD', () => {
     expect(read(page(ld({ ...recipe, recipeIngredient: salt }))).recipe!.ingredients).toEqual(salt);
   });
 
+  it('"קורט מלח" בשני חלקים של המתכון נשאר פעמיים, ורשימה שכל שורה בה הוכפלה לא', () => {
+    const parts = ['500 גרם קמח', 'קורט מלח', 'קורט מלח', '1 ביצה', '1 ביצה', '2 כפות סוכר'];
+    expect(read(page(ld({ ...recipe, recipeIngredient: parts }))).recipe!.ingredients).toEqual(parts);
+    const doubled = recipe.recipeIngredient.flatMap((l) => [l, l]);
+    expect(read(page(ld({ ...recipe, recipeIngredient: doubled }))).recipe!.ingredients).toEqual(recipe.recipeIngredient);
+  });
+
+  it('מצרך שהכמות שלו בשדה נפרד לא מאבד אותה', () => {
+    const recipeIngredient = [
+      { '@type': 'PropertyValue', name: 'קמח', value: '2 כוסות' },
+      { '@type': 'PropertyValue', name: 'סוכר', value: 200, unitText: 'גרם' },
+      { '@type': 'HowToSupply', name: 'ביצים', requiredQuantity: { '@type': 'QuantitativeValue', value: 3 } },
+      { '@type': 'HowToSupply', name: 'חלב', requiredQuantity: { value: '½', unitText: 'כוס' } },
+      { name: '1 כפית וניל', value: '1' },
+      { name: 'מלח' },
+    ];
+    expect(read(page(ld({ ...recipe, recipeIngredient }))).recipe!.ingredients).toEqual(['2 כוסות קמח', '200 גרם סוכר', '3 ביצים', '½ כוס חלב', '1 כפית וניל', 'מלח']);
+  });
+
+  it.each<[string, string, string]>([
+    ['meta שלא נסגר', '<meta ', ''],
+    ['פסקאות שלא נסגרו', '<p ', ''],
+    ['title שלא נסגר', '<title ', ''],
+    ['script שלא נסגר', '<script ', ''],
+    ['הערות שלא נסגרו', '<!-- ', ''],
+    ['itemtype בלי סוף', 'itemtype=', ''],
+    ['רווחים בתוך JSON', ' ', '<script type="application/ld+json">{'],
+    ['תגיות מקוננות של מתכון', '<div itemprop="recipeIngredient">', '<div itemscope itemtype="https://schema.org/Recipe">'],
+    ['אלפי תגיות מקוננות', '<b>', '<div itemscope itemtype="https://schema.org/Recipe"><i itemprop="name">'],
+  ])('דף עוין לא תוקע את השרת: %s', (_name, bit, start) => {
+    const junk = bit.repeat(200_000 / bit.length);
+    const began = performance.now();
+    read(page(`${start}${junk}`));
+    read(page(ld({ ...recipe, name: junk, recipeIngredient: [junk], recipeInstructions: junk })));
+    read(`${start}${junk}} x`);
+    // נמדד: היום עד 0.2 שניות. לפני ההגנה כל אחד מאלה לקח בין 2.4 ליותר מ-20 שניות
+    expect(performance.now() - began).toBeLessThan(1500);
+  });
+
   it('ingredients in one string', () => {
     expect(read(page(ld({ ...recipe, recipeIngredient: 'קמח<br>סוכר<br/>ביצים' }))).recipe!.ingredients).toEqual(['קמח', 'סוכר', 'ביצים']);
     expect(read(page(ld({ ...recipe, recipeIngredient: 'קמח, סוכר, ביצים' }))).recipe!.ingredients).toEqual(['קמח', 'סוכר', 'ביצים']);
@@ -138,6 +177,11 @@ describe('instructions', () => {
 });
 
 describe('minutesOf', () => {
+  it('שעות כתובות בשבר, וטווח הוא לא סכום', () => {
+    const cases: [string, number][] = [['1/2 שעה', 30], ['שעה עד שעה וחצי', 60], ['שעה ו-20 דקות', 80], ['20 דקות הכנה, 40 דקות אפייה', 60], ['ארבעים וחמש דקות', 45]];
+    for (const [text, minutes] of cases) expect(minutesOf(text), text).toBe(minutes);
+  });
+
   it.each<[unknown, number | null]>([
     ['PT45M', 45], ['PT1H30M', 90], ['P0DT45M', 45], ['P1DT2H', 1560], ['PT90M', 90], ['P0Y0M0DT0H35M0.000S', 35], ['PT1.5H', 90], ['PT3600S', 60], ['pt20m', 20],
     ['45', 45], [30, 30], ['45 דקות', 45], ['שעה וחצי', 90], [['PT10M'], 10], ['PT0M', null], ['PT', null], ['', null], ['בערך', null], [undefined, null], ['P400D', null],

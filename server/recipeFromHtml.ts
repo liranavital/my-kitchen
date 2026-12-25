@@ -6,7 +6,7 @@ import type { ImportedRecipe } from '../src/lib/importTypes';
 import { parseIngredient } from '../src/lib/scale';
 import { cleanLine, mergeStepHeaders, tidyTitle } from '../src/lib/smartPaste';
 import { detectDurations } from '../src/lib/timers';
-import { attr, metaContent, tags, textLine, textLines } from './html';
+import { attr, metaContent, tags, textLine, textLines, upToLastTag } from './html';
 
 export interface PageContent {
   /** null: אין בדף מתכון מסודר */
@@ -29,7 +29,7 @@ export function extractPage(html: string, url: URL): PageContent {
   const meta = metaContent(html);
   const host = url.hostname.replace(/^www\./, '');
   const site = (textLine(meta('og:site_name')) || host).slice(0, LIMITS.site);
-  const pageTitle = meta('og:title') || (html.match(/<title\b[^>]*>([^<]*)/i)?.[1] ?? '');
+  const pageTitle = meta('og:title') || (upToLastTag(html).match(/<title\b[^>]*>([^<]*)/i)?.[1] ?? '');
   const title = cleanTitle(pageTitle, [site, host]);
 
   const graph = jsonLd(html);
@@ -58,7 +58,8 @@ function toRecipe(r: Node, pageTitle: string, siteNames: string[]): PageContent[
 
 /* ---------- JSON-LD ---------- */
 
-function jsonLd(html: string): { recipes: Node[]; byId: Map<string, Node> } {
+function jsonLd(page: string): { recipes: Node[]; byId: Map<string, Node> } {
+  const html = upToLastTag(page);
   const recipes: Node[] = [];
   const byId = new Map<string, Node>();
   let budget = 20_000; // תקרה לצמתים, כדי שדף עוין לא יעסיק את השרת
@@ -86,7 +87,10 @@ function jsonLd(html: string): { recipes: Node[]; byId: Map<string, Node> } {
 const hasType = (v: Node, type: string) => list(v['@type']).some((t) => typeof t === 'string' && t.split(/[/:#]/).pop() === type);
 
 export function parseJson(raw: string): unknown {
-  const text = raw.replace(/^[\s\ufeff]*(?:\/[/*]\s*)?(?:<!--|<!\[CDATA\[)?(?:\s*\*\/)?/, '').replace(/(?:\/[/*]\s*)?(?:-->|\]\]>)?(?:\s*\*\/)?[\s;]*$/, '');
+  const body = raw.trim().replace(/^[\s\ufeff]*(?:\/[/*]\s*)?(?:<!--|<!\[CDATA\[)?(?:\s*\*\/)?/, '');
+  // סימן הסיום תמיד קצר, ולכן מחפשים אותו רק בסוף ולא בכל הטקסט
+  const tail = Math.max(0, body.length - 40);
+  const text = body.slice(0, tail) + body.slice(tail).replace(/(?:\/[/*]\s*)?(?:-->|\]\]>)?(?:\s*\*\/)?[\s;]*$/, '');
   for (const attempt of [() => text, () => repairJson(text), () => repairJson(text.replace(/&quot;/g, '"'))]) {
     try {
       return JSON.parse(attempt());
@@ -138,13 +142,14 @@ interface OpenTag {
 
 /** הופך microdata לאותו מבנה של JSON-LD, כדי שהניקוי יהיה אחד */
 function microdata(html: string): Node[] {
-  if (!/itemtype\s*=\s*["']?[^"'>]*schema\.org\/Recipe\b/i.test(html)) return [];
+  if (!/itemtype\s*=\s*["']?[^"'>]{0,300}schema\.org\/Recipe\b/i.test(html)) return [];
   const found: Node[] = [];
   let recipe: Node | null = null;
   let stack: OpenTag[] = [];
 
+  let room = 1_000_000; // הרבה מעל כל מתכון. תגיות מקוננות שלא נסגרו מכילות זו את זו שוב ושוב
   const add = (prop: string, value: string | null) => {
-    if (!recipe || !value) return;
+    if (!recipe || !value || (room -= value.length) < 0) return;
     const key = prop === 'ingredients' ? 'recipeIngredient' : prop;
     recipe[key] = [...list(recipe[key]), value];
   };
@@ -197,7 +202,7 @@ function microdata(html: string): Node[] {
     if (own.includes('image')) add('image', attr(tag.attrs, 'src') ?? attr(tag.attrs, 'content') ?? attr(tag.attrs, 'href'));
     if (VOID.has(tag.name)) {
       for (const p of own) if (p !== 'image') add(p, attr(tag.attrs, 'content'));
-    } else if (!/\/\s*$/.test(tag.attrs)) stack.push(open);
+    } else if (stack.length < 500 && !/\/\s*$/.test(tag.attrs)) stack.push(open);
   }
   if (recipe) {
     close(0, html.length);
@@ -210,7 +215,7 @@ function microdata(html: string): Node[] {
 
 /** מוריד את שם האתר מסוף הכותרת. "עוגה - בלי אפייה" נשאר, כי זה לא שם האתר */
 export function cleanTitle(raw: string, siteNames: string[]): string {
-  let t = textLine(raw);
+  let t = textLine(raw).slice(0, 500);
   const key = (s: string) => s.toLowerCase().replace(/^www\./, '').replace(/[^\p{L}\p{N}]+/gu, '');
   const names = siteNames.map(key).filter((n) => n.length > 2);
   for (let m = t.match(/^(.+)(\s+[-–—»:•]\s+|\s*[|]\s*)([^|]+)$/); m; m = t.match(/^(.+)(\s+[-–—»:•]\s+|\s*[|]\s*)([^|]+)$/)) {
@@ -229,19 +234,34 @@ const textOf = (v: unknown): string => {
   return isNode(v) ? textOf(v.text ?? v.name ?? v['@value'] ?? '') : '';
 };
 
-/** שורות כפולות ברצף, או רשימה שלמה שמופיעה פעמיים (גרסת מחשב וגרסת טלפון) */
-function withoutRepeats(lines: string[]): string[] {
-  const out = lines.filter((l, i) => l !== lines[i - 1]);
+/** שורות כפולות ברצף, או רשימה שלמה שמופיעה פעמיים (גרסת מחשב וגרסת טלפון). keep: שורה שמותר לה לחזור */
+function withoutRepeats(lines: string[], keep: (line: string) => boolean = () => false): string[] {
+  const all = lines.length / 2;
+  const doubled = all >= 2 && Number.isInteger(all) && lines.every((l, i) => l === lines[i ^ 1]);
+  const out = lines.filter((l, i) => l !== lines[i - 1] || (keep(l) && !doubled));
   const half = out.length / 2;
   return half >= 2 && Number.isInteger(half) && out.slice(0, half).every((l, i) => l === out[half + i]) ? out.slice(0, half) : out;
 }
 
 const GENERAL_HEADING = /^(?:ה?מצרכים|ה?מרכיבים|ה?רכיבים|אופן ה?הכנה|הוראות ה?הכנה|הוראות|ה?הכנה|ingredients|instructions|directions)\s*:?$/i;
-const cleanLines = (lines: string[]) => withoutRepeats(lines.map(cleanLine).filter((l) => l && !GENERAL_HEADING.test(l)));
+const cleanLines = (lines: string[], keep?: (line: string) => boolean) => withoutRepeats(lines.map(cleanLine).filter((l) => l && !GENERAL_HEADING.test(l)), keep);
+
+/** "קורט מלח" בסוף הבצק ושוב בתחילת המילוי: שתי כמויות, ולא שורה שהוכפלה בטעות */
+const hasAmount = (line: string) => /^(?:קורט|קמצוץ|מעט)\s/.test(line) || parseIngredient(line).qty !== null;
+
+/** { name: "קמח", value: "2 כוסות" }: הכמות לפני השם, אם היא לא כבר בתוכו */
+function ingredientText(v: unknown): string {
+  if (!isNode(v) || v.text) return textOf(v);
+  const name = textOf(v.name ?? v['@value']);
+  const amount = v.value ?? v.requiredQuantity ?? v.amount ?? v.quantity;
+  const count = textLine(isNode(amount) ? textOf(amount.value ?? amount.name) : textOf(amount));
+  const unit = textLine(textOf(v.unitText ?? v.unit ?? (isNode(amount) ? amount.unitText : '')));
+  return count && !hasAmount(name) ? [count, count.includes(unit) ? '' : unit, name].filter(Boolean).join(' ') : name;
+}
 
 function ingredientsOf(r: Node): string[] {
-  const lines = list(r.recipeIngredient ?? r.ingredients).flatMap((v) => textLines(textOf(v)));
-  return cleanLines(lines.length === 1 && lines[0].split(', ').length > 2 ? lines[0].split(', ') : lines);
+  const lines = list(r.recipeIngredient ?? r.ingredients).flatMap((v) => textLines(ingredientText(v)));
+  return cleanLines(lines.length === 1 && lines[0].split(', ').length > 2 ? lines[0].split(', ') : lines, hasAmount);
 }
 
 export function stepsOf(v: unknown): string[] {

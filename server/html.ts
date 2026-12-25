@@ -19,14 +19,46 @@ export function decodeEntities(s: string): string {
 }
 
 const BLOCK_TAG = /<\/?(?:p|div|li|ul|ol|br|h[1-6]|tr|table|section|article|blockquote|dd|dt|dl)\b[^>]*>/gi;
-const HIDDEN = /<(script|style|noscript|template)\b[^>]*>[\s\S]*?<\/\1\s*>|<!--[\s\S]*?-->/gi;
 const ANY_TAG = /<\/?[a-z!][^<>]*>/gi;
+
+/**
+ * עד סוף התגית האחרונה. אחריה אין ">", וחיפוש של "<p[^>]*>" היה רץ עד סוף הדף
+ * מכל "<p" מחדש: דף של 200KB עם "<p <p <p" היה מעסיק את השרת דקות.
+ */
+export const upToLastTag = (html: string): string => html.slice(0, html.lastIndexOf('>') + 1);
+
+/** מוריד script, style והערות. מה שלא נסגר נשאר, ולא מחפשים את הסגירה שלו שוב ושוב */
+function withoutHidden(html: string): string {
+  const open = /<(?:(script|style|noscript|template)\b|!--)/gi;
+  const unclosed = new Set<string>();
+  let out = '';
+  let from = 0;
+  for (let m = open.exec(html); m; m = open.exec(html)) {
+    const name = m[1]?.toLowerCase() ?? '--';
+    if (unclosed.has(name)) continue;
+    const close = name === '--' ? /-->/g : new RegExp(`</${name}\\s*>`, 'gi');
+    close.lastIndex = open.lastIndex;
+    if (!close.exec(html)) {
+      unclosed.add(name);
+      continue;
+    }
+    out += `${html.slice(from, m.index)} `;
+    from = open.lastIndex = close.lastIndex;
+  }
+  return out + html.slice(from);
+}
+
+function withoutTags(html: string): string {
+  const s = withoutHidden(html);
+  const end = upToLastTag(s).length;
+  return s.slice(0, end).replace(BLOCK_TAG, '\n').replace(ANY_TAG, ' ') + s.slice(end);
+}
 
 /** HTML (גם כזה שקודד פעמיים) לשורות של טקסט נקי */
 export function textLines(html: string): string[] {
   let s = html;
   // סיבוב שני בשביל &lt;p&gt; ו-&amp;quot;, שנפוצים מאוד בתוך JSON-LD
-  for (let i = 0; i < 2; i++) s = decodeEntities(s.replace(HIDDEN, ' ').replace(BLOCK_TAG, '\n').replace(ANY_TAG, ' '));
+  for (let i = 0; i < 2; i++) s = decodeEntities(withoutTags(s));
   return s
     .split(/[\r\n\u2028\u2029]+/)
     .map((l) => l.replace(/[\s\u00a0]+/g, ' ').replace(/ ([,.:;!?)])(?=\s|$)/g, '$1').trim())
@@ -95,7 +127,7 @@ export function attr(attrs: string, name: string): string | null {
 /** תוכן של <meta property="og:title"> ודומיו. הראשון שנמצא מנצח */
 export function metaContent(html: string): (key: string) => string {
   const found = new Map<string, string>();
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+  for (const [tag] of upToLastTag(html).matchAll(/<meta\b[^>]*>/gi)) {
     const key = (attr(tag, 'property') ?? attr(tag, 'name'))?.toLowerCase();
     const content = key && attr(tag, 'content');
     if (key && content && !found.has(key)) found.set(key, content);
