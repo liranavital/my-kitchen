@@ -625,13 +625,13 @@ textarea.input {
   font-weight: 700;
 }
 
-/* במסך שהכפתור הראשי שלו קבוע למטה ההודעה מופיעה למעלה, כדי לא לכסות אותו */
-html:has(.cook-foot, .form-save) .toast {
+/* במסך שהכפתור הראשי שלו קבוע למטה, ומעל חלון שנפתח מלמטה, ההודעה מופיעה למעלה כדי לא לכסות את הכפתורים */
+html:has(.cook-foot, .form-save, .sheet-backdrop:not(.closing) .sheet-content:last-child) .toast {
   top: calc(12px + env(safe-area-inset-top));
   bottom: auto;
   transform: translate(-50%, -24px);
 }
-html:has(.cook-foot, .form-save) .toast.show {
+html:has(.cook-foot, .form-save, .sheet-backdrop:not(.closing) .sheet-content:last-child) .toast.show {
   transform: translate(-50%, 0);
 }
 
