@@ -8,7 +8,11 @@ export function compressImage(file: Blob, maxSize = 1200, quality = 0.82): Promi
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(img.width * scale);
       canvas.height = Math.round(img.height * scale);
-      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const pen = canvas.getContext('2d')!;
+      // ל-JPEG אין שקיפות: בלי רקע לבן, צילום מסך או ציור שקוף היו יוצאים על שחור
+      pen.fillStyle = '#fff';
+      pen.fillRect(0, 0, canvas.width, canvas.height);
+      pen.drawImage(img, 0, 0, canvas.width, canvas.height);
       URL.revokeObjectURL(url);
       resolve(canvas.toDataURL('image/jpeg', quality));
     };
