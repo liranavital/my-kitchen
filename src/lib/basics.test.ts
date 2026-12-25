@@ -55,6 +55,7 @@ describe('cookFromHome', () => {
     expect(close).toBe(true);
     expect(matches.map((m) => [m.recipe.title, m.missing.length])).toEqual([['שניצל', 1], ['שקשוקה', 3], ['עוגת לימון', 2]]);
     expect(matches[1].missingLines).toEqual(['4 עגבניות', '3 שיני שום', '1 פלפל אדום']);
+    expect(matches[1].check).toEqual([]); // מה שחסר נאמר פעם אחת, ולא גם "כדאי לבדוק"
   });
   it('eggs, tomatoes and onion are shakshuka, even if a challah misses only the yeast', () => {
     const challah = recipe('חלה', ['1 ק"ג קמח', '2 ביצים', '1 כף שמרים']);
@@ -66,6 +67,10 @@ describe('cookFromHome', () => {
     const soup = recipe('מרק', ['3 גזרים', '1 בצל', 'פטרוזיליה קצוצה לקישוט', 'שמנת חמוצה להגשה']);
     const [match] = cookFromHome([soup], marked([soup], 'גזר', 'בצל')).matches;
     expect(match).toMatchObject({ missing: [], missingLines: [], check: ['פטרוזיליה', 'שמנת חמוצה'] });
+    for (const how of ['לפיזור', '(רשות)', '(לא חובה)', '(אופציונלי)', 'אם רוצים', 'אם יש']) {
+      const salad = recipe('סלט', ['3 גזרים', `50 גרם צימוקים ${how}`]);
+      expect(cookFromHome([salad], marked([salad], 'גזר')).matches[0].missing, how).toEqual([]);
+    }
   });
   it('when nothing is close: the three closest, and it says so', () => {
     const { matches, close } = cookFromHome([stew], marked([stew], 'בצל'));

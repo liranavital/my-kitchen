@@ -70,6 +70,15 @@ describe('validateImages', () => {
   });
 });
 
+it('ארבעה דפים כבדים עוברים יחד, ומה שהוא לא תמונה נעצר לפני שמשלמים עליו', () => {
+  const page = { ...img, data: 'A'.repeat(4.5 * 1024 * 1024) };
+  expect(validateImages({ images: Array(4).fill(page) })).toHaveProperty('images.length', 4);
+  // כל אחת בגודל סביר, ויחד יותר מדי
+  expect(validateImages({ images: Array(4).fill({ ...img, data: 'A'.repeat(5.5 * 1024 * 1024) }) })).toEqual({ error: 'too_large' });
+  for (const bad of [null, {}, { images: 'aGVsbG8=' }, { images: [null] }, { images: [{ ...img, data: 5 }] }, { images: [{ ...img, data: '' }] }, { images: [{ ...img, data: `${'A'.repeat(8000)}!!!!` }] }, { images: [img, { ...img, data: '<b>x' }] }])
+    expect(validateImages(bad), JSON.stringify(bad)?.slice(0, 60)).toEqual({ error: 'bad_request' });
+});
+
 describe('scanRecipe', () => {
   it('is disabled until an API key is configured', async () => {
     expect(await scanRecipe({ images: [img] }, null, {})).toEqual({ ok: false, status: 503, error: 'not_configured' });
@@ -118,5 +127,35 @@ describe('scanRecipe', () => {
     expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ status: 429, error: 'busy' });
     reply = { status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } } };
     expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ status: 402, error: 'no_credit' });
+  });
+
+  it('כרטיס עם מצרכים בלבד, או עם הכנה בלבד, הוא מתכון. כרטיס ריק לא', async () => {
+    const scan = async (over: object) => {
+      reply = { status: 200, body: message({ ...recipe, ...over }) };
+      return scanRecipe({ images: [img] }, null, {}, client());
+    };
+    expect(await scan({ steps: [] })).toEqual({ ok: true, recipe: { ...recipe, steps: [] } });
+    expect(await scan({ ingredients: [] })).toEqual({ ok: true, recipe: { ...recipe, ingredients: [] } });
+    expect(await scan({ ingredients: [], steps: [] })).toEqual({ ok: false, status: 422, error: 'unreadable' });
+    expect(await scan({ readable: false })).toEqual({ ok: false, status: 422, error: 'unreadable' });
+  });
+
+  it('תמונות שלא מתאימות נעצרות כאן, ולא נשלחות', async () => {
+    expect(await scanRecipe({ images: [] }, null, {}, client())).toEqual({ ok: false, status: 400, error: 'bad_request' });
+    expect(await scanRecipe({ images: [{ ...img, data: 'A'.repeat(21 * 1024 * 1024) }] }, null, {}, client())).toEqual({ ok: false, status: 413, error: 'too_large' });
+    expect(lastRequest).toBeNull();
+  });
+
+  it.each([
+    [403, 'permission_error', 'no access', 503, 'bad_key'],
+    [400, 'invalid_request_error', 'You have reached your specified API usage limits: monthly spend limit', 402, 'no_credit'],
+    [400, 'invalid_request_error', 'You have reached your specified usage limit', 402, 'no_credit'],
+    [402, 'billing_error', 'There is an issue with your billing', 402, 'no_credit'],
+    [400, 'invalid_request_error', 'image could not be processed', 400, 'bad_request'],
+    [529, 'overloaded_error', 'Overloaded', 503, 'busy'],
+    [404, 'not_found_error', 'model', 502, 'failed'],
+  ])('תקלה %i (%s: %s)', async (from, type, text, status, error) => {
+    reply = { status: from, body: { type: 'error', error: { type, message: text } } };
+    expect(await scanRecipe({ images: [img] }, null, {}, client())).toEqual({ ok: false, status, error });
   });
 });
