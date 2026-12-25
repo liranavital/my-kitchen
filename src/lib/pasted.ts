@@ -1,12 +1,14 @@
 /** מבין מה היא הדביקה: קישור לאתר, מתכון ששלחו מהאפליקציה, או טקסט של מתכון */
 import type { RecipeDraft } from '../types';
 import { guessCategories } from './guessCategory';
+import { MEASURE, VERB_START } from './paragraph';
 import { normalizeSource } from './recipe';
+import { parseIngredient } from './scale';
 import { importDataFromText } from './shareLink';
 import { parseRecipeText } from './smartPaste';
 import { findLink } from './webImport';
 
-export type Pasted = { kind: 'empty' } | { kind: 'shared'; data: string } | { kind: 'link'; url: string } | { kind: 'text'; draft: RecipeDraft };
+export type Pasted = { kind: 'empty' } | { kind: 'shared'; data: string } | { kind: 'link'; url: string } | { kind: 'text'; draft: RecipeDraft; /** false: אין בטקסט שום סימן למתכון, וכנראה הועתקה הודעה אחרת */ isRecipe: boolean };
 
 export function understandPaste(text: string): Pasted {
   if (!text.trim()) return { kind: 'empty' };
@@ -17,8 +19,12 @@ export function understandPaste(text: string): Pasted {
   // הודעה עם מתכון שלם וקישור בסוף: הטקסט שכבר אצלנו עדיף, והקישור נשמר כמקור
   const fullRecipe = (draft.ingredients?.length ?? 0) >= 2 && (draft.steps?.length ?? 0) >= 1;
   if (url && !fullRecipe) return { kind: 'link', url };
-  return { kind: 'text', draft: url ? { ...draft, source: normalizeSource({ url }) } : draft };
+  return { kind: 'text', draft: url ? { ...draft, source: normalizeSource({ url }) } : draft, isRecipe: looksLikeRecipe(draft) };
 }
+
+/** מספיק סימן אחד: כמות, פועל של הכנה, או רשימה של כמה דברים */
+const looksLikeRecipe = ({ ingredients = [], steps = [] }: RecipeDraft) =>
+  ingredients.length >= 3 || ingredients.some((l) => MEASURE.test(l) || parseIngredient(l).qty !== null) || steps.some((s) => VERB_START.test(s));
 
 function draftFromText(text: string): RecipeDraft {
   const { title, ingredients, steps, notes, servings, prepMinutes, cookMinutes } = parseRecipeText(text);

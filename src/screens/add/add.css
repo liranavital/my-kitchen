@@ -98,8 +98,11 @@ section + .choices {
 }
 
 /* ---------- קישור או הודעה ---------- */
-.paste-intro {
-  margin-bottom: 18px;
+.paste-how {
+  margin: 10px 0 18px;
+}
+.paste-how b {
+  color: var(--label);
 }
 .paste-field {
   margin-top: 22px;
@@ -109,6 +112,9 @@ section + .choices {
   padding: 14px 16px;
   border-radius: var(--r-md);
   background: var(--gold-soft);
+}
+.paste-tip .link-btn {
+  margin-bottom: -8px;
 }
 .paste-failure {
   padding: 18px;

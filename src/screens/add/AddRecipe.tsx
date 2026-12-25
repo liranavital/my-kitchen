@@ -36,7 +36,10 @@ export default function AddRecipe({ recipes }: { recipes: Recipe[] }) {
 
   const openForm = async (draft: RecipeDraft) => {
     navigate(`/new/${await createDraft(draft)}`);
-    if (draftHasContent(draft)) toast('מילאתי בשבילך. כדאי לעבור ולבדוק.');
+    if (!draftHasContent(draft)) return;
+    // לא אומרים "מילאתי" כשחלק מהמתכון עוד חסר
+    const missing = !draft.ingredients?.length ? 'את המצרכים' : !draft.steps?.length ? 'את ההכנה' : '';
+    toast(missing ? `כתבתי מה שהבנתי. נשאר להשלים ${missing}.` : 'מילאתי בשבילך. כדאי לעבור ולבדוק.');
   };
   const close = () => setOpen(null);
 
@@ -85,7 +88,7 @@ function Unfinished() {
   const remove = async (d: StoredDraft) => {
     await deleteDraft(d.id);
     await load();
-    toast(`"${draftName(d)}" ירד מהרשימה`, {
+    toast(`"${draftName(d)}" יצא מהרשימה`, {
       label: 'להחזיר',
       onClick: () =>
         restoreDraft(d).then(load, () => toast('לא הצלחתי להחזיר אותו. אפשר לנסות שוב.')),

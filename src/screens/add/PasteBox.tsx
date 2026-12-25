@@ -32,6 +32,8 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
   const [failure, setFailure] = useSessionState<Failure | null>(FAILURE_KEY, null);
   const [loading, setLoading] = useState('');
   const [tip, setTip] = useState('');
+  /** הטקסט שלא נראה כמו מתכון, ומה שבכל זאת הובן ממנו: אם טעינו, היא יכולה להמשיך איתו */
+  const [rejected, setRejected] = useState<{ text: string; draft: RecipeDraft } | null>(null);
   const request = useRef<AbortController>(null);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -41,9 +43,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
     onClose();
   };
 
-  const finish = async (draft: RecipeDraft) => {
-    // לא פותחים טופס ריק ולא מוחקים את מה שהדביקה
-    if (!draftHasContent(draft)) return setTip('לא מצאתי כאן מתכון. אפשר להוסיף מצרכים והכנה, ולנסות שוב.');
+  const openForm = async (draft: RecipeDraft) => {
     await onDraft(draft);
     forgetPasted();
   };
@@ -51,6 +51,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
   const work = async (value: string, lastFailure = failure) => {
     setText(value);
     setTip('');
+    setRejected(null);
     let found = understandPaste(value);
     // היא הדביקה את המתכון ליד הקישור שלא נפתח: עכשיו הטקסט הוא העיקר
     if (found.kind === 'link' && found.url === lastFailure?.url) {
@@ -58,7 +59,11 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
       if (rest.kind === 'text') found = rest;
     }
     if (found.kind === 'empty') return;
-    if (found.kind === 'text') return finish(withPageDetails(found.draft, lastFailure?.page));
+    if (found.kind === 'text') {
+      const draft = withPageDetails(found.draft, lastFailure?.page);
+      // לא פותחים טופס עם הודעה שאינה מתכון, ולא מוחקים את מה שהדביקה
+      return found.isRecipe ? openForm(draft) : setRejected({ text: value, draft });
+    }
     if (found.kind === 'shared') {
       forgetPasted();
       return navigate(`/import/${found.data}`);
@@ -77,7 +82,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
       return setFailure({ code: 'bad_url', url, page: {} });
     }
     try {
-      await finish(await importFromLink(url, { signal: current.signal }));
+      await openForm(await importFromLink(url, { signal: current.signal }));
     } catch (err) {
       if (err instanceof ImportFailure) setFailure({ code: err.code, url, page: { source: normalizeSource({ url }), ...err.partial } });
     } finally {
@@ -116,6 +121,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
 
   const help = failure && IMPORT_HELP[failure.code];
   const filled = text.trim() !== '';
+  const refused = rejected?.text === text ? rejected : null;
   const pasteButton = (primary: boolean) =>
     CAN_READ_CLIPBOARD && (
       <button className={`btn btn-xl ${primary ? 'btn-primary' : 'btn-ghost'}`} onClick={paste}>
@@ -130,6 +136,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
     </button>
   ) : (
     filled &&
+    !refused &&
     text.trim() !== failure?.url && (
       <button className="btn btn-primary btn-xl" onClick={() => work(text)}>
         להמשיך
@@ -159,14 +166,22 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
         </div>
       ) : (
         <>
-          <p className="paste-intro">מעתיקים קישור של מתכון או הודעה ששלחו לך, ומדביקים כאן. את השאר אני אסדר.</p>
-          {pasteButton(!filled)}
+          <p className="paste-intro">מעתיקים הודעה עם מתכון או קישור, ומדביקים כאן. את השאר אני אסדר.</p>
+          <p className="hint paste-how">
+            <b>איך מעתיקים בוואטסאפ?</b> לוחצים על ההודעה לחיצה ארוכה, ואז "העתקה".
+          </p>
+          {pasteButton(!foot)}
         </>
       )}
-      {tip && (
-        <p className="paste-tip" role="status">
-          {tip}
-        </p>
+      {(tip || refused) && (
+        <div className="paste-tip">
+          <p role="status">{refused ? 'לא מצאתי כאן מתכון. אולי הועתקה הודעה אחרת? אפשר להעתיק את ההודעה עם המתכון, ולהדביק שוב.' : tip}</p>
+          {refused && draftHasContent(refused.draft) && (
+            <button className="link-btn" onClick={() => openForm(refused.draft)}>
+              זה כן מתכון, להמשיך איתו
+            </button>
+          )}
+        </div>
       )}
       <label className="field paste-field">
         <span>{failure ? 'מה שהדבקת' : CAN_READ_CLIPBOARD ? 'או לכתוב כאן' : 'להדביק כאן'}</span>
@@ -184,7 +199,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
         </button>
       )}
       {failure && (
-        <button className="link-btn" onClick={() => finish(failure.page)}>
+        <button className="link-btn" onClick={() => openForm(failure.page)}>
           לכתוב את המתכון בעצמי
         </button>
       )}
