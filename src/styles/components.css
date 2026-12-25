@@ -175,7 +175,8 @@ textarea.input {
 }
 .input::placeholder,
 .field input::placeholder,
-.field textarea::placeholder {
+.field textarea::placeholder,
+.search-box input::placeholder {
   color: var(--label-3);
   opacity: 1;
 }
@@ -285,18 +286,22 @@ textarea.input {
   position: relative;
   margin: 0 calc(var(--gap) * -1) 10px;
 }
-.kitchen-wall {
+/* אותו קיר גם בקבלת הפנים (welcome.css) */
+.kitchen-wall,
+.welcome-wall {
   position: relative;
   display: flex;
+  background-color: var(--wall);
+  background-image: linear-gradient(var(--wall-line) 2px, transparent 2px), linear-gradient(90deg, var(--wall-line) 2px, transparent 2px);
+  background-size: 42px 42px;
+  background-position: center bottom;
+}
+.kitchen-wall {
   align-items: stretch;
   justify-content: space-between;
   gap: 8px;
   min-height: 124px;
   padding: calc(var(--safe-top) + 14px) 18px 0;
-  background-color: var(--wall);
-  background-image: linear-gradient(var(--wall-line) 2px, transparent 2px), linear-gradient(90deg, var(--wall-line) 2px, transparent 2px);
-  background-size: 42px 42px;
-  background-position: center bottom;
 }
 .kitchen-text {
   flex: 1;
@@ -357,18 +362,24 @@ textarea.input {
 .back-head .gingham {
   height: 6px;
 }
-.back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* כפתור קטן ליד משהו אחר: "חזרה", "סגירה", "לנקות" */
+.back-btn,
+.sheet-close,
+.search-box button {
   min-height: var(--tap);
-  padding: 6px 14px 6px 16px;
+  padding: 6px 16px;
   border: 0;
   border-radius: 999px;
   background: var(--fill);
   color: var(--accent-text);
   font-size: var(--text-m);
   font-weight: 700;
+}
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 14px 16px;
 }
 .back-side {
   min-width: 40px;
@@ -633,14 +644,6 @@ textarea.input {
 }
 .sheet-close {
   flex-shrink: 0;
-  min-height: var(--tap);
-  padding: 6px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--accent-text);
-  font-size: var(--text-m);
-  font-weight: 700;
 }
 .sheet-content {
   flex: 1;
@@ -767,20 +770,6 @@ html:has(.sheet-foot) .toast {
 }
 .search-box input::-webkit-search-cancel-button {
   display: none;
-}
-.search-box input::placeholder {
-  color: var(--label-3);
-  opacity: 1;
-}
-.search-box button {
-  min-height: var(--tap);
-  padding: 6px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--accent-text);
-  font-size: var(--text-m);
-  font-weight: 700;
 }
 
 /* ---------- מצרכים ומנות (דף המתכון, מצב בישול, קניות) ---------- */
