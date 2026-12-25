@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { recipeToShareText, whatsappUrl } from './share';
+import { recipeLinkText, recipeToShareText, whatsappUrl } from './share';
 import { FIXTURES } from '../test/fixtures';
 
 const salad = { ...FIXTURES.find((r) => r.id === 'seed-israeli-salad')!, createdAt: 0, updatedAt: 0 };
@@ -16,6 +16,12 @@ describe('recipeToShareText', () => {
     const text = recipeToShareText(salad, 8);
     expect(text).toContain('• 8 מלפפונים');
     expect(text).toContain('🍽️ 8 מנות');
+  });
+  it('never holds a link into the app: whoever gets it needs no app, and a long code looks like a scam', () => {
+    expect(recipeToShareText(salad)).not.toMatch(/https?:|#\/import/);
+  });
+  it('explains the link that is sent to someone who has the book', () => {
+    expect(recipeLinkText(salad, 'https://x.example.com/#/import/abc')).toBe('שלחתי לך מתכון לספר שלך: *סלט ישראלי קצוץ דק*\nלוחצים על הקישור, והוא נכנס לספר:\nhttps://x.example.com/#/import/abc');
   });
   it('builds a wa.me link', () => {
     expect(whatsappUrl('שלום עולם')).toBe('https://wa.me/?text=%D7%A9%D7%9C%D7%95%D7%9D%20%D7%A2%D7%95%D7%9C%D7%9D');

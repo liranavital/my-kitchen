@@ -37,6 +37,9 @@ export function recipeToShareText(recipe: Recipe, servings = recipe.servings): s
   return lines.join('\n');
 }
 
+/** למי שגם לה יש את הספר: משפט אחד שמסביר מה הקישור הארוך הזה */
+export const recipeLinkText = (recipe: Pick<Recipe, 'title'>, link: string) => `שלחתי לך מתכון לספר שלך: *${recipe.title}*\nלוחצים על הקישור, והוא נכנס לספר:\n${link}`;
+
 export function whatsappUrl(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }

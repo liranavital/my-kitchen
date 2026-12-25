@@ -4,9 +4,11 @@ import Icon from '../../components/Icon';
 import Sheet from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
 import WhatsAppIcon from '../../components/WhatsAppIcon';
-import { recipeToShareText, whatsappUrl } from '../../lib/share';
+import { recipeLinkText, recipeToShareText, whatsappUrl } from '../../lib/share';
 import { canShareLink, shareLink } from '../../lib/shareLink';
+import './share-sheet.css';
 
+/** לרוב האנשים שולחים את המתכון עצמו, במילים. הקישור הוא רק למי שגם לה יש ספר כזה: לאחרים הוא נראה כמו הודעה חשודה */
 export default function ShareSheet({ recipe, servings, onClose }: { recipe: Recipe; servings: number; onClose: () => void }) {
   const toast = useToast();
   // הקישור מוכן מראש: בספארי, פתיחת וואטסאפ חייבת לקרות מיד בלחיצה
@@ -18,7 +20,7 @@ export default function ShareSheet({ recipe, servings, onClose }: { recipe: Reci
       alive = false;
     };
   }, [recipe]);
-  const text = `${recipeToShareText(recipe, servings)}${link ? `\n\nלהוספה לספר המתכונים שלך:\n${link}` : ''}`;
+  const text = recipeToShareText(recipe, servings);
 
   const other = async () => {
     try {
@@ -51,6 +53,15 @@ export default function ShareSheet({ recipe, servings, onClose }: { recipe: Reci
       >
         <Icon name="print" /> להדפיס
       </button>
+      {link && (
+        <a className="share-to-book" href={whatsappUrl(recipeLinkText(recipe, link))} target="_blank" rel="noopener noreferrer" onClick={onClose}>
+          <Icon name="book" size={28} />
+          <span>
+            <b>למישהי שיש לה את הספר</b>
+            <small>המתכון ייכנס ישר לספר שלה</small>
+          </span>
+        </a>
+      )}
     </Sheet>
   );
 }
