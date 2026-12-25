@@ -9,7 +9,7 @@ import { isNode, list, servingsOf, textOf, timesOf, type Node } from './fields';
 import { withGroups } from './groups';
 import { attr, metaContent, tags, textLine, textLines, upToLastTag } from './html';
 import { readData } from './pageData';
-import { openPage, pageLines } from './pageLines';
+import { cleanText, openPage, pageLines } from './pageLines';
 import { recipeFromText, splitNumbered } from './recipeFromText';
 
 export { minutesOf, servingsOf } from './fields';
@@ -316,8 +316,6 @@ function withoutRepeats(lines: string[], keep: (line: string) => boolean = () =>
 const LIST_HEADING = /^(?:ה?מצרכים|ה?מרכיבים|ה?רכיבים|ingredients)\s*:?$/i;
 /** בלי "מרכיבים:", שבתוך ההכנה הוא פועל */
 const STEPS_HEADING = /^(?:אופן ה?הכנה|הוראות ה?הכנה|הוראות|ה?הכנה|מצרכים|instructions|directions|method)\s*:?$/i;
-/** גרשיים מסולסלים ב-מ"ל, וסוגריים כפולים שהתוספים מייצרים מהערה שכבר הייתה בסוגריים */
-const cleanText = (line: string) => cleanLine(line).replace(/(?<=[א-ת])[”״“](?=[א-ת])/g, '"').replace(/\(\(([^()]*)\)\)/g, '($1)');
 const cleanLines = (lines: string[], heading: RegExp, keep?: (line: string) => boolean) => withoutRepeats(lines.map(cleanText).filter((l) => l && !heading.test(l)), keep);
 
 /** "קורט מלח" בסוף הבצק ושוב בתחילת המילוי: שתי כמויות, ולא שורה שהוכפלה בטעות */

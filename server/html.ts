@@ -62,6 +62,9 @@ function withoutTags(html: string): string {
   return s.slice(0, end).replace(BLOCK_TAG, '\n').replace(ANY_TAG, ' ') + s.slice(end);
 }
 
+/** רווח אחד בין מילים, ובלי רווח לפני סימן פיסוק */
+export const tidySpaces = (text: string): string => text.replace(/[\s\u00a0]+/g, ' ').replace(/ ([,.:;!?)])(?=\s|$)/g, '$1').trim();
+
 /** HTML (גם כזה שקודד פעמיים) לשורות של טקסט נקי */
 export function textLines(html: string): string[] {
   let s = html;
@@ -69,7 +72,7 @@ export function textLines(html: string): string[] {
   for (let i = 0; i < 2; i++) s = decodeEntities(withoutTags(s));
   return s
     .split(/[\r\n\u2028\u2029]+/)
-    .map((l) => l.replace(/[\s\u00a0]+/g, ' ').replace(/ ([,.:;!?)])(?=\s|$)/g, '$1').trim())
+    .map(tidySpaces)
     .filter(Boolean);
 }
 

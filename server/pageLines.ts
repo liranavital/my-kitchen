@@ -5,7 +5,7 @@
 import { hasVerb, isAmount, isUnit, quantityIn, VERB_START } from '../src/lib/paragraph';
 import { cleanLine } from '../src/lib/smartPaste';
 import { isLabel } from './details';
-import { attr, decodeEntities, tags, textLines, withPlainFractions, type Tag } from './html';
+import { attr, decodeEntities, tags, textLines, tidySpaces, withPlainFractions, type Tag } from './html';
 
 export interface Line {
   text: string;
@@ -87,6 +87,9 @@ function pairs(all: Tag[]): Map<number, number> {
   return closeOf;
 }
 
+/** גרשיים מסולסלים ב-מ"ל, וסוגריים כפולים שהתוספים מייצרים מהערה שכבר הייתה בסוגריים */
+export const cleanText = (line: string): string => cleanLine(line).replace(/(?<=[א-ת])[”״“](?=[א-ת])/g, '"').replace(/\(\(([^()]*)\)\)/g, '($1)');
+
 /** קטע שהוקלד עם ירידות שורה, בלי אף תגית */
 const isTyped = (text: string) => text.includes('\n') && text.length < 20_000 && text.split('\n').filter((l) => /^\s*[\d½¼¾•*-]/.test(l)).length >= 3;
 
@@ -108,8 +111,8 @@ function read({ html, all, closeOf }: Page, { strict, headings }: PageOptions): 
     if (!current) return;
     const { parts, bold, ...line } = current;
     current = null;
-    const raw = inOrder(parts).replace(/[\s\u00a0]+/g, ' ').replace(/ ([,.:;!?)])(?=\s|$)/g, '$1').trim();
-    const text = cleanLine(raw.replace(LETTER, '')).replace(/(?<=[א-ת])[”״“](?=[א-ת])/g, '"').replace(/\(\(([^()]*)\)\)/g, '($1)');
+    const raw = tidySpaces(inOrder(parts));
+    const text = cleanText(raw.replace(LETTER, ''));
     if (text) lines.push({ ...line, text, level: line.level || (bold ? 7 : 0), numbered: NUMBERED.test(raw) });
   };
   const add = (text: string, at: number) => {

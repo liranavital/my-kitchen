@@ -87,17 +87,10 @@ interface PantryItem {
 export function pantryVocabulary(recipes: Recipe[]): PantryItem[] {
   const map = new Map<string, PantryItem>();
   for (const r of recipes) {
-    const seen = new Set<string>();
-    for (const line of r.ingredients) {
-      if (isHeaderLine(line)) continue;
-      const { name } = splitIngredient(line);
-      const key = ingredientKey(name);
-      if (!key || key.length < 2 || isStapleName(name) || seen.has(key)) continue;
-      seen.add(key);
-      const label = single(ingredientWords(name));
+    for (const { key, label } of recipeKeys(r)) {
       const item = map.get(key);
       if (item) item.count++;
-      else map.set(key, { key, label, count: 1 });
+      else map.set(key, { key, label: single(ingredientWords(label)), count: 1 });
     }
   }
   return [...map.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'he'));
@@ -113,6 +106,7 @@ interface PantryMatch {
   score: number;
 }
 
+/** המצרכים של מתכון אחד, בלי הבסיסיים. מצרך שכתוב בשתי שורות מופיע פעם אחת, עם שתיהן */
 function recipeKeys(recipe: Recipe): { key: string; label: string; lines: string[] }[] {
   const out = new Map<string, { label: string; lines: string[] }>();
   for (const line of recipe.ingredients) {
