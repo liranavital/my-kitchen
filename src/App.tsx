@@ -4,7 +4,7 @@ import { goBack, navigate, useHashRoute, type Route } from './hooks/useHashRoute
 import { BookContext, useRecipes } from './hooks/useRecipes';
 import { useShoppingList } from './hooks/useShoppingList';
 import { TimersProvider } from './hooks/useTimers';
-import { cookingNow } from './lib/cookProgress';
+import { cookingNow, getCookProgress, setCookProgress } from './lib/cookProgress';
 import { saveServings, savedServings } from './lib/portions';
 import { draftToRecipe } from './lib/recipe';
 import { sceneUrl } from './lib/art';
@@ -173,6 +173,9 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
     const chosen = n === recipe.servings ? undefined : n;
     setServingsById(({ [recipe.id]: _, ...others }) => (chosen ? { ...others, [recipe.id]: chosen } : others));
     saveServings(recipe.id, chosen);
+    // גם הבישול שבאמצע זוכר כמה מנות. בלי זה הבחירה הישנה הייתה חוזרת אחרי סגירה
+    const cooking = getCookProgress(recipe.id);
+    if (cooking) setCookProgress({ ...cooking, servings: chosen });
   };
 
   // key: מעבר ממתכון למתכון (דרך טיימר) הוא מסך חדש. אחרת השלב וההערה של האחד היו עוברים לשני
@@ -193,7 +196,18 @@ function Screen({ route, visit, recipes, book, shopping }: ScreenProps) {
         />
       );
     case 'edit':
-      return <EditRecipe key={recipe.id} recipe={recipe} recipes={recipes} onSave={save} />;
+      return (
+        <EditRecipe
+          key={recipe.id}
+          recipe={recipe}
+          recipes={recipes}
+          onSave={async (edited) => {
+            await save(edited);
+            // "כפול" של מתכון בלי מספר מנות לא אומר כלום אחרי שנכתב מספר
+            if (edited.servingsGuessed !== recipe.servingsGuessed) setServings(recipe.servings);
+          }}
+        />
+      );
     case 'cook':
       return (
         <CookingMode

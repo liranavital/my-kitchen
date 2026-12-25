@@ -14,7 +14,7 @@ export default function RecipePreview({ recipe, kicker, children }: { recipe: Re
   const ingredients = recipe.ingredients ?? [];
   const steps = recipe.steps ?? [];
   const time = timeLabel({ prepMinutes: recipe.prepMinutes ?? 0, cookMinutes: recipe.cookMinutes ?? 0, steps });
-  const facts = [time, recipe.servings && servingsText(recipe.servings)].filter(Boolean).join(' · ');
+  const facts = [time, recipe.servings && !recipe.servingsGuessed && servingsText(recipe.servings)].filter(Boolean).join(' · ');
   return (
     <article className="preview">
       <RecipeImage recipe={{ ...recipe, title: recipe.title ?? '', categories: recipe.categories ?? [DEFAULT_CATEGORY] }} className="preview-img" />

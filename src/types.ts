@@ -55,6 +55,8 @@ export interface Recipe {
   cookMinutes: number;
   /** מספר המנות שאליו מתייחסות הכמויות */
   servings: number;
+  /** לא כתוב כמה מנות יוצאות. servings הוא רק בסיס לחישוב, ולא מראים אותו */
+  servingsGuessed?: true;
   /** שורות מצרכים עם הכמות ("2 כוסות קמח"). שורה שמסתיימת בנקודתיים היא כותרת־משנה ("לבצק:") */
   ingredients: string[];
   steps: string[];

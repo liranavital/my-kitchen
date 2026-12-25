@@ -60,6 +60,11 @@
   color: var(--gold-text);
   font-weight: 700;
 }
+/* מעל השלבים זו פסקה ולא תווית: רווח לפני הכרטיס, ופינות שמתאימות לשתי שורות */
+.recipe-steps .recipe-ahead {
+  margin: 0 0 12px;
+  border-radius: var(--r-md);
+}
 .recipe-paper .btn-xl {
   margin-top: 18px;
 }

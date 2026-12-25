@@ -2,12 +2,25 @@
  * מה שהיא קבעה למתכון לקראת הבישול: כמה מנות, ואילו מצרכים כבר הוציאה.
  * נשמר בטלפון. אחרת מי שבחרה 8 מנות וקנתה לפיהן הייתה חוזרת מהסופר לכמויות של 4.
  */
+import type { Recipe } from '../types';
 import { formatQuantity } from './scale';
 
 /** "4 מנות", אבל "מנה אחת" */
 export const servingsText = (n: number): string => (n === 1 ? 'מנה אחת' : n === 0.5 ? 'חצי מנה' : `${formatQuantity(n)} מנות`);
 /** "ל-4 מנות", "למנה אחת" */
 export const forServings = (n: number): string => (n === 1 || n === 0.5 ? `ל${servingsText(n)}` : `ל-${servingsText(n)}`);
+
+type Written = Pick<Recipe, 'servings' | 'servingsGuessed'>;
+
+/** כמה מכינים עכשיו: "8 מנות". כשלא כתוב כמה מנות יוצאות לא ממציאים מספר, ואומרים רק "כמות כפולה". ריק: כמו במתכון */
+export function amountText(recipe: Written, servings: number): string {
+  if (!recipe.servingsGuessed) return servingsText(servings);
+  const times = servings / recipe.servings;
+  if (times === 1) return '';
+  return times === 0.5 ? 'חצי כמות' : times === 2 ? 'כמות כפולה' : `פי ${formatQuantity(times)} מהמתכון`;
+}
+/** לכמה מתאימות הכמויות שכתובות במתכון עצמו */
+export const writtenFor = (recipe: Written): string => (recipe.servingsGuessed ? 'כמו במתכון המקורי' : forServings(recipe.servings));
 
 interface Portion {
   servings?: number;

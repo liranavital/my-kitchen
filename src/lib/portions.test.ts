@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearPortion, forServings, savedServings, savedTicks, saveServings, saveTicks, servingsText } from './portions';
+import { amountText, clearPortion, forServings, savedServings, savedTicks, saveServings, saveTicks, servingsText, writtenFor } from './portions';
 
 function memory(initial?: string) {
   const m = new Map<string, string>(initial === undefined ? [] : [['mk:portions', initial]]);
@@ -26,6 +26,14 @@ describe('כמה מנות', () => {
   it('אומרים "מנה אחת" ולא "1 מנות"', () => {
     expect([0.5, 1, 1.5, 4].map(servingsText)).toEqual(['חצי מנה', 'מנה אחת', '1½ מנות', '4 מנות']);
     expect([0.5, 1, 1.5, 4].map(forServings)).toEqual(['לחצי מנה', 'למנה אחת', 'ל-1½ מנות', 'ל-4 מנות']);
+  });
+  it('כשלא כתוב כמה מנות יוצאות לא ממציאים מספר', () => {
+    const known = { servings: 4 };
+    expect([2, 4, 8].map((n) => amountText(known, n))).toEqual(['2 מנות', '4 מנות', '8 מנות']);
+    expect(writtenFor(known)).toBe('ל-4 מנות');
+    const unknown = { servings: 4, servingsGuessed: true } as const;
+    expect([2, 4, 8, 12].map((n) => amountText(unknown, n))).toEqual(['חצי כמות', '', 'כמות כפולה', 'פי 3 מהמתכון']);
+    expect(writtenFor(unknown)).toBe('כמו במתכון המקורי');
   });
 });
 

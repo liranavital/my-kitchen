@@ -9,7 +9,7 @@ import { useTimers } from '../../hooks/useTimers';
 import { speak, speechRecognitionSupported, speechSynthesisSupported, stopSpeaking, useVoiceCommands } from '../../hooks/useVoice';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { clearCookProgress, getCookProgress, setCookProgress } from '../../lib/cookProgress';
-import { clearPortion, forServings, servingsText } from '../../lib/portions';
+import { amountText, clearPortion, forServings, writtenFor } from '../../lib/portions';
 import { scaleIngredients, servingsFactor } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
 import { ingredientsForSteps } from '../../lib/stepIngredients';
@@ -150,7 +150,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
         </button>
         <p className="cook-count" role="status">
           שלב <strong>{index + 1}</strong> מתוך {steps.length}
-          {factor !== 1 && <Words>{` · ${servingsText(servings)}`}</Words>}
+          {factor !== 1 && <Words>{` · ${amountText(recipe, servings)}`}</Words>}
         </p>
       </header>
       <div className="cook-progress" aria-hidden="true">
@@ -166,7 +166,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
           <p className={`cook-text ${step.text.length > 170 ? 'long' : ''}`}>
             <Words>{step.text}</Words>
           </p>
-          {factor !== 1 && hasAmount(step.text, recipe.ingredients) && <p className="hint">הכמות שכתובה בשלב הזה היא {forServings(recipe.servings)}.</p>}
+          {factor !== 1 && hasAmount(step.text, recipe.ingredients) && <p className="hint">הכמות שכתובה בשלב הזה היא {writtenFor(recipe)}.</p>}
           {needed.length > 0 && (
             <ul className="cook-needed" aria-label="מה צריך בשלב הזה">
               {needed.map((line, i) => (
@@ -237,7 +237,7 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
       </footer>
 
       {sheet === 'ingredients' && (
-        <Sheet title={`מצרכים ${forServings(servings)}`} tall onClose={() => setSheet(null)}>
+        <Sheet title={recipe.servingsGuessed ? ['מצרכים', amountText(recipe, servings)].filter(Boolean).join(', ') : `מצרכים ${forServings(servings)}`} tall onClose={() => setSheet(null)}>
           <IngredientList recipeId={recipe.id} ingredients={recipe.ingredients} factor={factor} />
         </Sheet>
       )}

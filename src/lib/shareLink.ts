@@ -10,7 +10,7 @@ import { normalizeRecipe } from './recipe';
 
 export type SharedRecipe = Pick<
   Recipe,
-  'id' | 'title' | 'categories' | 'tags' | 'prepMinutes' | 'cookMinutes' | 'servings' | 'ingredients' | 'steps' | 'notes' | 'from' | 'story' | 'emoji' | 'occasions' | 'source'
+  'id' | 'title' | 'categories' | 'tags' | 'prepMinutes' | 'cookMinutes' | 'servings' | 'servingsGuessed' | 'ingredients' | 'steps' | 'notes' | 'from' | 'story' | 'emoji' | 'occasions' | 'source'
 >;
 
 /** מגבלות – הרבה מעל כל מתכון אמיתי, הרבה מתחת למה שיכול להזיק */
@@ -94,7 +94,8 @@ export function sanitizeShared(raw: unknown): SharedRecipe {
     tags: lines(r.tags, LIMITS.tags, LIMITS.tag),
     prepMinutes: num(r.prepMinutes, 0, 1440, 0),
     cookMinutes: num(r.cookMinutes, 0, 1440, 0),
-    servings: num(r.servings, 1, 200, 4),
+    servings: num(r.servings, 1, 200, 0),
+    servingsGuessed: r.servingsGuessed,
     ingredients: lines(r.ingredients, LIMITS.ingredients, LIMITS.line),
     steps: lines(r.steps, LIMITS.steps, LIMITS.step),
     notes: str(r.notes, LIMITS.notes) || str(r.secretNotes, LIMITS.notes),
@@ -111,8 +112,8 @@ export function sanitizeShared(raw: unknown): SharedRecipe {
 
 /** רק מה ששולחים למשפחה: בלי תמונה, בלי לב ובלי יומן הבישולים */
 function shareable(r: Recipe | (SharedRecipe & Partial<Recipe>)): SharedRecipe {
-  const { id, title, categories, tags, prepMinutes, cookMinutes, servings, ingredients, steps, notes, from, story, emoji, occasions, source } = r;
-  return { id, title, categories, tags, prepMinutes, cookMinutes, servings, ingredients, steps, notes, from, story, emoji, occasions, source };
+  const { id, title, categories, tags, prepMinutes, cookMinutes, servings, servingsGuessed, ingredients, steps, notes, from, story, emoji, occasions, source } = r;
+  return { id, title, categories, tags, prepMinutes, cookMinutes, servings, servingsGuessed, ingredients, steps, notes, from, story, emoji, occasions, source };
 }
 
 export async function encodeRecipe(r: Recipe): Promise<string> {

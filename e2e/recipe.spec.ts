@@ -133,3 +133,28 @@ test('מתכון שיש בו רק שם: אין "לקניות" ואין מספר 
   await expect(app.getByRole('button', { name: 'לקניות' })).toHaveCount(0);
   await expect(app.locator('.recipe-page')).not.toContainText('מנות');
 });
+
+test('לא כתוב כמה מנות יוצאות: לא ממציאים מספר, ועדיין אפשר להכפיל', async ({ app }) => {
+  await go(app, '/new/cookies');
+  await app.getByLabel('איך קוראים למתכון?').fill('עוגיות של נורית');
+  await app.getByLabel('מצרך 1', { exact: true }).fill('2 כוסות קמח');
+  await app.getByLabel('שלב 1', { exact: true }).fill('מערבבים ואופים 12 דקות');
+  await expect(app.getByLabel('מנות', { exact: true })).toHaveValue('');
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await expect(app.getByText('לא כתוב כמה מנות יוצאות. אפשר להוסיף בעריכה.')).toBeVisible();
+  await expect(app.locator('.recipe-meta')).not.toContainText('מנות');
+  await app.getByRole('button', { name: 'כפול' }).click();
+  await expect(app.locator('.ingredients .ing-text').first()).toHaveText('4 כוסות קמח');
+  await expect(app.getByText('הכמויות כאן כפולות ממה שכתוב במתכון.')).toBeVisible();
+  await app.getByRole('button', { name: 'מתחילים לבשל' }).click();
+  await expect(app.getByRole('status').filter({ hasText: 'שלב' })).toHaveText('שלב 1 מתוך 1 · כמות כפולה');
+  await app.getByRole('button', { name: 'יציאה' }).click();
+  // כתבה כמה יוצא: מעכשיו סופרים מנות
+  await app.getByRole('button', { name: 'עריכה' }).click();
+  await app.getByLabel('מנות', { exact: true }).fill('30');
+  await app.getByRole('button', { name: 'לשמור בספר' }).click();
+  await expect(app.getByRole('button', { name: 'יותר מנות' })).toBeVisible();
+  // "כפול" של קודם לא נהפך ל-8 מנות מתוך 30
+  await expect(app.locator('.recipe-meta')).toContainText('30 מנות');
+  await expect(app.locator('.ingredients .ing-text').first()).toHaveText('2 כוסות קמח');
+});

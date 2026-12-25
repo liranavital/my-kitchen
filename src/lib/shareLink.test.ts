@@ -58,6 +58,7 @@ describe('hostile or broken links', () => {
     expect(back.title).toBe('עוגה');
     expect(back.categories).toEqual(['mains']);
     expect(back.servings).toBe(4);
+    expect(back.servingsGuessed).toBe(true);
     expect(back.prepMinutes).toBe(0);
     expect(back.cookMinutes).toBe(1440);
     expect(back.ingredients).toEqual(['2 ביצים']);

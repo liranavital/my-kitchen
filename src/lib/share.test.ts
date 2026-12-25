@@ -29,6 +29,15 @@ describe('recipeToShareText', () => {
     expect(recipeToShareText({ ...cake, steps: ['אופים 40 דקות.'] }, 8)).not.toContain('בתוך ההכנה');
     expect(recipeToShareText(cake, 1)).toContain('🍽️ מנה אחת');
   });
+  it('מתכון שלא כתוב בו כמה מנות יוצאות: לא שולחים מספר שאף אחד לא כתב', () => {
+    const cookies = { ...salad, servings: 4, servingsGuessed: true as const, ingredients: ['2 כוסות קמח'], steps: ['מערבבים 2 כוסות קמח.'] };
+    expect(recipeToShareText(cookies)).not.toMatch(/מנות|🍽️/);
+    const double = recipeToShareText(cookies, 8);
+    expect(double).toContain('🍽️ כמות כפולה');
+    expect(double).toContain('• 4 כוסות קמח');
+    expect(double).toContain('הן כמו במתכון המקורי._');
+    expect(double).not.toContain('מנות');
+  });
   it('never holds a link into the app: whoever gets it needs no app, and a long code looks like a scam', () => {
     expect(recipeToShareText(salad)).not.toMatch(/https?:|#\/import/);
   });

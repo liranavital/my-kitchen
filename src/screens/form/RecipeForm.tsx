@@ -38,7 +38,7 @@ const OCCASION_OPTIONS = Object.values(OCCASIONS).map(({ id, label }) => ({ id, 
 export default function RecipeForm({ draftId, draft: initial, recipe, resumed = false, onSave, onDiscard, isFirstOwn = false }: Props) {
   const toast = useToast();
   const bringBack = useBringBack();
-  const [fields, setFields] = useState(() => ({ ...initial, categories: initial.categories ?? [], tags: initial.tags ?? [], occasions: initial.occasions ?? [], servings: initial.servings ?? 4 }));
+  const [fields, setFields] = useState(() => ({ ...initial, categories: initial.categories ?? [], tags: initial.tags ?? [], occasions: initial.occasions ?? [] }));
   const [ingredients, setIngredients] = useState(() => toLines(initial.ingredients));
   const [steps, setSteps] = useState(() => toLines(initial.steps));
   const [missingName, setMissingName] = useState(false);
@@ -170,7 +170,7 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
       <section>
         <h2 className="section-title">כמה מנות, וכמה זמן?</h2>
         <div className="form-numbers">
-          <NumberField label="מנות" value={fields.servings} onChange={(n) => set({ servings: n || undefined })} />
+          <NumberField label="מנות" value={fields.servingsGuessed ? undefined : fields.servings} onChange={(n) => set({ servings: n || undefined, servingsGuessed: n ? undefined : true })} />
           <NumberField label="דקות עבודה" value={fields.prepMinutes} onChange={(prepMinutes) => set({ prepMinutes })} />
           <NumberField label="דקות על האש או בתנור" value={fields.cookMinutes} onChange={(cookMinutes) => set({ cookMinutes })} />
         </div>

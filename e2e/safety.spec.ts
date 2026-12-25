@@ -179,3 +179,17 @@ test('הקוד לא נטען (טלפון ישן או הורדה שנקטעה): �
   await page.goto('/');
   await expect(page.locator('.boot')).toHaveCSS('opacity', '1', { timeout: 12_000 });
 });
+
+test('באמצע הבישול חזרה ל"כמו במתכון": גם אחרי סגירה הכמויות לא חוזרות לכפולות', async ({ app }) => {
+  const oil = app.locator('.ingredients .ing-text').first();
+  await go(app, '/recipe/seed-shakshuka');
+  await app.getByRole('button', { name: 'כפול' }).click();
+  await app.getByRole('button', { name: 'מתחילים לבשל' }).click();
+  await next(app).click();
+  await app.getByRole('button', { name: 'יציאה' }).click();
+  await expect(oil).toHaveText('6 כפות שמן זית');
+  await app.getByRole('button', { name: 'כמו במתכון' }).click();
+  await expect(oil).toHaveText('3 כפות שמן זית');
+  await app.reload();
+  await expect(oil).toHaveText('3 כפות שמן זית');
+});

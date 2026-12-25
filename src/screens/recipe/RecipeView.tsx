@@ -15,7 +15,7 @@ import { petalPopFrom } from '../../lib/celebrate';
 import { cookedSummary } from '../../lib/cooked';
 import { OCCASIONS } from '../../lib/hebcal';
 import { getCookProgress } from '../../lib/cookProgress';
-import { forServings, savedTicks, servingsText } from '../../lib/portions';
+import { amountText, savedTicks, writtenFor } from '../../lib/portions';
 import { scaleIngredients, servingsFactor } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
 import { cookSteps } from '../../lib/steps';
@@ -51,6 +51,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
     if (leaving) void onDelete().finally(() => setLeaving(false));
   }, [leaving]);
   const factor = servingsFactor(recipe.servings, servings);
+  const amount = amountText(recipe, servings);
   const toBuy = scaleIngredients(recipe.ingredients, factor);
   const total = totalMinutes(recipe);
   const cooked = cookedSummary(recipe.cookedCount, recipe.lastCooked);
@@ -81,9 +82,9 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
               <Icon name="timer" size={22} /> {waiting.minutes ? timeLabel(recipe) : formatMinutes(total)}
             </span>
           )}
-          {recipe.ingredients.length > 0 && (
+          {recipe.ingredients.length > 0 && amount && (
             <span>
-              <Icon name="plate" size={22} /> <Words>{servingsText(servings)}</Words>
+              <Icon name="plate" size={22} /> <Words>{amount}</Words>
             </span>
           )}
         </p>
@@ -128,7 +129,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
         <section className="recipe-needs">
           <h2 className="section-title">מצרכים</h2>
           <div className="panel">
-            <ServingsControl base={recipe.servings} value={servings} onChange={onServingsChange} />
+            <ServingsControl recipe={recipe} value={servings} onChange={onServingsChange} />
             <IngredientList recipeId={recipe.id} ingredients={recipe.ingredients} factor={factor} />
           </div>
         </section>
@@ -137,7 +138,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
       {steps.length > 0 && (
         <section className="recipe-steps">
           <h2 className="section-title">איך מכינים</h2>
-          {fixedAmounts && <p className="recipe-ahead">כמויות שכתובות כאן, בתוך ההכנה, הן {forServings(recipe.servings)}.</p>}
+          {fixedAmounts && <p className="recipe-ahead">כמויות שכתובות כאן, בתוך ההכנה, הן {writtenFor(recipe)}.</p>}
           <ol className="steps panel">
             {steps.map((step, i) => (
               <li key={i}>

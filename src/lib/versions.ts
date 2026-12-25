@@ -29,7 +29,7 @@ const PARTS: [string, (r: Recipe) => unknown][] = [
   ['ההכנה', (r) => r.steps],
   ['ההערות', (r) => r.notes.trim()],
   ['התמונה', (r) => r.image],
-  ['המנות והזמנים', (r) => [r.servings, r.prepMinutes, r.cookMinutes]],
+  ['המנות והזמנים', (r) => [r.servingsGuessed ? 0 : r.servings, r.prepMinutes, r.cookMinutes]],
   ['הסיפור', (r) => [r.from, r.story]],
   ['הסוג', (r) => [r.categories, r.tags, r.occasions]],
 ];

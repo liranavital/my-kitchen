@@ -86,6 +86,26 @@ describe('normalizeSource', () => {
   });
 });
 
+describe('כמה מנות יוצאות', () => {
+  it('זוכרים אם זה נכתב, או שזה רק בסיס לחישוב', () => {
+    const guessed = normalizeRecipe({ title: 'עוגיות' }, NOW)!;
+    expect(guessed).toMatchObject({ servings: 4, servingsGuessed: true });
+    expect(normalizeRecipe(guessed, NOW)).toEqual(guessed);
+    expect(normalizeRecipe({ title: 'עוגיות', servings: 4 }, NOW)!.servingsGuessed).toBeUndefined();
+  });
+  it('היא כתבה מספר, או מחקה אותו', () => {
+    const guessed = normalizeRecipe({ title: 'עוגיות' }, NOW)!;
+    const saved = (edits: unknown, existing: Recipe) => draftToRecipe(normalizeDraft(edits)!, existing, NOW)!;
+    // כתבה 4, בדיוק כמו הבסיס: רק הסימן השתנה
+    const written = saved({ servingsGuessed: undefined }, guessed);
+    expect(written.servings).toBe(4);
+    expect(written.servingsGuessed).toBeUndefined();
+    expect(saved({ servings: 30, servingsGuessed: undefined }, guessed)).toMatchObject({ servings: 30, servingsGuessed: undefined });
+    expect(saved({ servings: undefined, servingsGuessed: true }, { ...soup, servings: 8 })).toMatchObject({ servings: 4, servingsGuessed: true });
+    expect(saved({ notes: 'טעים' }, guessed).servingsGuessed).toBe(true);
+  });
+});
+
 describe('normalizeTags', () => {
   it('trims, removes # and duplicates', () => {
     expect(normalizeTags([' מהיר', '#מהיר', 'הילדים  אוהבים', ''])).toEqual(['מהיר', 'הילדים אוהבים']);

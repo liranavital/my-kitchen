@@ -61,6 +61,7 @@ export function normalizeRecipe(raw: unknown, now = Date.now()): Recipe | null {
     prepMinutes: Math.round(positive(r.prepMinutes)),
     cookMinutes: Math.round(positive(r.cookMinutes)),
     servings: positive(r.servings) || 4,
+    servingsGuessed: positive(r.servings) && r.servingsGuessed !== true ? undefined : true,
     ingredients: lines(r.ingredients),
     steps: lines(r.steps),
     notes: text(r.notes) || text(r.secretNotes),
@@ -79,7 +80,7 @@ export function normalizeRecipe(raw: unknown, now = Date.now()): Recipe | null {
   };
 }
 
-const DRAFT_FIELDS = ['title', 'categories', 'tags', 'prepMinutes', 'cookMinutes', 'servings', 'ingredients', 'steps', 'notes', 'from', 'story', 'occasions', 'source', 'image', 'emoji'] as const;
+const DRAFT_FIELDS = ['title', 'categories', 'tags', 'prepMinutes', 'cookMinutes', 'servings', 'servingsGuessed', 'ingredients', 'steps', 'notes', 'from', 'story', 'occasions', 'source', 'image', 'emoji'] as const;
 
 /** מתכון באמצע כתיבה עובר באותו שער, אבל בלי להשלים: שדה ריק אומר "עוד לא מילאה", ומה שלא היה בו לא נוסף */
 export function normalizeDraft(raw: unknown): RecipeDraft | null {
@@ -90,6 +91,7 @@ export function normalizeDraft(raw: unknown): RecipeDraft | null {
     ...clean,
     title: text(r.title),
     servings: positive(r.servings) || undefined,
+    servingsGuessed: r.servingsGuessed === true ? (true as const) : undefined,
     categories: Array.isArray(r.categories) ? r.categories.filter(isCategory) : [],
   };
   return Object.fromEntries(DRAFT_FIELDS.filter((key) => key in r).map((key) => [key, asWritten[key]]));
