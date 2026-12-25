@@ -1,33 +1,13 @@
-/* ---------- קבלת מתכון מקישור ---------- */
-.import-card {
-  background: var(--bg-elev);
-  border-radius: var(--r-xl);
-  overflow: hidden;
-  box-shadow: var(--shadow-2);
+.import-page .preview {
+  margin-top: 16px;
 }
-.import-img {
-  aspect-ratio: 16 / 10;
-  font-size: 5rem;
+.import-action {
+  margin-top: 16px;
 }
-.import-body {
-  padding: 18px;
+.import-action > p {
+  margin-bottom: 12px;
 }
-.import-body h2 {
-  font-family: var(--font-display);
-  font-size: 1.9rem;
-  font-weight: 900;
-  margin: 2px 0 6px;
-}
-.import-note {
-  margin: 10px 0 14px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--fill);
-  color: var(--label);
-  font-size: 0.98rem;
-  line-height: 1.6;
-}
-.import-note ol {
-  margin: 6px 0 0;
-  padding-inline-start: 20px;
+.import-action .link-btn {
+  margin-top: 10px;
+  text-align: start;
 }
