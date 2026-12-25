@@ -1,0 +1,74 @@
+/* מתכון בשורה רחבה */
+.rows {
+  display: grid;
+  gap: 14px;
+}
+.row-card {
+  overflow: hidden;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-1);
+}
+.row-open {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-height: 7.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+.row-open:active {
+  background: var(--fill);
+}
+.row-open .recipe-img {
+  flex-shrink: 0;
+  width: 36%;
+  max-width: 11rem;
+  height: auto;
+  aspect-ratio: auto;
+}
+.row-text {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  padding: 14px 16px;
+}
+.row-text strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.row-note {
+  display: block;
+  margin-top: 6px;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  line-height: 1.35;
+}
+.row-note.good {
+  color: var(--olive-text);
+  font-weight: 700;
+}
+.row-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 14px;
+  border: 0;
+  border-top: 1.5px solid var(--separator);
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+.row-action:active {
+  background: var(--fill);
+}

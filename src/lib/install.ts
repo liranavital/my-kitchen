@@ -1,4 +1,4 @@
-/** תופס את אירוע ההתקנה של הדפדפן (אנדרואיד/כרום) כדי להציג כפתור "התקנה למסך הבית" */
+/** תופס את אירוע ההתקנה של הדפדפן (אנדרואיד/כרום) כדי שיהיה כפתור אחד במקום הסבר */
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -22,7 +22,9 @@ if (typeof window !== 'undefined') {
 export const canPromptInstall = () => deferred !== null;
 export const onInstallChange = (l: () => void) => {
   listeners.add(l);
-  return () => listeners.delete(l);
+  return () => {
+    listeners.delete(l);
+  };
 };
 
 export async function promptInstall(): Promise<boolean> {
@@ -37,4 +39,5 @@ export async function promptInstall(): Promise<boolean> {
 export const isStandalone = () =>
   window.matchMedia?.('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true;
 
-export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+/** אייפד מציג את עצמו כמחשב מק, ורק מסך המגע מסגיר אותו */
+export const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);

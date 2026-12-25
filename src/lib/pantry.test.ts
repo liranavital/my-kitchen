@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ingredientKey, matchPantry, pantryVocabulary } from './pantry';
-import { SEED_RECIPES } from '../data/seed';
+import { ingredientKey, isPantryBasic, matchPantry, pantryVocabulary, spokenLabel } from './pantry';
+import { FIXTURES } from '../test/fixtures';
 import type { Recipe } from '../types';
 
-const recipes: Recipe[] = SEED_RECIPES.map((r) => ({ ...r, createdAt: 0, updatedAt: 0 }));
+const recipes: Recipe[] = FIXTURES.map((r) => ({ ...r, createdAt: 0, updatedAt: 0 }));
 
 describe('ingredientKey', () => {
   it('matches singular and plural forms', () => {
@@ -73,5 +73,47 @@ describe('review fixes', () => {
     for (const frag of ['ריבת', 'שורש', 'חזה', 'מיכל']) expect(labels).not.toContain(frag);
     expect(labels).toContain('ריבת תות');
     expect(labels).toContain('חזה עוף');
+  });
+});
+
+describe('מה שיש בבית', () => {
+  const book = (ingredients: string[]) => [{ ...recipes[0], id: 'x', ingredients }];
+  it('tells potatoes from apples', () => {
+    expect(ingredientKey('תפוחי אדמה')).toBe(ingredientKey('תפוח אדמה'));
+    expect(ingredientKey('תפוחי עץ')).toBe(ingredientKey('תפוחים'));
+    expect(ingredientKey('תפוחי אדמה')).not.toBe(ingredientKey('תפוחי עץ'));
+  });
+  it('dried spices are never "missing", garlic and nuts are', () => {
+    const [m] = matchPantry(book(['3 ביצים', '1 כפית פפריקה', '2 עלי דפנה', '1 כפית שום גבישי', '3 שיני שום', '1 כוס אגוזים']), [ingredientKey('ביצים')]);
+    expect(m.missing).toEqual(['שום', 'אגוזים']);
+  });
+  it('whoever has a lemon has lemon juice', () => {
+    const [m] = matchPantry(book(['2 כפות מיץ לימון', '1 כפית גרידת לימון', '2 חלמונים']), ['לימון', 'ביצה'].map(ingredientKey));
+    expect(m.missing).toEqual([]);
+  });
+  it('speaks in plural where it sounds natural', () => {
+    expect(['ביצה', 'תפוח אדמה', 'בצל', 'שום'].map(spokenLabel)).toEqual(['ביצים', 'תפוחי אדמה', 'בצל', 'שום']);
+  });
+});
+
+describe('שמות על הכפתורים', () => {
+  const labels = (...ingredients: string[]) => pantryVocabulary([{ ...recipes[0], ingredients }]).map((v) => v.label);
+
+  it('שם מורכב נשאר כמו שאומרים אותו, והשאר ביחיד', () => {
+    expect(labels('8 כרעי עוף')).toEqual(['כרעי עוף']);
+    expect(labels('1 ק"ג כנפי עוף')).toEqual(['כנפי עוף']);
+    expect(labels('5 תפוחי אדמה')).toEqual(['תפוח אדמה']);
+    expect(labels('3 בצלים גדולים')).toEqual(['בצל']);
+  });
+  it('שני כתיבים של עגבנייה הם אותו כפתור', () => {
+    expect(ingredientKey('עגבניה')).toBe(ingredientKey('עגבנייה'));
+    expect(labels('2 עגבניות', '1 עגבניה', 'עגבנייה בשלה')).toHaveLength(1);
+  });
+});
+
+describe('מה שתמיד יש בבית', () => {
+  it('מזהה שורות של מצרכים בסיסיים', () => {
+    for (const line of ['1 כפית מלח', 'מלח ופלפל שחור לפי הטעם', '3 כפות שמן זית', '½ כוס סוכר', '2 כוסות קמח', '1 כוס מים', '1 כפית פפריקה מתוקה', 'קורט פלפל שחור', '2 עלי דפנה', '1 כפית כוסברה טחונה']) expect(isPantryBasic(line), line).toBe(true);
+    for (const line of ['1 פלפל אדום', '½ צרור כוסברה', '2 כוסות קמח תופח', '1 כוס סוכר חום', 'שמנת מתוקה', '6 ביצים', '1 כפית סוכר וניל', '4 שיני שום']) expect(isPantryBasic(line), line).toBe(false);
   });
 });

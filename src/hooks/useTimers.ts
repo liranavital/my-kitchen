@@ -1,21 +1,11 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { formatClock } from '../lib/timers';
-
-export interface KitchenTimer {
-  id: string;
-  label: string;
-  total: number; // שניות
-  endAt: number; // זמן סיום (ms) כשהטיימר רץ
-  pausedRemaining: number | null; // שניות שנותרו כשהטיימר מושהה
-  ringing: boolean;
-  /** המתכון שממנו הופעל הטיימר – לחיצה על הטיימר חוזרת אליו */
-  recipeId?: string;
-}
+import { ringsAt } from '../lib/ringing';
+import { formatClock, remainingSeconds, reviveTimers, type KitchenTimer } from '../lib/timers';
+import { useWakeLock } from './useWakeLock';
 
 const STORAGE_KEY = 'mk:timers';
 
 let audioCtx: AudioContext | null = null;
-/** חייב להיקרא מתוך לחיצה של המשתמשת כדי שהצליל יעבוד גם באייפון */
 type AudioSessionNav = Navigator & { audioSession?: { type: string } };
 
 /**
@@ -31,7 +21,9 @@ function setAudioSession(type: 'playback' | 'auto') {
   }
 }
 
-export function unlockAudio() {
+/** חייב להיקרא מתוך לחיצה של המשתמשת כדי שהצליל יעבוד גם באייפון */
+function unlockAudio() {
+  if (audioCtx?.state === 'running') return;
   try {
     const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!audioCtx && Ctx) audioCtx = new Ctx();
@@ -59,26 +51,29 @@ function chime() {
   });
 }
 
-export function remainingSeconds(t: KitchenTimer, now: number): number {
-  if (t.pausedRemaining !== null) return t.pausedRemaining;
-  return Math.max(0, (t.endAt - now) / 1000);
+function savedTimers(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
 }
 
 function useTimersState() {
-  const [timers, setTimers] = useState<KitchenTimer[]>(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  });
+  const [timers, setTimers] = useState<KitchenTimer[]>(() => reviveTimers(savedTimers(), Date.now()));
   const [now, setNow] = useState(() => Date.now());
   const timersRef = useRef(timers);
   timersRef.current = timers;
 
   useEffect(() => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(timers));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(timers));
+    } catch {
+      /* הטיימר עדיין רץ, רק לא יחזור אם האפליקציה תיסגר */
+    }
   }, [timers]);
+  // כשהמסך כבוי הטלפון מרדים את האפליקציה, והצלצול לא יישמע בזמן
+  useWakeLock(timers.some((t) => t.pausedRemaining === null));
 
   // שעון פנימי + בדיקה אם טיימר הסתיים
   useEffect(() => {
@@ -94,30 +89,41 @@ function useTimersState() {
     return () => window.clearInterval(id);
   }, [timers.length]);
 
-  // צלצול חוזר כל עוד יש טיימר שמצלצל
-  const anyRinging = timers.some((t) => t.ringing);
+  // האפליקציה נסגרה ונפתחה באמצע טיימר: הטלפון ירשה צליל רק אחרי נגיעה, אז כל נגיעה במסך מכינה אותו
+  const waiting = timers.length > 0;
   useEffect(() => {
-    if (!anyRinging) return;
+    if (!waiting) return;
+    window.addEventListener('pointerup', unlockAudio);
+    return () => window.removeEventListener('pointerup', unlockAudio);
+  }, [waiting]);
+
+  // כל טיימר שנגמר מתחיל צלצול חדש, גם אם קודם צלצל אחר ואף אחת לא הייתה ליד הטלפון
+  const ringing = timers
+    .filter((t) => t.ringing)
+    .map((t) => t.id)
+    .join();
+  useEffect(() => {
+    if (!ringing) return;
     setAudioSession('playback');
     audioCtx?.resume().catch(() => undefined);
+    const since = Date.now();
     const ring = () => {
+      if (!ringsAt(Date.now() - since)) return;
       chime();
       navigator.vibrate?.([300, 150, 300]);
     };
     ring();
     const id = window.setInterval(ring, 1600);
-    const stop = window.setTimeout(() => window.clearInterval(id), 90_000);
     return () => {
       window.clearInterval(id);
-      window.clearTimeout(stop);
       setAudioSession('auto');
     };
-  }, [anyRinging]);
+  }, [ringing]);
 
-  const start = useCallback((label: string, seconds: number, recipeId?: string) => {
+  const start = useCallback(({ seconds, ...about }: { label: string; seconds: number; detail?: string; about?: string; recipeId?: string }) => {
     unlockAudio();
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    setTimers((list) => [...list, { id, label, total: seconds, endAt: Date.now() + seconds * 1000, pausedRemaining: null, ringing: false, recipeId }]);
+    setTimers((list) => [...list, { ...about, id, total: seconds, endAt: Date.now() + seconds * 1000, pausedRemaining: null, ringing: false }]);
     setNow(Date.now());
   }, []);
 
@@ -134,19 +140,22 @@ function useTimersState() {
     );
   }, []);
 
-  const addMinute = useCallback((id: string) => {
+  const addMinutes = useCallback((id: string, minutes: number) => {
+    const more = minutes * 60;
     setTimers((list) =>
       list.map((t) =>
         t.id !== id
           ? t
           : t.pausedRemaining !== null
-            ? { ...t, pausedRemaining: t.pausedRemaining + 60, total: t.total + 60 }
-            : { ...t, endAt: Math.max(t.endAt, Date.now()) + 60_000, total: t.total + 60, ringing: false },
+            ? { ...t, pausedRemaining: t.pausedRemaining + more, total: t.total + more }
+            : { ...t, endAt: Math.max(t.endAt, Date.now()) + more * 1000, total: t.total + more, ringing: false },
       ),
     );
   }, []);
 
   const remove = useCallback((id: string) => setTimers((list) => list.filter((t) => t.id !== id)), []);
+  /** נעצר בטעות? הוא חוזר עם הזמן שעבר בינתיים, כי הסיר לא הפסיק להתבשל */
+  const putBack = useCallback((timer: KitchenTimer) => setTimers((list) => (list.some((t) => t.id === timer.id) ? list : [...list, timer])), []);
   const stopRinging = useCallback(() => setTimers((list) => list.filter((t) => !t.ringing)), []);
 
   // הזמן שנותר מופיע גם בכותרת הלשונית
@@ -160,10 +169,10 @@ function useTimersState() {
     } else document.title = base;
   }, [timers, now]);
 
-  return { timers, now, start, togglePause, addMinute, remove, stopRinging };
+  return { timers, now, start, togglePause, addMinutes, remove, putBack, stopRinging };
 }
 
-export type TimersApi = ReturnType<typeof useTimersState>;
+type TimersApi = ReturnType<typeof useTimersState>;
 const TimersContext = createContext<TimersApi | null>(null);
 
 /** הטיימרים חיים ברמת האפליקציה: ממשיכים לרוץ ולהיראות גם כשעוברים מסך */

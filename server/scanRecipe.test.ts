@@ -2,7 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Anthropic from '@anthropic-ai/sdk';
-import { MAX_IMAGES, MODEL, scanRecipe, validateImages } from './scanRecipe';
+import { CATEGORIES } from '../src/types';
+import { MAX_IMAGES, MODEL, scanRecipe, ScannedRecipeSchema, validateImages } from './scanRecipe';
 
 // שרת מקומי שמחקה את /v1/messages – בודקים את הבקשה האמיתית שה-SDK שולח
 let server: Server;
@@ -69,6 +70,15 @@ describe('validateImages', () => {
   });
 });
 
+it('ארבעה דפים כבדים עוברים יחד, ומה שהוא לא תמונה נעצר לפני שמשלמים עליו', () => {
+  const page = { ...img, data: 'A'.repeat(4.5 * 1024 * 1024) };
+  expect(validateImages({ images: Array(4).fill(page) })).toHaveProperty('images.length', 4);
+  // כל אחת בגודל סביר, ויחד יותר מדי
+  expect(validateImages({ images: Array(4).fill({ ...img, data: 'A'.repeat(5.5 * 1024 * 1024) }) })).toEqual({ error: 'too_large' });
+  for (const bad of [null, {}, { images: 'aGVsbG8=' }, { images: [null] }, { images: [{ ...img, data: 5 }] }, { images: [{ ...img, data: '' }] }, { images: [{ ...img, data: `${'A'.repeat(8000)}!!!!` }] }, { images: [img, { ...img, data: '<b>x' }] }])
+    expect(validateImages(bad), JSON.stringify(bad)?.slice(0, 60)).toEqual({ error: 'bad_request' });
+});
+
 describe('scanRecipe', () => {
   it('is disabled until an API key is configured', async () => {
     expect(await scanRecipe({ images: [img] }, null, {})).toEqual({ ok: false, status: 503, error: 'not_configured' });
@@ -95,6 +105,14 @@ describe('scanRecipe', () => {
     expect(body.messages[0].content[1].source).toEqual({ type: 'base64', media_type: 'image/png', data: 'd29ybGQ=' });
   });
 
+  it('מכיר את כל הקטגוריות שבספר, גם בהסבר, כדי שתוספת לא תיכנס כמנה עיקרית', async () => {
+    const ids = CATEGORIES.map((c) => c.id);
+    expect([...ScannedRecipeSchema.shape.category.options].sort()).toEqual([...ids].sort());
+    await scanRecipe({ images: [img] }, null, {}, client());
+    const sent = JSON.stringify(lastRequest!.body.system);
+    for (const id of ids) expect(sent).toMatch(new RegExp(`category: .*\\b${id}\\b`));
+  });
+
   it('reports a refusal and an unreadable photo', async () => {
     reply = { status: 200, body: message(null, 'refusal') };
     expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ ok: false, error: 'refused' });
@@ -109,5 +127,35 @@ describe('scanRecipe', () => {
     expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ status: 429, error: 'busy' });
     reply = { status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } } };
     expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ status: 402, error: 'no_credit' });
+  });
+
+  it('כרטיס עם מצרכים בלבד, או עם הכנה בלבד, הוא מתכון. כרטיס ריק לא', async () => {
+    const scan = async (over: object) => {
+      reply = { status: 200, body: message({ ...recipe, ...over }) };
+      return scanRecipe({ images: [img] }, null, {}, client());
+    };
+    expect(await scan({ steps: [] })).toEqual({ ok: true, recipe: { ...recipe, steps: [] } });
+    expect(await scan({ ingredients: [] })).toEqual({ ok: true, recipe: { ...recipe, ingredients: [] } });
+    expect(await scan({ ingredients: [], steps: [] })).toEqual({ ok: false, status: 422, error: 'unreadable' });
+    expect(await scan({ readable: false })).toEqual({ ok: false, status: 422, error: 'unreadable' });
+  });
+
+  it('תמונות שלא מתאימות נעצרות כאן, ולא נשלחות', async () => {
+    expect(await scanRecipe({ images: [] }, null, {}, client())).toEqual({ ok: false, status: 400, error: 'bad_request' });
+    expect(await scanRecipe({ images: [{ ...img, data: 'A'.repeat(21 * 1024 * 1024) }] }, null, {}, client())).toEqual({ ok: false, status: 413, error: 'too_large' });
+    expect(lastRequest).toBeNull();
+  });
+
+  it.each([
+    [403, 'permission_error', 'no access', 503, 'bad_key'],
+    [400, 'invalid_request_error', 'You have reached your specified API usage limits: monthly spend limit', 402, 'no_credit'],
+    [400, 'invalid_request_error', 'You have reached your specified usage limit', 402, 'no_credit'],
+    [402, 'billing_error', 'There is an issue with your billing', 402, 'no_credit'],
+    [400, 'invalid_request_error', 'image could not be processed', 400, 'bad_request'],
+    [529, 'overloaded_error', 'Overloaded', 503, 'busy'],
+    [404, 'not_found_error', 'model', 502, 'failed'],
+  ])('תקלה %i (%s: %s)', async (from, type, text, status, error) => {
+    reply = { status: from, body: { type: 'error', error: { type, message: text } } };
+    expect(await scanRecipe({ images: [img] }, null, {}, client())).toEqual({ ok: false, status, error });
   });
 });

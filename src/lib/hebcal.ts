@@ -12,6 +12,7 @@ export type OccasionId =
   | 'tu-bishvat'
   | 'purim'
   | 'pesach'
+  | 'mimouna'
   | 'lag-baomer'
   | 'shavuot';
 
@@ -34,11 +35,12 @@ export const OCCASIONS: Record<OccasionId, Occasion> = {
   'tu-bishvat': { id: 'tu-bishvat', label: 'ט"ו בשבט', emoji: '🌳', greeting: 'ט"ו בשבט שמח', keywords: ['שבט', 'פירות יבשים', 'תמרים', 'תאנים'] },
   purim: { id: 'purim', label: 'פורים', emoji: '🎭', greeting: 'פורים שמח', keywords: ['פורים', 'אוזני המן', 'אזני המן', 'משלוח מנות', 'משלוחי מנות'] },
   pesach: { id: 'pesach', label: 'פסח', emoji: '🍷', greeting: 'חג פסח שמח', keywords: ['פסח', 'מצה', 'מצות', 'חרוסת', 'קניידלך', 'כופתאות'] },
+  mimouna: { id: 'mimouna', label: 'מימונה', emoji: '🍯', greeting: 'תרבחו ותסעדו', keywords: ['מימונה', 'מופלטה', 'מופלטות', 'מופלטת'] },
   'lag-baomer': { id: 'lag-baomer', label: 'ל"ג בעומר', emoji: '🔥', greeting: 'ל"ג בעומר שמח', keywords: ['מנגל', 'על האש', 'שיפוד', 'שיפודים', 'מדורה'] },
   shavuot: { id: 'shavuot', label: 'שבועות', emoji: '🧀', greeting: 'חג שבועות שמח', keywords: ['שבועות', 'גבינה', 'גבינות', 'בלינצס', 'חלבי', 'חלבית'] },
 };
 
-/** [חודש עברי, יום, אורך בימים] – לפי המנהג בארץ */
+/** [חודש עברי, יום, אורך בימים] – לפי המנהג בארץ. המימונה היא ערב ולא יום, ולכן היא ב-isMimouna */
 const HOLIDAY_DATES: [OccasionId, string[], number, number][] = [
   ['rosh-hashana', ['Tishri'], 1, 2],
   ['yom-kippur', ['Tishri'], 10, 1],
@@ -53,12 +55,23 @@ const HOLIDAY_DATES: [OccasionId, string[], number, number][] = [
 
 const fmt = new Intl.DateTimeFormat('en-u-ca-hebrew', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
+interface HebrewDate {
+  month: string;
+  day: number;
+}
+/** כל הצעה שואלת על עשרות ימים, ותמיד על אותם ימים */
+const converted = new Map<number, HebrewDate>();
+
 /** תאריך עברי (שם חודש באנגלית + יום) של יום אזרחי מקומי */
-export function hebrewDate(date: Date): { month: string; day: number } {
+export function hebrewDate(date: Date): HebrewDate {
   // שעה 12:00 UTC של אותו יום מקומי – בלי בעיות של אזור זמן
   const utcNoon = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12);
-  const parts = fmt.formatToParts(new Date(utcNoon));
-  return { month: parts.find((p) => p.type === 'month')!.value, day: Number(parts.find((p) => p.type === 'day')!.value) };
+  let hebrew = converted.get(utcNoon);
+  if (!hebrew) {
+    const parts = fmt.formatToParts(new Date(utcNoon));
+    converted.set(utcNoon, (hebrew = { month: parts.find((p) => p.type === 'month')!.value, day: Number(parts.find((p) => p.type === 'day')!.value) }));
+  }
+  return hebrew;
 }
 
 /** מספר 1–30 באותיות עבריות, כמו בלוח שנה: י׳, ט״ו, כ״ג */
@@ -80,7 +93,7 @@ export function hebrewDateLabel(date: Date): string {
   return `${hebrewNumeral(day)} ב${month}`;
 }
 
-export interface OccasionMoment {
+interface OccasionMoment {
   occasion: Occasion;
   /** 0 = היום/החג כבר התחיל */
   daysUntil: number;
@@ -89,8 +102,9 @@ export interface OccasionMoment {
   length: number;
 }
 
-/** החג הקרוב (או הנוכחי) בטווח של `horizon` ימים */
-export function nextHoliday(today: Date, horizon = 30): OccasionMoment | null {
+/** החגים שעכשיו או בטווח של `horizon` ימים, לפי הסדר */
+export function holidaysNear(today: Date, horizon: number): OccasionMoment[] {
+  const near: OccasionMoment[] = [];
   for (let offset = -7; offset <= horizon; offset++) {
     const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + offset);
     const { month, day } = hebrewDate(d);
@@ -98,12 +112,20 @@ export function nextHoliday(today: Date, horizon = 30): OccasionMoment | null {
       if (months.includes(month) && day === start) {
         const end = offset + length - 1;
         if (end < 0) continue; // החג כבר נגמר
-        if (offset <= 0) return { occasion: OCCASIONS[id], daysUntil: 0, dayOf: 1 - offset, length };
-        return { occasion: OCCASIONS[id], daysUntil: offset, length };
+        near.push(offset <= 0 ? { occasion: OCCASIONS[id], daysUntil: 0, dayOf: 1 - offset, length } : { occasion: OCCASIONS[id], daysUntil: offset, length });
       }
     }
   }
-  return null;
+  return near;
+}
+
+/** החג הקרוב (או הנוכחי) בטווח של `horizon` ימים */
+export const nextHoliday = (today: Date, horizon = 30): OccasionMoment | null => holidaysNear(today, horizon)[0] ?? null;
+
+/** המימונה מתחילה כשפסח יוצא. כשהוא יוצא בערב שבת, חוגגים אותה במוצאי שבת */
+export function isMimouna(date: Date): boolean {
+  const { month, day } = hebrewDate(date);
+  return month === 'Nisan' && (date.getDay() === 0 ? day === 22 || day === 23 : day === 22 && date.getDay() !== 6);
 }
 
 /** ימים עד שישי הקרוב (0 = היום שישי, ובשבת עצמה = 0) */
@@ -112,12 +134,12 @@ export function daysUntilShabbat(today: Date): number {
   return dow === 6 ? 0 : (5 - dow + 7) % 7;
 }
 
-/** מה כדאי להציע במסך הבית: חג (עד שבועיים לפני) עדיף על שבת, ושבת מיום רביעי */
+/** מה כדאי להציע במסך הבית: חג (עד שבועיים לפני) עדיף על שבת, ושבת מיום חמישי */
 export function featuredOccasion(today: Date): OccasionMoment | null {
   const holiday = nextHoliday(today, 14);
   if (holiday) return holiday;
   const toShabbat = daysUntilShabbat(today);
-  if (toShabbat <= 2) return { occasion: OCCASIONS.shabbat, daysUntil: toShabbat, length: 1 };
+  if (toShabbat <= 1) return { occasion: OCCASIONS.shabbat, daysUntil: toShabbat, length: 1 };
   return null;
 }
 
@@ -131,31 +153,35 @@ export function occasionHeadline(m: OccasionMoment): string {
   return `${occasion.label} ${when} ${occasion.emoji}`;
 }
 
+/** היום העברי מתחיל בערב. שעה קבועה מספיקה כאן: רק מחליטים מתי האפליקציה נרגעת */
+const EVENING = 18;
+const tonight = (date: Date): Date => new Date(date.getFullYear(), date.getMonth(), date.getDate() + (date.getHours() >= EVENING ? 1 : 0));
+
+/** יום כיפור, מהערב שבו הוא נכנס ועד חצות שאחריו */
+export const isYomKippur = (date: Date): boolean =>
+  [date, tonight(date)].some((d) => {
+    const { month, day } = hebrewDate(d);
+    return month === 'Tishri' && day === 10;
+  });
+
 /**
- * ימי צום ואבל (כולל הדחיות כשהם נופלים בשבת) – ביום כזה האפליקציה שקטה: בלי משפטים שמחים.
- * צום גדליה, יום כיפור, עשרה בטבת, תענית אסתר, יום השואה, יום הזיכרון, י"ז בתמוז, תשעה באב.
+ * ימי צום ואבל (כולל הדחיות כשהם נופלים בשבת). ביום כזה האפליקציה שקטה: בלי משפטים שמחים.
+ * יום כיפור, תשעה באב, יום השואה ויום הזיכרון מתחילים כבר בערב שלפני.
  */
-export function isQuietDay(date: Date): boolean {
+export const isQuietDay = (date: Date): boolean => quietFrom(date) !== null || quietFrom(tonight(date)) === 'evening';
+
+function quietFrom(date: Date): 'evening' | 'dawn' | null {
   const { month, day } = hebrewDate(date);
   const dow = date.getDay();
   const postponable = (d: number) => (day === d && dow !== 6) || (day === d + 1 && dow === 0);
-  switch (month) {
-    case 'Tishri':
-      return day === 10 || postponable(3);
-    case 'Tevet':
-      return day === 10;
-    case 'Adar':
-    case 'Adar II':
-      return (day === 13 && dow !== 6) || (day === 11 && dow === 4);
-    case 'Nisan':
-      return (day === 27 && dow >= 1 && dow <= 4) || (day === 26 && dow === 4) || (day === 28 && dow === 1);
-    case 'Iyar':
-      return (day === 4 && dow === 2) || (day === 5 && dow === 1) || (dow === 3 && (day === 2 || day === 3));
-    case 'Tamuz':
-      return postponable(17);
-    case 'Av':
-      return postponable(9);
-    default:
-      return false;
-  }
+  const memorial =
+    (month === 'Nisan' && ((day === 27 && dow >= 1 && dow <= 4) || (day === 26 && dow === 4) || (day === 28 && dow === 1))) || // יום השואה
+    (month === 'Iyar' && ((day === 4 && dow === 2) || (day === 5 && dow === 1) || (dow === 3 && (day === 2 || day === 3)))); // יום הזיכרון
+  if (memorial || (month === 'Tishri' && day === 10) || (month === 'Av' && postponable(9))) return 'evening';
+  const fast =
+    (month === 'Tishri' && postponable(3)) || // צום גדליה
+    (month === 'Tevet' && day === 10) ||
+    (month.startsWith('Adar') && month !== 'Adar I' && ((day === 13 && dow !== 6) || (day === 11 && dow === 4))) || // תענית אסתר
+    (month === 'Tamuz' && postponable(17));
+  return fast ? 'dawn' : null;
 }

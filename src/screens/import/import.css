@@ -1,0 +1,13 @@
+.import-page .preview {
+  margin-top: 16px;
+}
+.import-action {
+  margin-top: 16px;
+}
+.import-action > p {
+  margin-bottom: 12px;
+}
+.import-action .link-btn {
+  margin-top: 10px;
+  text-align: start;
+}

@@ -1,0 +1,43 @@
+.shop-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+.shop-add .input {
+  flex: 999 1 10rem; /* כשאין מקום לשניהם, הכפתור יורד לשורה משלו לכל הרוחב */
+}
+.shop-add .btn {
+  flex: 1 0 auto;
+  margin-bottom: 0;
+}
+.shop-list {
+  padding-block: 4px;
+}
+.shop-list small {
+  display: inline-block; /* כך הקו שעובר על מה שכבר בסל לא עובר גם על שם המתכון */
+  width: 100%;
+  color: var(--label-2);
+  font-size: var(--text-s);
+}
+.shop-actions {
+  margin-top: 32px;
+  text-align: center;
+}
+/* הכפתור המלא הוא רק "להוציא את מה שסימנתי". שני ירוקים זה מעל זה נראו כמו טעות */
+.shop-actions .btn-olive + .btn-whatsapp {
+  --edge: var(--fill-strong);
+  background: var(--bg-elev);
+  color: var(--label);
+}
+.shop-actions .btn-olive + .btn-whatsapp svg {
+  color: var(--whatsapp);
+}
+@media screen and (prefers-color-scheme: dark) {
+  .shop-actions .btn-olive + .btn-whatsapp svg {
+    filter: brightness(1.6);
+  }
+}
+.shop-actions .link-btn {
+  margin-top: 14px;
+}

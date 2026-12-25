@@ -1,0 +1,72 @@
+/* שתי דרכים לבחור */
+.what-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 18px 0;
+  padding: 6px;
+  border-radius: var(--r-lg);
+  background: var(--fill);
+}
+.what-switch button {
+  min-height: 56px;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--label-2);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.what-switch [aria-pressed='true'] {
+  background: var(--bg-elev);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-1);
+}
+/* במצב כהה מה שנבחר בהיר מהסביבה, כמו בכל מקום. אחרת הוא נראה לחוץ פנימה */
+@media screen and (prefers-color-scheme: dark) {
+  .what-switch [aria-pressed='true'] {
+    background: var(--fill-strong);
+  }
+}
+
+.what-more {
+  margin-top: 20px;
+}
+
+/* ---------- מה יש בבית ---------- */
+.what-have h2 {
+  margin-bottom: 14px;
+}
+.what-have-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}
+.picker-title {
+  margin: 22px 2px 12px;
+  color: var(--label-2);
+  font-size: var(--text);
+}
+/* התוצאות נגללות לראש המסך, עם קצת אוויר מעליהן */
+.what-results {
+  scroll-margin-top: calc(var(--safe-top) + 16px);
+  outline: 0;
+}
+.what-far {
+  margin: -6px 2px 16px;
+  color: var(--label-2);
+}
+.what-passover {
+  margin-top: 20px;
+  text-align: center;
+}
+.what-kippur {
+  text-align: center;
+}
+.what-kippur p {
+  margin-top: 10px;
+}

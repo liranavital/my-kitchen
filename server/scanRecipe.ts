@@ -9,14 +9,14 @@ import * as z from 'zod/v4';
 export const MODEL = 'claude-opus-5-5';
 export const MAX_IMAGES = 4;
 /** סך כל ה-base64 – מעט מתחת למגבלת הבקשה של ה-API */
-export const MAX_TOTAL_BASE64 = 20 * 1024 * 1024;
+const MAX_TOTAL_BASE64 = 20 * 1024 * 1024;
 const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
 type MediaType = (typeof MEDIA_TYPES)[number];
 
 export const ScannedRecipeSchema = z.object({
   readable: z.boolean().describe('false if the images do not contain a readable recipe'),
   title: z.string(),
-  category: z.enum(['salads', 'soups', 'mains', 'baking', 'desserts', 'holidays']),
+  category: z.enum(['salads', 'soups', 'mains', 'sides', 'baking', 'desserts', 'holidays']),
   servings: z.number().nullable(),
   prepMinutes: z.number().nullable(),
   cookMinutes: z.number().nullable(),
@@ -28,7 +28,7 @@ export const ScannedRecipeSchema = z.object({
 });
 export type ScannedRecipe = z.infer<typeof ScannedRecipeSchema>;
 
-export const SYSTEM_PROMPT = `You transcribe handwritten family recipes, usually in Hebrew, from photos of recipe cards, notebook pages or scraps of paper. The result goes into a personal recipe book app, so it must be faithful to what is written.
+const SYSTEM_PROMPT = `You transcribe handwritten family recipes, usually in Hebrew, from photos of recipe cards, notebook pages or scraps of paper. The result goes into a personal recipe book app, so it must be faithful to what is written.
 
 Rules:
 - Write everything in the language of the card (normally Hebrew). Do not translate.
@@ -36,13 +36,13 @@ Rules:
 - ingredients: one ingredient per item, quantity first as written (e.g. "2 כוסות קמח", "חצי כוס סוכר"). If the card groups ingredients (e.g. "לבצק", "למילוי"), add the group name as its own item ending with a colon ("לבצק:").
 - steps: one action or short paragraph per item, in order, without numbering.
 - servings, prepMinutes, cookMinutes: only if written or clearly implied (e.g. "אופים 40 דקות" gives cookMinutes 40); otherwise null.
-- category: pick the closest of salads, soups, mains, baking (breads, pastries, savory baking), desserts (cakes, cookies, sweets), holidays (dishes tied to a holiday).
+- category: pick the closest of salads, soups, mains, sides (rice, potatoes, cooked vegetables, pickles), baking (breads, pastries, savory baking), desserts (cakes, cookies, sweets), holidays (dishes tied to a holiday).
 - from: the name of whose recipe it is, only if the card says so; otherwise null.
 - notes: tips, warnings or side remarks on the card ("לא לפתוח את התנור!"); empty string if none.
 - If a word is hard to read, give your best reading in place and also list it in uncertain. If the images contain no recipe at all, set readable to false and leave the other fields empty.
 - Several images are pages of the same recipe, in order.`;
 
-export interface ScanImage {
+interface ScanImage {
   media_type: string;
   data: string;
 }
@@ -53,7 +53,7 @@ export interface ScanEnv {
   SCAN_CODE?: string;
 }
 
-export type ScanResult =
+type ScanResult =
   | { ok: true; recipe: ScannedRecipe }
   | { ok: false; status: number; error: 'not_configured' | 'bad_code' | 'bad_request' | 'too_large' | 'unreadable' | 'refused' | 'bad_key' | 'no_credit' | 'busy' | 'failed' };
 

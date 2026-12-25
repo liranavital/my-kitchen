@@ -1,0 +1,969 @@
+/* ---------- כפתורים: כמו כפתורים אמיתיים, עם "עובי" שנלחץ פנימה ---------- */
+.btn {
+  --edge: var(--fill-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  margin-bottom: 4px; /* מקום לעובי */
+  padding: 10px 22px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--bg-elev);
+  color: var(--label);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 4px 0 var(--edge);
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--edge);
+}
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.btn-primary {
+  --edge: var(--accent-edge);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.btn-olive {
+  --edge: var(--olive-edge);
+  background: var(--olive);
+  color: var(--on-accent);
+}
+.btn-gold {
+  --edge: var(--gold-edge);
+  background: var(--gold-btn);
+  color: var(--gold-ink);
+}
+/* כפתור משני */
+.btn-ghost {
+  background: var(--fill);
+}
+/* על רקע צבעוני מלא (הצלצול), ולכן זהה גם במצב כהה */
+.btn-light {
+  --edge: var(--light-edge);
+  background: var(--on-accent);
+  color: var(--accent-edge);
+}
+.btn-glass {
+  --edge: var(--glass-edge);
+  background: var(--glass);
+  color: var(--on-accent);
+}
+.btn-danger {
+  --edge: var(--danger-edge);
+  background: var(--danger);
+  color: var(--on-accent);
+}
+.btn-whatsapp {
+  --edge: var(--whatsapp-edge);
+  background: var(--whatsapp);
+  color: var(--on-accent);
+}
+.btn-xl {
+  width: 100%;
+  min-height: 66px;
+  font-size: var(--text-l);
+}
+.btn-sm {
+  min-height: var(--tap);
+  padding: 8px 16px;
+  font-size: var(--text-m);
+}
+.btn-block {
+  width: 100%;
+  margin-top: 12px;
+}
+.link-btn {
+  min-height: var(--tap);
+  margin-inline: -6px; /* שהמילה תתחיל באותו קו עם הטקסט שמעליה */
+  padding: 8px 6px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+.link-btn.danger {
+  color: var(--danger-text);
+}
+/* כפתור עגול קטן בתוך שורה (הסרה, פלוס). תמיד עם aria-label */
+.round-btn {
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.round-btn:active {
+  transform: scale(0.93);
+}
+
+/* ---------- צ'יפ: בחירה מתוך כמה ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 8px 16px;
+  border: 2px solid var(--separator);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--label);
+  font-size: var(--text-m);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.chip[aria-pressed='true'],
+.chip.on {
+  border-color: var(--olive);
+  background: var(--olive);
+  color: var(--on-accent);
+}
+
+/* ---------- שדות ---------- */
+.field {
+  display: block;
+}
+.field > span {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--text);
+  font-weight: 700;
+}
+.input,
+.field input:not([type='checkbox']),
+.field textarea {
+  width: 100%;
+  min-height: 58px;
+  padding: 14px 16px;
+  border: 2px solid var(--field-border);
+  border-radius: var(--r-md);
+  background: var(--bg-elev);
+  font-size: var(--text);
+}
+.field textarea,
+textarea.input {
+  line-height: 1.5;
+  resize: none;
+}
+.input::placeholder,
+.field input::placeholder,
+.field textarea::placeholder,
+.search-box input::placeholder {
+  color: var(--label-3);
+  opacity: 1;
+}
+.input:focus,
+.field input:focus,
+.field textarea:focus {
+  outline: 3px solid var(--gold);
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+/* ---------- המאכל על צלחת: סוף הבישול, והצלצול ---------- */
+.plate {
+  position: relative;
+  width: 11rem;
+  margin: 0 auto 18px;
+  padding: 16px;
+  border-radius: 50%;
+  background: var(--china);
+  box-shadow:
+    var(--shadow-2),
+    inset 0 0 0 3px var(--china-rim),
+    inset 0 0 0 12px var(--china),
+    inset 0 0 0 14px var(--china-rim);
+}
+.plate .recipe-img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+/* ---------- כרטיס נייר כללי ---------- */
+.panel {
+  padding: 20px 18px;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+}
+.panel + .panel {
+  margin-top: 16px;
+}
+.section-title {
+  margin: 28px 2px 14px;
+}
+
+/* ---------- להמשיך משהו שנקטע: בישול, או מתכון באמצע כתיבה ---------- */
+.resume {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 76px;
+  margin-top: 20px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--gold-btn);
+  color: var(--gold-ink);
+  text-align: start;
+}
+.resume-writing {
+  border: 1.5px solid var(--separator);
+  background: var(--bg-elev);
+  color: var(--label);
+  box-shadow: var(--shadow-1);
+}
+.resume-writing > .icon {
+  color: var(--accent-text);
+}
+.resume span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+.resume strong {
+  display: block;
+  font-size: var(--text-l);
+}
+
+/* ---------- כשאין מה להציג ---------- */
+.empty {
+  padding: 36px 16px;
+  text-align: center;
+}
+.empty > * + * {
+  margin-top: 14px;
+}
+.empty img,
+.empty-page img {
+  width: 150px;
+  margin-inline: auto;
+}
+.empty p,
+.empty-page p {
+  text-wrap: balance;
+}
+.empty-page {
+  padding: calc(72px + var(--safe-top)) 24px 40px;
+  text-align: center;
+}
+.empty-page > * + * {
+  margin-top: 16px;
+}
+
+/* ---------- הקיר, המדף והמפה בראש כל מסך ראשי ---------- */
+.kitchen-head {
+  position: relative;
+  margin: 0 calc(var(--gap) * -1) 10px;
+}
+/* אותו קיר גם בקבלת הפנים (welcome.css) */
+.kitchen-wall,
+.welcome-wall {
+  position: relative;
+  display: flex;
+  background-color: var(--wall);
+  background-image: linear-gradient(var(--wall-line) 2px, transparent 2px), linear-gradient(90deg, var(--wall-line) 2px, transparent 2px);
+  background-size: 42px 42px;
+  background-position: center bottom;
+}
+.kitchen-wall {
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 124px;
+  padding: calc(var(--safe-top) + 14px) 18px 0;
+}
+.kitchen-text {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  padding-bottom: 16px;
+}
+.kitchen-text h1 {
+  font-size: var(--text-2xl);
+}
+.kitchen-sub {
+  margin-top: 4px;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  font-weight: 500;
+}
+.kitchen-scene {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  display: flex;
+  align-items: flex-end;
+}
+.kitchen-scene > img {
+  width: 112px;
+  height: 112px;
+}
+.kitchen-shelf {
+  position: relative;
+  height: 13px;
+  background: linear-gradient(var(--wood-light) 0 3px, var(--wood) 3px 9px, var(--wood-dark) 9px);
+}
+.kitchen-head .scallops {
+  background-position: 0 0;
+}
+
+/* ---------- ראש של מסך פנימי: חזרה במילה ---------- */
+.back-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: 0 calc(var(--gap) * -1);
+}
+.back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 60px;
+  padding: calc(var(--safe-top) + 6px) 12px 6px;
+  background: var(--bg-elev);
+}
+.back-head h1 {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.4rem;
+  text-align: center;
+}
+.back-head .gingham {
+  height: 6px;
+}
+/* כפתור קטן ליד משהו אחר: "חזרה", "סגירה", "לנקות" */
+.back-btn,
+.sheet-close,
+.search-box button {
+  min-height: var(--tap);
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 14px 16px;
+}
+.back-side {
+  min-width: 40px;
+}
+
+/* ---------- ארבע הלשוניות ---------- */
+.tab-bar {
+  position: fixed;
+  z-index: 35;
+  inset: auto 0 0;
+  width: min(100%, 760px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 6px calc(6px + var(--safe-bottom));
+  background: var(--bg-elev);
+  border-top: 1.5px solid var(--separator);
+  box-shadow: var(--shadow-up);
+  view-transition-name: tabbar;
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 4.25rem;
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--label-2);
+}
+.tab-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 36px;
+  border-radius: 999px;
+}
+.tab-label {
+  font-size: min(1rem, max(15px, 4.6vw));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.tab.active {
+  color: var(--accent-text);
+}
+.tab.active .tab-icon {
+  background: var(--accent-soft);
+}
+.tab-badge {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  min-width: 23px;
+  height: 23px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---------- כרטיס מתכון ---------- */
+.recipe-grid {
+  display: grid;
+  /* שניים בשורה בטקסט רגיל, אחד בשורה כשהטקסט גדול */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.6rem), 1fr));
+  gap: 14px;
+}
+/* מתכון אחד בשורה, כי האותיות גדולות: התמונה ליד השם, אחרת כל מתכון ממלא מסך שלם */
+.recipe-shelf {
+  container-type: inline-size;
+}
+@container (width < calc(19.2rem + 14px)) {
+  .recipe-grid .card-open {
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 7rem;
+  }
+  .recipe-grid .recipe-img {
+    flex-shrink: 0;
+    width: 34%;
+    aspect-ratio: auto;
+  }
+  .recipe-grid .card-text {
+    flex: 1;
+    min-width: 0;
+    align-self: center;
+    padding-inline-end: calc(var(--tap) + 14px);
+  }
+}
+.recipe-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-1);
+}
+.recipe-card:has(.card-open:active) {
+  transform: scale(0.98);
+}
+.card-open {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+.card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.card-open:focus-visible {
+  outline: none;
+}
+.recipe-card:has(.card-open:focus-visible) {
+  outline: 3px solid var(--gold);
+}
+.recipe-card .recipe-img {
+  aspect-ratio: 1.12;
+}
+.card-text {
+  display: block;
+  padding: 10px 14px 14px;
+}
+/* שם של מתכון לא משאיר מילה אחת לבד, ושם ארוך מאוד לא פותח חור ליד הכרטיס השכן */
+.card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  text-wrap: balance;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.card-meta {
+  display: block;
+  margin-top: 4px;
+  color: var(--label-2);
+  font-size: var(--text-s);
+}
+.fav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-elev);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-btn);
+}
+.recipe-card .fav-btn {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+}
+.fav-btn.pop .icon {
+  animation: beat 0.45s;
+}
+
+/* התמונה של המתכון, או האיור על רקע הקטגוריה */
+.recipe-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.recipe-img.placeholder {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 3.4rem;
+}
+.recipe-img.placeholder .art {
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+}
+.cat-salads {
+  background: var(--cat-salads);
+}
+.cat-soups {
+  background: var(--cat-soups);
+}
+.cat-mains {
+  background: var(--cat-mains);
+}
+.cat-sides {
+  background: var(--cat-sides);
+}
+.cat-baking {
+  background: var(--cat-baking);
+}
+.cat-desserts {
+  background: var(--cat-desserts);
+}
+.cat-holidays {
+  background: var(--cat-holidays);
+}
+
+/* ---------- גיליון שעולה מלמטה ---------- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--backdrop);
+  animation: fade 0.2s;
+}
+.bottom-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 620px);
+  max-height: 92dvh;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 0 0 1.5px var(--separator), var(--shadow-2); /* הקו מפריד בין החלון לדף במצב כהה */
+  outline: none;
+  animation: sheet-up 0.28s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.bottom-sheet.tall {
+  height: 92dvh;
+}
+.sheet-cloth {
+  flex-shrink: 0;
+  height: 12px;
+}
+.sheet-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px 8px;
+}
+.sheet-head h2 {
+  font-size: 1.55rem;
+}
+.sheet-close {
+  flex-shrink: 0;
+}
+.sheet-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 18px calc(18px + var(--safe-bottom));
+}
+.sheet-foot {
+  flex-shrink: 0;
+  padding: 12px 18px calc(12px + var(--safe-bottom));
+  border-top: 1.5px solid var(--separator);
+  background: var(--bg-elev);
+}
+.sheet-backdrop.closing {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.sheet-backdrop.closing .bottom-sheet {
+  transform: translateY(100%);
+  transition: transform 0.2s ease-in;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* ---------- הודעה קצרה, אפשר עם כפתור ("ביטול") ---------- */
+.toast {
+  position: fixed;
+  z-index: 200;
+  left: 50%;
+  bottom: calc(14px + var(--tabbar-h) + var(--dock-h, 0px) + var(--safe-bottom));
+  transform: translate(-50%, 24px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  padding: 12px 20px;
+  border-radius: var(--r-md);
+  background: var(--timer-bg);
+  color: var(--on-accent);
+  font-size: var(--text-m);
+  font-weight: 600;
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.25s;
+}
+/* מה שבתחתית הדף מתחת להודעה: אפשר לגלול אליו גם בזמן שהיא מוצגת */
+html:has(.toast.show) .recipe-page {
+  padding-bottom: calc(var(--bottom-space) + 7rem);
+}
+.toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.toast > span {
+  /* שם ארוך בלי רווחים היה דוחף את "להחזיר" אל מחוץ למסך */
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.toast button {
+  flex-shrink: 0;
+  min-height: 48px;
+  padding: 4px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--on-dark-gold);
+  color: var(--gold-ink);
+  font-weight: 700;
+}
+
+/* במסך שהכפתור הראשי שלו קבוע למטה, ומעל חלון שנפתח מלמטה, ההודעה מופיעה למעלה כדי לא לכסות את הכפתורים */
+html:has(.cook-foot, .form-save, .sheet-backdrop:not(.closing) .sheet-content:last-child) .toast {
+  top: calc(var(--toast-top, 12px) + env(safe-area-inset-top));
+  bottom: auto;
+  transform: translate(-50%, -24px);
+}
+html:has(.cook-foot, .form-save, .sheet-backdrop:not(.closing) .sheet-content:last-child) .toast.show {
+  transform: translate(-50%, 0);
+}
+
+/* בעריכה, מתחת ל"חזרה" ולא מעליה */
+html:has(.form-save) {
+  --toast-top: 5rem;
+}
+
+html:has(.sheet-foot) .toast {
+  bottom: calc(7rem + var(--safe-bottom));
+}
+
+/* ---------- שדה חיפוש ---------- */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  margin-top: 12px;
+  padding-inline: 18px 8px;
+  border: 2px solid var(--field-border);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--accent-text);
+}
+.search-box:focus-within {
+  border-color: var(--accent);
+  outline: 3px solid var(--gold);
+}
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--label);
+  font-size: var(--text);
+  appearance: none;
+}
+.search-box input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* ---------- מצרכים ומנות (דף המתכון, מצב בישול, קניות) ---------- */
+.servings {
+  margin-bottom: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1.5px solid var(--separator);
+}
+.servings-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.servings-value {
+  flex: 0 1 8.4rem;
+  text-align: center;
+  font-size: var(--text-l);
+}
+.servings-value strong {
+  font-size: 1.9rem;
+  line-height: 1.1;
+}
+.round-btn:disabled {
+  opacity: 0.4;
+}
+.servings-presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.servings .hint {
+  margin-top: 12px;
+}
+.ingredients li + li {
+  border-top: 1.5px solid var(--separator);
+}
+.ing-header {
+  padding: 20px 0 8px;
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.ing-header:first-child {
+  padding-top: 4px;
+}
+.ingredients .ing-header + li {
+  border-top: 0;
+}
+.ing {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 10px 0;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.ing input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.ing-check {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2.5px solid var(--field-border);
+  border-radius: 9px;
+  background: var(--bg-elev);
+}
+.ing input:checked + .ing-check {
+  border-color: var(--olive);
+  background: var(--olive);
+}
+.ing input:checked + .ing-check::after {
+  content: '';
+  width: 0.5rem;
+  height: 0.85rem;
+  margin-top: -0.2rem;
+  border: solid var(--on-accent);
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+}
+.ing input:focus-visible + .ing-check {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.ing-text {
+  flex: 1;
+  min-width: 0;
+}
+/* הוצאתי מהארון: מתעמעם. ברשימת "מה לקנות" זה הפוך, ומתעמעם מה שלא קונים */
+.ingredients:not(.buy) .ing input:checked ~ .ing-text,
+.buy .ing input:not(:checked) ~ .ing-text {
+  color: var(--label-3);
+}
+.ingredients:not(.buy) .ing input:checked ~ .ing-text {
+  text-decoration: line-through;
+}
+
+/* ---------- שלבי ההכנה (דף המתכון, ומתכון שעוד לא בספר) ---------- */
+.steps li {
+  display: flex;
+  gap: 14px;
+}
+.steps li + li {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--separator);
+}
+.steps li > div {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.2rem;
+  line-height: 1.6;
+}
+.steps :is(h3, h4) {
+  color: var(--accent-text);
+  font-size: 1.3rem;
+}
+
+/* מספר של שלב, גם בטופס */
+.step-num {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* ---------- ההערות: פתק צהוב בכתב יד ---------- */
+.note {
+  position: relative;
+  margin-top: 36px;
+  padding: 24px 20px 14px;
+  border-radius: 4px 4px 22px 4px;
+  background: var(--gold-soft);
+  box-shadow: var(--shadow-1);
+}
+/* פס ההדבקה */
+.note::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 92px;
+  height: 24px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: var(--accent);
+  opacity: 0.32;
+}
+.note h2 {
+  font-size: 1.35rem;
+}
+.note p {
+  margin-top: 8px;
+  font-family: var(--font-hand);
+  line-height: 1.7;
+  white-space: pre-line;
+}
+.note textarea {
+  margin: 12px 0;
+  font-family: var(--font-hand);
+  min-height: 8rem;
+}
+.note-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  margin-top: 28px;
+  padding: 12px;
+  border: 2px dashed var(--field-border);
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--gold-text);
+  font-weight: 700;
+}
+.note-add + .note-add {
+  margin-top: 12px;
+}

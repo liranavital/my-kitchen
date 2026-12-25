@@ -1,0 +1,170 @@
+.recipe-hero {
+  width: calc(100% + var(--gap) * 2);
+  max-width: none;
+  margin: 0 calc(var(--gap) * -1);
+  aspect-ratio: auto;
+  height: min(17rem, 40vh);
+  view-transition-name: recipe-art;
+}
+/* התמונה שלה נפתחת בגדול. המילים יושבות מעל קצה הדף, שלא יכסה אותן */
+.recipe-photo {
+  position: relative;
+  display: block;
+  width: calc(100% + var(--gap) * 2);
+  margin: 0 calc(var(--gap) * -1);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.recipe-photo .recipe-hero {
+  width: 100%;
+  margin: 0;
+}
+.recipe-photo-label {
+  position: absolute;
+  bottom: 36px;
+  inset-inline-start: var(--gap);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--accent-text);
+  font-size: var(--text-s);
+  font-weight: 700;
+  box-shadow: var(--shadow-btn);
+}
+/* שהאיור לא יתחבא מתחת לדף */
+.recipe-hero.placeholder {
+  grid-template-rows: minmax(0, 1fr);
+  padding: 6px 0 30px;
+}
+.recipe-hero.placeholder .art {
+  height: 100%;
+}
+/* דף נייר שעולה על התמונה */
+.recipe-paper {
+  position: relative;
+  margin: -26px calc(var(--gap) * -1) 0;
+  padding: 24px var(--gap) 6px;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  background: var(--bg);
+}
+.recipe-from {
+  margin-top: 6px;
+  color: var(--label-2);
+  font-family: var(--font-hand);
+}
+.recipe-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 10px;
+  font-weight: 700;
+}
+.recipe-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.recipe-meta .icon {
+  color: var(--accent-text);
+}
+.recipe-paper .hint {
+  margin-top: 4px;
+}
+.buy-for {
+  margin-bottom: 2px;
+  font-size: var(--text-l);
+  font-weight: 700;
+}
+.buy-group {
+  margin: 22px 0 4px;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+.recipe-ahead {
+  width: fit-content;
+  margin-top: 12px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  font-weight: 700;
+}
+/* מעל השלבים זו פסקה ולא תווית: רווח לפני הכרטיס, ופינות שמתאימות לשתי שורות */
+.recipe-steps .recipe-ahead {
+  margin: 0 0 12px;
+  border-radius: var(--r-md);
+}
+.recipe-paper .btn-xl {
+  margin-top: 18px;
+}
+
+.recipe-actions {
+  display: grid;
+  grid-auto-flow: column; /* בלי מצרכים אין "לקניות", והשניים שנשארו מתחלקים ברוחב */
+  grid-auto-columns: 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.recipe-actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 4.6rem;
+  padding: 8px 2px;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-md);
+  background: var(--bg-elev);
+  font-size: min(var(--text-m), 5.2vw);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.recipe-actions button:active {
+  background: var(--fill);
+}
+.recipe-actions .icon {
+  color: var(--accent-text);
+}
+
+.recipe-story {
+  font-family: var(--font-hand);
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.recipe-foot {
+  margin-top: 34px;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--separator);
+  color: var(--label-2);
+  font-size: var(--text-m);
+  overflow-wrap: anywhere; /* מילה או שם אתר ארוכים לא מרחיבים את המסך */
+}
+.recipe-foot > * + * {
+  margin-top: 12px;
+}
+.recipe-foot a {
+  display: inline-block;
+  padding: 10px 2px;
+  color: var(--accent-text);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+.recipe-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.recipe-tags span {
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--label);
+}

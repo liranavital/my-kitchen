@@ -1,0 +1,36 @@
+.share-notes {
+  margin-bottom: 10px;
+}
+/* מה לא נשלח, צמוד לכפתור שעליו מדובר */
+.share-words {
+  margin: 10px 0 14px;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  text-align: center;
+}
+/* מופרד מהכפתורים שמעליו: זה לא עוד דרך לשלוח לכולם */
+.share-to-book {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  margin-top: 18px;
+  padding: 16px 6px 4px;
+  border-top: 1.5px dashed var(--separator);
+  color: var(--accent-text);
+  text-decoration: none;
+}
+.share-to-book b,
+.share-to-book small {
+  display: block;
+  line-height: 1.35;
+}
+.share-to-book b {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+.share-to-book small {
+  color: var(--label-2);
+  font-size: var(--text-m);
+}

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { decodeRecipe, encodeRecipe, shareLink } from './shareLink';
-import { SEED_RECIPES } from '../data/seed';
+import { FIXTURES } from '../test/fixtures';
 import type { Recipe } from '../types';
 
-const cake: Recipe = { ...SEED_RECIPES.find((r) => r.id === 'seed-chocolate-cake')!, image: 'data:image/jpeg;base64,AAAA', favorite: true, cookedCount: 3, createdAt: 1, updatedAt: 2 };
+const cake: Recipe = { ...FIXTURES.find((r) => r.id === 'seed-chocolate-cake')!, image: 'data:image/jpeg;base64,AAAA', favorite: true, cookedCount: 3, createdAt: 1, updatedAt: 2 };
 
 describe('share link', () => {
   it('round-trips a recipe through a compact URL-safe string', async () => {
@@ -12,7 +12,7 @@ describe('share link', () => {
     const back = await decodeRecipe(data);
     expect(back.title).toBe(cake.title);
     expect(back.ingredients).toEqual(cake.ingredients);
-    expect(back.secretNotes).toBe(cake.secretNotes);
+    expect(back.notes).toBe(cake.notes);
   });
   it('leaves out the photo and personal state, and stays short enough for WhatsApp', async () => {
     const back = (await decodeRecipe(await encodeRecipe(cake))) as Record<string, unknown>;
@@ -26,6 +26,15 @@ describe('share link', () => {
   it('rejects garbage', async () => {
     await expect(decodeRecipe('not-a-recipe')).rejects.toThrow();
   });
+  it('מי שקיבלה את הקישור מקבלת בדיוק את אותו מתכון, על כל הפרטים שלו', async () => {
+    const sent = {
+      id: 'hamin-1', title: 'חמין של שבת', categories: ['mains', 'holidays'], tags: ['בשרי'], prepMinutes: 1, cookMinutes: 900, servings: 1, servingsGuessed: undefined,
+      ingredients: ['לסיר:', '1 כוס שעועית'], steps: ['מבשלים כל הלילה'], notes: 'הסוד', from: 'סבתא', story: 'סיפור', emoji: '🍲', occasions: ['shabbat'], source: { url: 'https://example.com/a', site: 'האתר' },
+    } satisfies Partial<Recipe>;
+    expect(await decodeRecipe(await encodeRecipe({ ...cake, ...sent }))).toEqual(sent);
+    // גם בלי מצרכים, או בלי הכנה, זה עדיין מתכון
+    for (const part of [{ ingredients: [] }, { steps: [] }]) expect(await decodeRecipe(await encodeRecipe({ ...cake, ...sent, ...part }))).toEqual({ ...sent, ...part });
+  });
 });
 
 describe('hostile or broken links', () => {
@@ -37,6 +46,11 @@ describe('hostile or broken links', () => {
     for (const x of b) s += String.fromCharCode(x);
     return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   };
+
+  it('קישור שנשלח מהגרסה הראשונה עדיין נפתח, עם ההערות והסוג', async () => {
+    const old = { id: 'soup', title: 'מרק', category: 'soups', servings: '6', ingredients: ['מים'], steps: [], secretNotes: 'הסוד' };
+    expect(await decodeRecipe(await encodeRaw(old))).toMatchObject({ id: 'soup', categories: ['soups'], servings: 6, notes: 'הסוד' });
+  });
 
   it('normalizes wrong types instead of saving them', async () => {
     const back = await decodeRecipe(
@@ -56,13 +70,14 @@ describe('hostile or broken links', () => {
     );
     expect(back.id).toBe('');
     expect(back.title).toBe('עוגה');
-    expect(back.category).toBe('mains');
+    expect(back.categories).toEqual(['mains']);
     expect(back.servings).toBe(4);
+    expect(back.servingsGuessed).toBe(true);
     expect(back.prepMinutes).toBe(0);
     expect(back.cookMinutes).toBe(1440);
     expect(back.ingredients).toEqual(['2 ביצים']);
     expect(back.steps).toEqual([]);
-    expect(back.secretNotes).toBe('');
+    expect(back.notes).toBe('');
     expect(back.occasions).toEqual(['hanukkah']);
     expect(back.emoji!.length).toBeLessThanOrEqual(8);
   });

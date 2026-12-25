@@ -1,0 +1,157 @@
+.timer-dock {
+  position: fixed;
+  z-index: 34;
+  inset-inline: 10px;
+  bottom: calc(var(--tabbar-h) + 10px + var(--safe-bottom));
+  max-width: 700px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--timer-bg);
+  box-shadow: var(--shadow-2);
+}
+html.has-tabbar .timer-dock {
+  bottom: calc(var(--tabbar-h) + 10px);
+}
+.timer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 18px;
+  border: 0;
+  background: none;
+  color: var(--on-accent);
+  text-align: start;
+}
+.timer + .timer {
+  border-top: 1.5px solid var(--timer-line);
+}
+/* שלושה סירים על האש: נמוך יותר, כדי שהשלב שעל המסך ימשיך להיראות */
+.timer:not(:only-child) {
+  min-height: 52px;
+  padding-block: 4px;
+}
+.timer .icon {
+  color: var(--gold-btn);
+}
+.timer-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  line-height: 1.25;
+}
+/* שם ארוך לא מגביה את הטיימר. את ההתחלה שלו היא תזהה */
+.timer-name strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.timer:not(:only-child) .timer-name strong {
+  -webkit-line-clamp: 1;
+}
+.timer-name small {
+  display: block;
+  overflow: hidden;
+  font-size: var(--text-s);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.timer-clock {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.timer:not(:only-child) .timer-clock {
+  font-size: var(--text-l);
+}
+.timer-clock small {
+  display: block;
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+@media (max-width: 22rem) {
+  .timer:not(:only-child) :is(.icon, .timer-name small) {
+    display: none;
+  }
+}
+.timer-list {
+  display: grid;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--timer-bg);
+}
+.timer-big {
+  font-size: 4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+}
+.timer-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.timer-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--accent-edge);
+  color: var(--on-accent);
+}
+.timer-alert-card {
+  width: min(400px, 100%);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.timer-alert .scene {
+  display: block;
+  height: 8rem;
+  margin: 0 auto 8px;
+}
+.timer-alert h2 {
+  font-size: 2.6rem;
+}
+.timer-alert p {
+  margin-top: 6px;
+  font-size: var(--text-l);
+}
+.timer-alert p :is(strong, small) {
+  display: block;
+}
+.timer-alert p strong {
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+.timer-alert p small {
+  font-size: var(--text-m);
+}
+.timer-alert .btn-xl {
+  margin-top: 28px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .timer-alert :is(.plate, .scene) {
+    animation: ring 0.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes ring {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}

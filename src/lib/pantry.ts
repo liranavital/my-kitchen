@@ -2,49 +2,81 @@
  * "מה יש לי במקרר?": בוחרים מה יש בבית, ומקבלים מתכונים מדורגים לפי כמה מהמצרכים כבר יש – ומה חסר.
  */
 import type { Recipe } from '../types';
-import { adjustUnit, isHeaderLine } from './scale';
 import { COMPOUND_HEADS, splitIngredient } from './ingredientName';
-import { normalize } from './search';
+import { isHeaderLine } from './scale';
+import { normalize } from './normalize';
+import { adjustUnit } from './units';
 
-/**
- * מצרכים שכמעט תמיד יש בבית – לא נחשבים "חסרים".
- * בודקים את השם המלא (בלי "הנמכה" של סיומות): "שמנת" היא לא "שמן", "פלפל אדום" הוא ירק.
- */
-const STAPLE_RULES: [string, string[] | null][] = [
-  // [מילה ראשונה, מילה שנייה מותרת (null = כל מילה שנייה, [] = רק בלי מילה שנייה)]
-  ['מלח', null],
-  ['מים', null],
-  ['שמן', null],
-  ['פלפל', ['שחור', 'לבן', 'גרוס']],
-  ['סוכר', ['לבן', 'רגיל', 'דק']],
-  ['קמח', ['לבן', 'רגיל']],
+interface Basic {
+  first: string;
+  /** רק עם המילה השנייה הזו. בלי השדה: כל המשך מתאים */
+  then?: string[];
+  /** גם לבד, בלי מילה שנייה */
+  alone?: boolean;
+}
+
+/** תבלינים יבשים. "כוסברה" לבד היא ירק, ו"פלפל אדום" גם */
+const SPICES: Basic[] = [
+  { first: 'מלח' },
+  { first: 'פלפל', then: ['שחור', 'לבן', 'גרוס', 'אנגלי'] },
+  ...['פפריקה', 'כמון', 'כורכום', 'קינמון', 'הל', 'זעתר', 'אורגנו', 'בהרט', 'ציפורן', 'סומק', 'קארי', "חוואיג'", "צ'ילי"].map((first) => ({ first })),
+  { first: 'אגוז', then: ['מוסקט'] },
+  { first: 'עלי', then: ['דפנה'] },
+  { first: 'עלה', then: ['דפנה'] },
+  { first: 'מקל', then: ['קינמון'] },
+  { first: 'מקלות', then: ['קינמון'] },
+  { first: 'שום', then: ['גבישי'] },
+  { first: 'כוסברה', then: ['טחונה', 'יבשה'] },
+  { first: 'גרגירי', then: ['פלפל', 'כוסברה'] },
 ];
 
-export function isStapleName(name: string): boolean {
+/**
+ * מצרכים שכמעט תמיד יש בבית, ולכן אף פעם לא "חסרים".
+ * בודקים את השם המלא: "שמנת" היא לא "שמן", ו"פלפל אדום" הוא ירק.
+ */
+const STAPLES: Basic[] = [
+  ...SPICES,
+  { first: 'מים' },
+  { first: 'שמן' },
+  { first: 'סוכר', then: ['לבן', 'רגיל', 'דק'], alone: true },
+  { first: 'קמח', then: ['לבן', 'רגיל'], alone: true },
+];
+
+function isOneOf(list: Basic[], name: string): boolean {
   const [first = '', second] = normalize(name).split(' ');
-  return STAPLE_RULES.some(([w, allowed]) => {
-    if (first !== normalize(w)) return false;
-    if (allowed === null || second === undefined) return allowed === null || w !== 'פלפל';
-    return allowed.map(normalize).includes(second);
+  return list.some((s) => {
+    if (first !== normalize(s.first)) return false;
+    if (!s.then) return true;
+    return second === undefined ? !!s.alone : s.then.map(normalize).includes(second);
   });
 }
 
-/** מפתח השוואה למצרך: המילה הראשונה, ביחיד, בלי סיומות רבים/נקבה */
+export const isStapleName = (name: string): boolean => isOneOf(STAPLES, name);
+export const isSpiceName = (name: string): boolean => isOneOf(SPICES, name);
+
+/** שורה של מצרך שכמעט תמיד יש בבית: מלח, שמן, סוכר, קמח, תבלינים */
+export const isPantryBasic = (line: string): boolean => isStapleName(splitIngredient(line).name);
+
 /** המילים שמזהות את המצרך: מילה אחת, או שתיים בשם מורכב ("רסק עגבניות") */
-export function ingredientWords(name: string): string {
+function ingredientWords(name: string): string {
   const words = name.trim().split(/\s+/);
+  if (/^תפוחי?$/.test(words[0])) return words[1] === 'אדמה' ? 'תפוחי אדמה' : 'תפוח';
+  if (words.some((w) => w === 'דג' || w === 'דגים')) return 'דג';
   return COMPOUND_HEADS.has(words[0]) && words[1] ? `${words[0]} ${words[1]}` : (words[0] ?? '');
 }
 
+/** "ביצים" ← "ביצה". שם מורכב ("כנפי עוף", "עלי דפנה") אומרים תמיד ברבים */
+const single = (words: string): string => (/^תפוחי אדמה/.test(words) || !COMPOUND_HEADS.has(words.split(' ')[0]) ? adjustUnit(words, 1) : words);
+
+/** מפתח השוואה למצרך: ביחיד, בלי סיומות רבים/נקבה */
 export function ingredientKey(name: string): string {
-  const words = normalize(adjustUnit(ingredientWords(name), 1)).split(' ');
+  const words = normalize(single(ingredientWords(name))).split(' ');
   if (words.length > 1) return words.join(' ');
-  const first = words[0] ?? '';
+  const first = (words[0] ?? '').replace(/([יו])\1/g, '$1'); // "עגבניה" = "עגבנייה"
   return first.length > 3 ? first.replace(/(ות|ימ|ה|ת)$/, '') : first;
 }
 
-
-export interface PantryItem {
+interface PantryItem {
   key: string;
   label: string;
   /** בכמה מתכונים מופיע – כדי להציג קודם את הנפוצים */
@@ -55,23 +87,16 @@ export interface PantryItem {
 export function pantryVocabulary(recipes: Recipe[]): PantryItem[] {
   const map = new Map<string, PantryItem>();
   for (const r of recipes) {
-    const seen = new Set<string>();
-    for (const line of r.ingredients) {
-      if (isHeaderLine(line)) continue;
-      const { name } = splitIngredient(line);
-      const key = ingredientKey(name);
-      if (!key || key.length < 2 || isStapleName(name) || seen.has(key)) continue;
-      seen.add(key);
-      const label = adjustUnit(ingredientWords(name), 1);
+    for (const { key, label } of recipeKeys(r)) {
       const item = map.get(key);
       if (item) item.count++;
-      else map.set(key, { key, label, count: 1 });
+      else map.set(key, { key, label: single(ingredientWords(label)), count: 1 });
     }
   }
   return [...map.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'he'));
 }
 
-export interface PantryMatch {
+interface PantryMatch {
   recipe: Recipe;
   have: string[];
   missing: string[];
@@ -81,7 +106,8 @@ export interface PantryMatch {
   score: number;
 }
 
-export function recipeKeys(recipe: Recipe): { key: string; label: string; lines: string[] }[] {
+/** המצרכים של מתכון אחד, בלי הבסיסיים. מצרך שכתוב בשתי שורות מופיע פעם אחת, עם שתיהן */
+function recipeKeys(recipe: Recipe): { key: string; label: string; lines: string[] }[] {
   const out = new Map<string, { label: string; lines: string[] }>();
   for (const line of recipe.ingredients) {
     if (isHeaderLine(line)) continue;
@@ -95,9 +121,17 @@ export function recipeKeys(recipe: Recipe): { key: string; label: string; lines:
   return [...out].map(([key, v]) => ({ key, label: v.label, lines: v.lines }));
 }
 
+/** מי שיש לה לימון, יש לה גם מיץ לימון */
+const PARTS_OF: [string, string[]][] = [
+  ['לימון', ['מיץ לימון', 'גרידת לימון']],
+  ['תפוז', ['מיץ תפוזים', 'גרידת תפוז']],
+  ['ביצה', ['חלמונים', 'חלבונים']],
+];
+
 /** מתכונים שאפשר להכין עם מה שיש – הכי מתאימים קודם */
 export function matchPantry(recipes: Recipe[], haveKeys: Iterable<string>): PantryMatch[] {
   const have = new Set(haveKeys);
+  for (const [whole, parts] of PARTS_OF) if (have.has(ingredientKey(whole))) parts.forEach((p) => have.add(ingredientKey(p)));
   if (have.size === 0) return [];
   return recipes
     .map((recipe) => {
@@ -115,3 +149,7 @@ export function matchPantry(recipes: Recipe[], haveKeys: Iterable<string>): Pant
     .filter((m) => m.have.length > 0)
     .sort((a, b) => b.score - a.score || a.missing.length - b.missing.length);
 }
+
+/** "ביצים" ו"עגבניות" נשמעים טבעי יותר מ"ביצה" כשמסמנים מה יש בבית */
+const SAID_IN_PLURAL = new Set(['ביצה', 'עגבנייה', 'מלפפון', 'תפוח', 'חציל', 'קישוא', 'פלפל', 'גזר']);
+export const spokenLabel = (label: string): string => (SAID_IN_PLURAL.has(label) ? adjustUnit(label, 2) : label === 'תפוח אדמה' ? 'תפוחי אדמה' : label);

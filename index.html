@@ -4,22 +4,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>המטבח של אמא</title>
-    <meta name="description" content="המטבח של אמא ❤️ — כל הטעמים, הריחות והמתכונים האהובים במקום אחד" />
+    <meta name="description" content="ספר המתכונים של אמא: כל המתכונים האהובים במקום אחד" />
     <!-- תצוגה מקדימה כששולחים את הקישור ב-WhatsApp / iMessage -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="he_IL" />
     <meta property="og:site_name" content="המטבח של אמא" />
     <meta property="og:title" content="המטבח של אמא ❤️" />
-    <meta property="og:description" content="כל הטעמים, הריחות והמתכונים האהובים במקום אחד" />
+    <meta property="og:description" content="כל המתכונים האהובים במקום אחד" />
     <meta property="og:url" content="https://my-kitchen-a9z.pages.dev/" />
     <meta property="og:image" content="https://my-kitchen-a9z.pages.dev/og-image.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="הפרח והכיתוב המטבח של אמא" />
+    <meta property="og:image:alt" content="מטבח עם סיר, סל ירקות ופרח, והכיתוב המטבח של אמא" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#fbf5ea" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1b1512" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f7e4bf" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#3a2a1f" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -40,9 +40,36 @@
     <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/iphone-750x1334.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/iphone-1260x2736.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/iphone-1242x2688.png" />
+    <!-- מוצג רק אם האפליקציה לא עלתה תוך כמה שניות: טלפון ישן מדי, או הורדה שנקטעה. React מחליף אותו -->
+    <style>
+      .boot {
+        max-width: 24rem;
+        margin: 0 auto;
+        padding: 72px 24px;
+        font-size: 1.1875rem;
+        text-align: center;
+        opacity: 0;
+        /* !important: גם כשהטלפון על "הפחתת תנועה", שמבטל כל אנימציה אחרת */
+        animation: boot 0.01s 8s forwards !important;
+      }
+      .boot p {
+        margin-top: 16px;
+      }
+      @keyframes boot {
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot">
+        <h1>הספר לא נפתח</h1>
+        <p>המתכונים שלך שמורים. לסגור את האפליקציה ולפתוח אותה שוב.</p>
+        <p>אם זה חוזר, הטלפון צריך עדכון: בהגדרות הטלפון, "כללי", ואז "עדכון תוכנה".</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

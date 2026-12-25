@@ -1,0 +1,218 @@
+/* הברכה בשורה והשם בשורה, גדול כמו כל כותרת. כך גובה הראש לא משתנה בין "בוקר טוב" ל"צהריים טובים" */
+.greeting {
+  display: block;
+  white-space: nowrap;
+}
+.home h1 {
+  font-size: min(var(--text-2xl), 8.4vw);
+  line-height: 1.1;
+}
+
+/* מה שמיוחד היום: נר של חנוכה, ערב שבת, מה שבישלה אתמול */
+.special-day {
+  margin: 14px 0 4px;
+  color: var(--accent-text);
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance; /* שהסימן שבסוף לא יישאר לבד בשורה */
+}
+.home-searching {
+  padding-top: calc(var(--safe-top) + 6px);
+}
+
+.kitchen-window {
+  width: 9.4rem;
+  max-width: 40vw;
+  height: auto;
+  margin-bottom: -1px;
+}
+@media screen and (prefers-color-scheme: dark) {
+  .kitchen-window {
+    filter: brightness(0.88);
+  }
+}
+.kw-star {
+  animation: twinkle 3.6s ease-in-out infinite;
+}
+.kw-cloud {
+  animation: drift 26s ease-in-out infinite alternate;
+}
+.kw-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: flame 1.3s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateX(34px);
+  }
+}
+@keyframes flame {
+  to {
+    transform: scale(0.9, 1.12);
+  }
+}
+
+.settings-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  margin: 4px 0 0;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+
+/* ---------- סוגי המתכונים ---------- */
+.tiles {
+  display: grid;
+  /* ארבעה בשורה גם באותיות גדולות. רק במסך צר מאוד שלושה, כדי שהמילים לא ייגעו זו בזו */
+  grid-template-columns: repeat(auto-fill, minmax(max(3.5rem, calc((100% - 24px) / 4)), 1fr));
+  gap: 12px 8px;
+  margin-top: 18px;
+}
+@media (min-width: 700px) {
+  .tiles {
+    grid-template-columns: repeat(8, 1fr);
+  }
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-m);
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tile-art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 4.4rem;
+  border: 2px solid var(--bg-elev);
+  border-radius: 20px;
+  box-shadow: var(--shadow-1);
+}
+.tile:active .tile-art {
+  transform: scale(0.95);
+}
+.tile-art img {
+  height: 3.9rem;
+  max-width: 92%;
+  object-fit: contain;
+}
+.tile-fav {
+  background: var(--cat-favorites);
+}
+
+/* ---------- הצעה להיום ---------- */
+.today {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  margin-top: 22px;
+  padding: 0;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-1);
+  text-align: start;
+}
+.today:active {
+  transform: scale(0.99);
+}
+.today .recipe-img {
+  flex: 0 0 34%;
+  width: 34%;
+  aspect-ratio: auto;
+  min-height: 7.4rem;
+}
+.today-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 14px 16px;
+}
+.today-kicker {
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+.today-title {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 900;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.today-reason {
+  color: var(--label-2);
+  font-size: var(--text-m);
+}
+
+/* פתק בכתב יד בתחתית */
+.daily-note {
+  max-width: 21rem;
+  margin: 40px auto 8px;
+  padding: 18px 20px;
+  border-radius: 3px 14px 3px 14px;
+  background: var(--gold-soft);
+  color: var(--label);
+  font-family: var(--font-hand);
+  font-size: var(--text);
+  line-height: 1.5;
+  text-align: center;
+  transform: rotate(-1.2deg);
+  box-shadow: var(--shadow-1);
+}
+
+/* תזכורת לשלוח עותק */
+.copy-reminder {
+  margin-top: 20px;
+  padding: 16px 18px 12px;
+  border-radius: var(--r-lg);
+  background: var(--gold-soft);
+}
+.copy-reminder > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+
+.category-list {
+  margin-top: 18px;
+}
+
+/* ---------- חיפוש: מתכון שיצא מהספר ---------- */
+.search-removed {
+  display: grid;
+  gap: 14px;
+}
+.search-removed .panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}

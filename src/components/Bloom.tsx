@@ -1,24 +1,12 @@
 /**
  * פרח – המוטיב של האפליקציה (על שם פרח). עלי כותרת בשתי שכבות שנפתחים אחד אחרי השני.
- * animate=false: מוצג פתוח, בלי אנימציה.
  */
 const BACK = 8;
 const FRONT = 8;
 
-export default function Bloom({
-  size = 120,
-  animate = true,
-  bud = false,
-  className = '',
-}: {
-  size?: number;
-  animate?: boolean;
-  /** הלב הזהוב כבר גלוי מההתחלה (כמו בתמונת הפתיחה של האייפון) והעלים נפתחים סביבו */
-  bud?: boolean;
-  className?: string;
-}) {
+export default function Bloom({ size, className }: { size: number; className: string }) {
   return (
-    <svg className={`bloom ${animate ? 'animate' : ''} ${bud ? 'bud' : ''} ${className}`} width={size} height={size} viewBox="-100 -100 200 200" aria-hidden="true">
+    <svg className={`bloom ${className}`} width={size} height={size} viewBox="-100 -100 200 200" aria-hidden="true">
       <defs>
         <radialGradient id="bloom-back" cx="0" cy="0" r="1">
           <stop offset="0%" stopColor="#f6b49a" />
@@ -34,14 +22,14 @@ export default function Bloom({
           <stop offset="100%" stopColor="#c9a24a" />
         </radialGradient>
       </defs>
-      <g className="bloom-back">
+      <g>
         {Array.from({ length: BACK }, (_, i) => (
           <g key={i} className="petal" style={{ ['--r' as string]: `${(360 / BACK) * i + 22.5}deg`, ['--i' as string]: i }}>
             <path d="M0 0C-22-20-26-62 0-86C26-62 22-20 0 0Z" fill="url(#bloom-back)" />
           </g>
         ))}
       </g>
-      <g className="bloom-front">
+      <g>
         {Array.from({ length: FRONT }, (_, i) => (
           <g key={i} className="petal" style={{ ['--r' as string]: `${(360 / FRONT) * i}deg`, ['--i' as string]: i + BACK }}>
             <path d="M0 0C-17-15-20-47 0-66C20-47 17-15 0 0Z" fill="url(#bloom-front)" />

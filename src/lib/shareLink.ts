@@ -5,12 +5,12 @@
  * הקישור מגיע מבחוץ, ולכן הפענוח זהיר: מגבלת גודל לפני ואחרי פריסה,
  * וכל שדה נבדק ומנורמל (טיפוס, אורך, ערכים מותרים) לפני שהוא נכנס לספר.
  */
-import { CATEGORIES, type CategoryId, type Recipe } from '../types';
-import { OCCASIONS, type OccasionId } from './hebcal';
+import type { Recipe } from '../types';
+import { normalizeRecipe } from './recipe';
 
 export type SharedRecipe = Pick<
   Recipe,
-  'id' | 'title' | 'category' | 'prepMinutes' | 'cookMinutes' | 'servings' | 'ingredients' | 'steps' | 'secretNotes' | 'from' | 'story' | 'emoji' | 'occasions'
+  'id' | 'title' | 'categories' | 'tags' | 'prepMinutes' | 'cookMinutes' | 'servings' | 'servingsGuessed' | 'ingredients' | 'steps' | 'notes' | 'from' | 'story' | 'emoji' | 'occasions' | 'source'
 >;
 
 /** מגבלות – הרבה מעל כל מתכון אמיתי, הרבה מתחת למה שיכול להזיק */
@@ -25,6 +25,9 @@ export const LIMITS = {
   notes: 4000,
   from: 80,
   emoji: 8,
+  tags: 20,
+  tag: 40,
+  url: 2000,
 };
 
 const toB64Url = (bytes: Uint8Array) => {
@@ -67,10 +70,6 @@ async function decompressCapped(bytes: Uint8Array, cap: number): Promise<Uint8Ar
 }
 
 const str = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
-const optStr = (v: unknown, max: number): string | undefined => {
-  const s = str(v, max).trim();
-  return s ? s : undefined;
-};
 const num = (v: unknown, min: number, max: number, fallback: number): number => {
   const n = typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN;
   return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
@@ -84,54 +83,41 @@ const lines = (v: unknown, maxItems: number, maxLen: number): string[] =>
     : [];
 
 /** הופך כל קלט (גם עוין) למתכון תקין ובטוח – או זורק שגיאה אם אין בו מתכון */
-export function sanitizeShared(raw: unknown): SharedRecipe {
-  const r = (raw ?? {}) as Record<string, unknown>;
-  if (typeof raw !== 'object' || Array.isArray(raw)) throw new Error('bad recipe');
-  const title = str(r.title, LIMITS.title).trim();
-  if (!title) throw new Error('bad recipe');
-  const ingredients = lines(r.ingredients, LIMITS.ingredients, LIMITS.line);
-  const steps = lines(r.steps, LIMITS.steps, LIMITS.step);
-  if (!ingredients.length && !steps.length) throw new Error('bad recipe');
-  const category = CATEGORIES.some((c) => c.id === r.category) ? (r.category as CategoryId) : 'mains';
-  const occasions = Array.isArray(r.occasions)
-    ? [...new Set(r.occasions.filter((o): o is OccasionId => typeof o === 'string' && Object.prototype.hasOwnProperty.call(OCCASIONS, o)))]
-    : [];
-  const id = typeof r.id === 'string' && /^[\w-]{1,80}$/.test(r.id) ? r.id : '';
-  return {
-    id,
-    title,
-    category,
+function sanitizeShared(raw: unknown): SharedRecipe {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('bad recipe');
+  const r = raw as Record<string, unknown>;
+  // קודם חותכים לגודל סביר, ואז אותו שער כניסה כמו כל מתכון אחר
+  const clean = normalizeRecipe({
+    title: str(r.title, LIMITS.title),
+    categories: r.categories,
+    category: r.category, // קישורים מגרסה 1
+    tags: lines(r.tags, LIMITS.tags, LIMITS.tag),
     prepMinutes: num(r.prepMinutes, 0, 1440, 0),
     cookMinutes: num(r.cookMinutes, 0, 1440, 0),
-    servings: num(r.servings, 1, 200, 4),
-    ingredients,
-    steps,
-    secretNotes: str(r.secretNotes, LIMITS.notes),
-    from: optStr(r.from, LIMITS.from),
-    story: optStr(r.story, LIMITS.notes),
-    emoji: optStr(r.emoji, LIMITS.emoji),
-    occasions: occasions.length ? occasions : undefined,
-  };
+    servings: num(r.servings, 1, 200, 0),
+    servingsGuessed: r.servingsGuessed,
+    ingredients: lines(r.ingredients, LIMITS.ingredients, LIMITS.line),
+    steps: lines(r.steps, LIMITS.steps, LIMITS.step),
+    notes: str(r.notes, LIMITS.notes) || str(r.secretNotes, LIMITS.notes),
+    from: str(r.from, LIMITS.from),
+    story: str(r.story, LIMITS.notes),
+    emoji: str(r.emoji, LIMITS.emoji),
+    occasions: r.occasions,
+    source: { url: str((r.source as { url?: unknown } | undefined)?.url, LIMITS.url), site: str((r.source as { site?: unknown } | undefined)?.site, LIMITS.from) },
+  });
+  if (!clean || (!clean.ingredients.length && !clean.steps.length)) throw new Error('bad recipe');
+  const id = typeof r.id === 'string' && /^[\w-]{1,80}$/.test(r.id) ? r.id : '';
+  return shareable({ ...clean, id });
+}
+
+/** רק מה ששולחים למשפחה: בלי תמונה, בלי לב ובלי יומן הבישולים */
+function shareable(r: Recipe | (SharedRecipe & Partial<Recipe>)): SharedRecipe {
+  const { id, title, categories, tags, prepMinutes, cookMinutes, servings, servingsGuessed, ingredients, steps, notes, from, story, emoji, occasions, source } = r;
+  return { id, title, categories, tags, prepMinutes, cookMinutes, servings, servingsGuessed, ingredients, steps, notes, from, story, emoji, occasions, source };
 }
 
 export async function encodeRecipe(r: Recipe): Promise<string> {
-  const shared: SharedRecipe = {
-    id: r.id,
-    title: r.title,
-    category: r.category,
-    prepMinutes: r.prepMinutes,
-    cookMinutes: r.cookMinutes,
-    servings: r.servings,
-    ingredients: r.ingredients,
-    steps: r.steps,
-    secretNotes: r.secretNotes,
-    from: r.from,
-    story: r.story,
-    emoji: r.emoji,
-    occasions: r.occasions,
-  };
-  const json = new TextEncoder().encode(JSON.stringify(shared));
-  return toB64Url(await compress(json));
+  return toB64Url(await compress(new TextEncoder().encode(JSON.stringify(shareable(r)))));
 }
 
 export async function decodeRecipe(data: string): Promise<SharedRecipe> {

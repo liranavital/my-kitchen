@@ -1,0 +1,156 @@
+/* =====================================================================
+   צבעים, גדלים ומרווחים. כל שאר הקבצים משתמשים רק במה שמוגדר כאן.
+   הרעיון: מטבח ביתי. קיר בצבע חמאה, מדף עץ, מפה משובצת, נייר קרם וחרס.
+   כל זוגות הטקסט-רקע נבדקים אוטומטית (e2e/audit.ts) לפי WCAG AA.
+   ===================================================================== */
+:root {
+  /* רקעים */
+  --bg: #fbf4e8;
+  --bg-elev: #fffdf9; /* נייר: כרטיסים, גיליונות, שדות */
+  --fill: #f4e8d5;
+  --fill-strong: #ead8bc;
+  --separator: #e8d6ba;
+  --field-border: #bfa37d; /* 3:1 על נייר, כדי שיראו איפה מקלידים */
+
+  /* טקסט */
+  --label: #33231a;
+  --label-2: #6a5345;
+  --label-3: #7a6353;
+
+  /* חרס – הפעולה הראשית */
+  --accent: #b5452a;
+  --accent-edge: #87301b;
+  --accent-text: #a03c22;
+  --accent-soft: #fae4d9;
+  --on-accent: #ffffff;
+  /* זית – הצלחה, "יש לי", סימון */
+  --olive: #5d6c30;
+  --olive-edge: #434f20;
+  --olive-text: #4f5c28;
+  --olive-soft: #eaeed6;
+  /* חרדל – טיימר ודגשים */
+  --gold: #e0a83c;
+  --gold-btn: #ecbb57;
+  --gold-edge: #bd8a28;
+  --gold-ink: #3b2a10;
+  --gold-soft: #fdf0cf;
+  --gold-text: #76530e;
+
+  --danger: #b3362c;
+  --danger-edge: #84241c;
+  --danger-text: #a52f26;
+  --whatsapp: #1b7f4a;
+  --whatsapp-edge: #125c35;
+  --timer-bg: #33231a;
+
+  /* על רקע כהה או צבעוני קבוע: ההודעה הקופצת והצלצול. לא משתנים במצב כהה */
+  --on-dark-gold: #ffe2a6;
+  --light-edge: #d9c3a4;
+  --timer-line: rgba(255, 255, 255, 0.18);
+  --glass: rgba(0, 0, 0, 0.32);
+  --glass-edge: rgba(0, 0, 0, 0.35);
+
+  /* הרקע מאחורי האיור, לכל סוג מתכון */
+  --cat-favorites: linear-gradient(160deg, #fbe3de, #f0b3a4);
+  --cat-salads: linear-gradient(160deg, #f1f4df, #cfdba6);
+  --cat-soups: linear-gradient(160deg, #fdf0d2, #efca86);
+  --cat-mains: linear-gradient(160deg, #fbe8db, #ecb193);
+  --cat-sides: linear-gradient(160deg, #f0f1e8, #c3d1c4);
+  --cat-baking: linear-gradient(160deg, #faf0de, #e3c08e);
+  --cat-desserts: linear-gradient(160deg, #fae8e4, #e0ada3);
+  --cat-holidays: linear-gradient(160deg, #f0ecf6, #c6b8d8);
+
+  /* המטבח */
+  --wall: #f7e4bf;
+  --wall-line: rgba(255, 255, 255, 0.5);
+  --wood-light: #d3a26e;
+  --wood: #b57f4c;
+  --wood-dark: #8d5d33;
+  --cloth: #fffaf1;
+  --cloth-check: rgba(190, 66, 40, 0.42);
+  --china: #fffdf9; /* הצלחת של סוף הבישול, לבנה גם במצב כהה */
+  --china-rim: #ead8bc;
+
+  /* עומק */
+  --shadow-1: 0 1px 2px rgba(80, 50, 25, 0.08), 0 4px 14px rgba(80, 50, 25, 0.08);
+  --shadow-2: 0 14px 40px rgba(60, 35, 20, 0.24);
+  --shadow-up: 0 -4px 18px rgba(80, 50, 25, 0.08);
+  --shadow-btn: 0 1px 5px rgba(60, 35, 20, 0.22);
+  --backdrop: rgba(45, 28, 16, 0.5);
+
+  /* צורה */
+  --r-xl: 28px;
+  --r-lg: 22px;
+  --r-md: 16px;
+  --r-sm: 12px;
+
+  /* אותיות. הכול ב-rem: "גודל הטקסט" שבהגדרות משנה את הבסיס */
+  --font: -apple-system, BlinkMacSystemFont, 'Rubik', system-ui, 'Segoe UI', Arial, sans-serif;
+  --font-display: 'Frank Ruhl Libre', 'Rubik', Georgia, serif;
+  --font-hand: 'Playpen Sans Hebrew', var(--font);
+  --text-s: 0.9375rem; /* 15 – הקטן ביותר שמותר */
+  --text-m: 1.0625rem; /* 17 – פרטים משניים */
+  --text: 1.1875rem; /* 19 – טקסט רגיל */
+  --text-l: 1.375rem; /* 22 – כותרת משנה */
+  --text-xl: 1.75rem; /* 28 – כותרת */
+  --text-2xl: 2.125rem; /* 34 – כותרת מסך */
+
+  /* מידות */
+  --tap: 48px; /* המינימום לכל דבר שלוחצים עליו */
+  --gap: 16px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tabbar-h: 0px;
+  --bottom-space: calc(32px + var(--tabbar-h) + var(--dock-h, 0px) + var(--safe-bottom));
+
+  color-scheme: light dark;
+}
+
+html.has-tabbar {
+  --tabbar-h: 5.25rem;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a130f;
+    --bg-elev: #281e18;
+    --fill: #372a21;
+    --fill-strong: #48382c;
+    --separator: #45362b;
+    --field-border: #8d745f;
+
+    --label: #f8eee3;
+    --label-2: #d3bfae;
+    --label-3: #b7a290;
+
+    --accent-text: #f4a583;
+    --accent-soft: #452a1e;
+    --olive-text: #cad799;
+    --olive-soft: #323820;
+    --gold-soft: #41341a;
+    --gold-text: #f0ce7e;
+    --danger-text: #f29a90;
+    --timer-bg: #4a392e;
+
+    --cat-favorites: linear-gradient(160deg, #57302a, #7d4437);
+    --cat-salads: linear-gradient(160deg, #3b4227, #59653a);
+    --cat-soups: linear-gradient(160deg, #4a3a1f, #7a5a2a);
+    --cat-mains: linear-gradient(160deg, #4a2b20, #7c4530);
+    --cat-sides: linear-gradient(160deg, #2f3a33, #4c5f52);
+    --cat-baking: linear-gradient(160deg, #47361f, #745530);
+    --cat-desserts: linear-gradient(160deg, #43272a, #6e4240);
+    --cat-holidays: linear-gradient(160deg, #362f44, #574a6d);
+
+    --wall: #3a2a1f;
+    --wall-line: rgba(255, 235, 210, 0.05);
+    --wood-light: #8a5f39;
+    --wood: #6f4a2a;
+    --wood-dark: #4d321c;
+    --cloth: #d9c9b4;
+    --cloth-check: rgba(140, 44, 24, 0.55);
+
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.28);
+    --shadow-2: 0 14px 40px rgba(0, 0, 0, 0.55);
+    --backdrop: rgba(0, 0, 0, 0.62);
+  }
+}

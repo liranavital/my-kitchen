@@ -1,88 +1,84 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { openLayer } from '../lib/layers';
+import Portal from './Portal';
+
+let openSheets = 0;
 
 /**
- * גיליון תחתון בסגנון iOS: צף מעל הקצוות, ידית למעלה, סגירה בהחלקה למטה, בלחיצה בחוץ או ב-Escape.
+ * גיליון שעולה מלמטה. נסגר בכפתור "סגירה", בלחיצה מחוץ לו, בחזרה של הטלפון או ב-Escape.
+ * foot = הכפתור הראשי, שנשאר תמיד גלוי בתחתית.
  */
 export default function Sheet({
   onClose,
-  label,
+  title,
   tall = false,
   canClose = true,
+  foot,
   children,
 }: {
   onClose: () => void;
-  label: string;
+  title: string;
   tall?: boolean;
-  /** false בזמן פעולה שאסור לקטוע (למשל סריקה) */
+  /** false בזמן פעולה שאסור לקטוע */
   canClose?: boolean;
+  foot?: ReactNode;
   children: ReactNode;
 }) {
-  const [drag, setDrag] = useState(0);
   const [closing, setClosing] = useState(false);
-  const start = useRef<number | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  const canCloseRef = useRef(canClose);
-  canCloseRef.current = canClose;
+  const latest = useRef({ onClose, canClose });
+  latest.current = { onClose, canClose };
 
-  const close = () => {
-    if (!canCloseRef.current) return;
+  const leaving = useRef(false);
+
+  /** false: עכשיו אסור לסגור */
+  const close = (): boolean => {
+    if (!latest.current.canClose) return false;
+    if (leaving.current) return true;
+    leaving.current = true;
     setClosing(true);
-    window.setTimeout(() => closeRef.current(), 220);
+    window.setTimeout(() => latest.current.onClose(), 200);
+    return true;
   };
 
   useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const root = document.getElementById('root');
+    openSheets++;
+    root?.setAttribute('inert', '');
+    document.body.style.overflow = 'hidden';
+    // רק אם שום שדה בפנים לא קיבל כבר פוקוס (autoFocus)
+    if (!sheetRef.current?.contains(document.activeElement)) sheetRef.current?.focus({ preventScroll: true });
+    const closeLayer = openLayer(close);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
     window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    // רק אם שום שדה בפנים לא קיבל כבר פוקוס (למשל autoFocus של תיבת הטקסט)
-    if (!sheetRef.current?.contains(document.activeElement)) sheetRef.current?.focus({ preventScroll: true });
     return () => {
+      closeLayer();
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
+      openSheets--;
+      if (openSheets === 0) {
+        root?.removeAttribute('inert');
+        document.body.style.overflow = '';
+      }
+      opener?.focus?.({ preventScroll: true });
     };
   }, []);
 
-  // גוררים מאזור הידית (בראש הגיליון). שם touch-action: none, כך שהדפדפן לא "גונב" את המחווה לגלילה
-  const onPointerDown = (e: React.PointerEvent) => {
-    if (!(e.target as HTMLElement).closest('.sheet-drag-zone')) return;
-    start.current = e.clientY;
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-  };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (start.current === null) return;
-    setDrag(Math.max(0, e.clientY - start.current));
-  };
-  const onPointerUp = () => {
-    if (start.current === null) return;
-    start.current = null;
-    if (drag > 110 && canCloseRef.current) close();
-    else setDrag(0);
-  };
-
   return (
-    <div className={`sheet-backdrop ${closing ? 'closing' : ''}`} onClick={close}>
-      <div
-        ref={sheetRef}
-        className={`bottom-sheet ${tall ? 'tall' : ''} ${closing ? 'closing' : ''}`}
-        style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}
-        onClick={(e) => e.stopPropagation()}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        tabIndex={-1}
-      >
-        <div className="sheet-drag-zone" aria-hidden="true">
-          <div className="grabber" />
+    <Portal>
+      <div className={`sheet-backdrop ${closing ? 'closing' : ''}`} onClick={(e) => e.target === e.currentTarget && close()}>
+        <div ref={sheetRef} className={`bottom-sheet ${tall ? 'tall' : ''}`} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}>
+          <div className="sheet-cloth gingham" />
+          <div className="sheet-head">
+            <h2>{title}</h2>
+            <button className="sheet-close" onClick={close} disabled={!canClose}>
+              סגירה
+            </button>
+          </div>
+          <div className="sheet-content">{children}</div>
+          {foot && <div className="sheet-foot">{foot}</div>}
         </div>
-        {children}
       </div>
-    </div>
+    </Portal>
   );
 }

@@ -1,0 +1,307 @@
+/* ---------- הדרכים להוסיף ---------- */
+.choices {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.section-title + .choices,
+section + .choices {
+  margin-top: 0;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 6.4rem;
+  padding: 14px 16px;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-1);
+  text-align: start;
+}
+.choice:active {
+  transform: scale(0.985);
+}
+.choice-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 20px;
+}
+.choice-icon.accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.choice-icon.gold {
+  background: var(--gold-btn);
+  color: var(--gold-ink);
+}
+.choice-icon.olive {
+  background: var(--olive);
+  color: var(--on-accent);
+}
+.choice-icon.plain {
+  background: var(--fill-strong);
+  color: var(--label);
+}
+.choice-text {
+  flex: 1;
+  min-width: 0;
+}
+.choice-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.choice-sub {
+  display: block;
+  margin-top: 4px;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  line-height: 1.35;
+}
+.choice-arrow {
+  color: var(--label-3);
+}
+
+/* ---------- מתכונים שהתחילה ---------- */
+.unfinished {
+  display: grid;
+  gap: 10px;
+}
+.unfinished li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.unfinished .resume {
+  flex: 1 1 14rem; /* במסך צר עם אותיות גדולות "להסיר" יורד לשורה משלו */
+  min-width: 0;
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- קישור או הודעה ---------- */
+.paste-how {
+  margin: 10px 0 18px;
+}
+.paste-how b {
+  color: var(--label);
+}
+.paste-field {
+  margin-top: 22px;
+}
+.paste-tip {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--gold-soft);
+}
+.paste-tip .link-btn {
+  margin-bottom: -8px;
+}
+.paste-failure {
+  padding: 18px;
+  border-radius: var(--r-lg);
+  background: var(--accent-soft);
+}
+.paste-failure h3 {
+  margin-bottom: 6px;
+  font-family: var(--font-display);
+  font-size: var(--text-l);
+  font-weight: 900;
+}
+.paste-failure .how-to,
+.paste-failure > .btn {
+  margin-top: 16px;
+}
+.paste-failure .how-to li::before {
+  background: var(--bg-elev);
+}
+.sheet-content .link-btn {
+  display: block;
+}
+
+/* ---------- כשמחכים ---------- */
+.waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 48px 12px 24px;
+  text-align: center;
+}
+.waiting svg {
+  width: 9rem;
+}
+.waiting-title {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 900;
+  line-height: 1.2;
+}
+.waiting .hint {
+  margin-top: 8px;
+}
+.waiting-steam path {
+  animation: steam 2.2s ease-in-out infinite;
+}
+.waiting-steam path:nth-child(2) {
+  animation-delay: 0.5s;
+}
+.waiting-steam path:nth-child(3) {
+  animation-delay: 1s;
+}
+.waiting-lid {
+  animation: lid 1.1s ease-in-out infinite;
+}
+@keyframes steam {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: translateY(5px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@keyframes lid {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* ---------- לחפש רעיון ---------- */
+.ideas-search {
+  margin-top: 4px;
+}
+.ideas-chips {
+  margin: 16px 0 8px;
+}
+.ideas-title {
+  margin: 24px 2px 12px;
+  font-family: var(--font-display);
+  font-size: var(--text-l);
+  font-weight: 900;
+}
+.ideas {
+  display: grid;
+  gap: 12px;
+}
+.idea button {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-height: 6rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  text-align: start;
+}
+.idea button:active {
+  transform: scale(0.985);
+}
+.idea .recipe-img {
+  flex: 0 0 30%;
+  width: 30%;
+  aspect-ratio: auto;
+}
+.idea-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 12px 16px;
+}
+.idea-title {
+  text-wrap: balance;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.idea-site {
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+.idea-sub {
+  color: var(--label-2);
+  font-size: var(--text-m);
+  line-height: 1.35;
+}
+.ideas-none {
+  text-wrap: balance;
+  margin: 28px 2px;
+  text-align: center;
+}
+.ideas-google {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1.5px dashed var(--separator);
+}
+.ideas-google .hint {
+  margin-top: 10px;
+}
+.ideas-back {
+  margin-bottom: 14px;
+}
+
+/* ---------- לצלם מתכון ---------- */
+.scan-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.scan-pick .btn {
+  flex: 1 1 9rem;
+  min-height: 60px;
+}
+.scan-pick + .hint {
+  margin-top: 18px;
+}
+.scan-code {
+  margin-top: 16px;
+}
+.scan-pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.scan-pages img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-md);
+}
+.scan-pages .btn {
+  width: 100%;
+  margin-top: 8px;
+}
+.scan-keep {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--tap);
+  margin: 14px 0;
+}
+.scan-keep input {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  accent-color: var(--olive);
+}

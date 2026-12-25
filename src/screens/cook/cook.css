@@ -1,0 +1,246 @@
+/* מצב בישול: המסך כולו קבוע, ורק השלב עצמו נגלל אם הוא ארוך */
+.cook {
+  position: fixed;
+  inset: 0 0 var(--dock-h, 0px);
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--bg);
+}
+.cook-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(var(--safe-top) + 8px) 12px 8px 20px;
+}
+.cook-count {
+  color: var(--label-2);
+}
+.cook-count strong {
+  color: var(--accent-text);
+  font-size: var(--text-l);
+}
+.cook-progress {
+  display: flex;
+  gap: 5px;
+  padding: 2px 14px 0;
+}
+.cook-progress span {
+  flex: 1;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--fill-strong);
+}
+.cook-progress .done {
+  background: var(--accent);
+}
+
+.cook-step {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px;
+  touch-action: pan-y;
+}
+.cook-end {
+  display: block;
+  height: 1px;
+}
+.cook-more {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  min-height: 48px;
+  border: 0;
+  background: linear-gradient(transparent, var(--bg) 45%);
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+/* כל שלב מתחיל באותו גובה, כדי שהעין לא תחפש אותו אחרי "הבא" */
+.cook-step article {
+  width: 100%;
+}
+.cook-step h2 {
+  margin-bottom: 8px;
+  color: var(--accent-text);
+}
+.cook-text {
+  font-size: min(2.15rem, 10.5vw);
+  font-weight: 600;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.cook-text.long {
+  font-size: min(1.75rem, 8.6vw);
+}
+/* טאבלט על השיש: קוראים ממנו מרחוק */
+@media (min-width: 700px) and (min-height: 700px) {
+  .cook-text {
+    font-size: 3rem;
+  }
+  .cook-text.long {
+    font-size: 2.4rem;
+  }
+}
+.cook-step .btn-xl {
+  margin-top: 22px;
+}
+.cook-running {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  color: var(--olive-text);
+  font-weight: 700;
+}
+.cook-running small {
+  display: block;
+  color: var(--label-2);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+.cook-step .hint {
+  margin-top: 18px;
+}
+.cook-needed {
+  margin-top: 22px;
+  padding: 4px 18px;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-md);
+  background: var(--bg-elev);
+  font-size: var(--text-l);
+}
+.cook-needed li {
+  padding: 10px 0;
+  line-height: 1.35;
+}
+.cook-needed li + li {
+  border-top: 1.5px solid var(--separator);
+}
+
+.cook-foot {
+  position: relative;
+  padding: 10px 14px calc(12px + var(--safe-bottom));
+  border-top: 1.5px solid var(--separator);
+  background: var(--bg-elev);
+}
+.cook-tools {
+  display: flex;
+  gap: 4px;
+}
+.cook-tools button {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 52px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+.cook-tools button:active {
+  background: var(--fill);
+}
+.cook-tools [aria-pressed='true'] {
+  background: var(--olive-soft);
+  color: var(--olive-text);
+}
+.cook-nav {
+  display: grid;
+  grid-template-columns: 1fr 1.9fr;
+  gap: 12px;
+  margin-top: 8px;
+}
+.cook-nav.resting {
+  pointer-events: none;
+}
+.cook-nav .btn {
+  min-height: 76px;
+  padding-inline: 8px;
+  font-size: var(--text-l);
+}
+.cook-nav .btn-primary {
+  font-size: 1.75rem;
+}
+@media (max-height: 480px) {
+  .cook-foot {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  .cook-nav .btn {
+    min-height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .turn-next {
+    animation: turn-next 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+  .turn-prev {
+    animation: turn-prev 0.26s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+}
+@keyframes turn-next {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+}
+@keyframes turn-prev {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+.timer-quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.timer-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 10px;
+}
+.timer-own .input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/* ---------- סוף הבישול ---------- */
+.cook-finish {
+  padding-top: calc(36px + var(--safe-top));
+  text-align: center;
+}
+.cook-finish > .btn-xl {
+  margin-top: 32px;
+}
+.cook-finish .note {
+  text-align: start;
+}
+.finish-plate {
+  width: 13.5rem;
+  margin-bottom: 26px;
+  padding: 18px;
+}
+.finish-bloom {
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+}

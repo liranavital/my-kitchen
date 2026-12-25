@@ -1,0 +1,201 @@
+.form-page > .field,
+.form-page > .form-note {
+  margin-top: 20px;
+}
+.form-page > .field > span {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.form-page > .field textarea {
+  overflow: hidden;
+  font-size: var(--text-l);
+  line-height: 1.35;
+  font-weight: 700;
+}
+/* הדוגמה לא נראית כמו שם שכבר כתבו */
+.form-page > .field textarea::placeholder {
+  font-weight: 400;
+}
+.field-missing {
+  display: block;
+  margin-top: 8px;
+  color: var(--danger-text);
+  font-style: normal;
+  font-weight: 700;
+}
+.form-page [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.form-note {
+  padding: 14px 18px 6px;
+  border-radius: var(--r-md);
+  background: var(--gold-soft);
+}
+
+.photo-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-top: 16px;
+}
+.photo-field > div:last-child {
+  flex: 1 1 10rem; /* ליד התמונה, ובמסך צר עם אותיות גדולות מתחתיה */
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.photo-field .recipe-img {
+  width: 8rem;
+  aspect-ratio: 1.15;
+  border-radius: var(--r-md);
+}
+
+/* ---------- שורות ---------- */
+/* דף שורות מהמחברת, ולא טור של תיבות */
+.lines > ul {
+  padding: 4px 14px;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+}
+.line + .line {
+  border-top: 1.5px solid var(--field-border);
+}
+.line-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.line .step-num {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+.line .input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  overflow: hidden;
+}
+.line-header .input {
+  color: var(--accent-text);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+.line-remove {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-inline-end: -8px;
+  border: 0;
+  background: none;
+  color: var(--label-3);
+}
+.line-tools {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.line-tools .chip:disabled {
+  opacity: 0.4;
+}
+.line-down .icon {
+  transform: rotate(180deg);
+}
+.lines-add {
+  width: 100%;
+  margin-top: 12px;
+}
+
+.lines-more {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+
+.form-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.6rem, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.form-numbers .field > span {
+  font-size: var(--text-m);
+  line-height: 1.3;
+}
+.form-numbers input {
+  text-align: center;
+  font-weight: 700;
+}
+
+/* ---------- עוד פרטים ---------- */
+.form-more {
+  margin-top: 30px;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+}
+.form-more summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 12px 18px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.form-more summary::-webkit-details-marker {
+  display: none;
+}
+.form-more summary span {
+  flex: 1;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  font-weight: 400;
+}
+.form-more summary .icon {
+  transform: rotate(-90deg);
+}
+.form-more[open] summary .icon {
+  transform: rotate(90deg);
+}
+.form-more > :not(summary) {
+  margin-inline: 18px;
+}
+.form-more > .field {
+  margin-bottom: 20px;
+}
+.form-more h3 {
+  margin-top: 24px;
+  margin-bottom: 12px;
+  font-size: var(--text);
+}
+.tag-own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 0 20px;
+}
+.tag-own .input {
+  flex: 1 1 9rem;
+}
+
+/* נשאר בתחתית המסך לאורך כל הטופס */
+.form-save {
+  position: sticky;
+  z-index: 20;
+  bottom: 0;
+  margin: 28px calc(var(--gap) * -1) calc(var(--bottom-space) * -1);
+  padding: 12px var(--gap) calc(10px + var(--dock-h, 0px) + var(--safe-bottom));
+  border-top: 1.5px solid var(--separator);
+  background: var(--bg-elev);
+}

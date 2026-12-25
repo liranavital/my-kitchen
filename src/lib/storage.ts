@@ -1,213 +1,303 @@
 /**
- * שמירה מקומית מלאה ב-IndexedDB (עובד אופליין), עם נפילה ל-localStorage אם IndexedDB לא זמין.
+ * ספר המתכונים בזיכרון של הטלפון (IndexedDB). שלושה כללים:
+ * 1. כישלון תמיד נזרק למסך. אין מקום חלופי שקט שאמא לא תראה.
+ * 2. מתכון אף פעם לא נמצא באפס מקומות: קודם כותבים ליעד, ורק אחר כך מוחקים מהמקור.
+ * 3. גרסה ישנה אף פעם לא דורסת גרסה חדשה.
  */
 import type { Recipe } from '../types';
-import { SEED_RECIPES } from '../data/seed';
-import { OCCASIONS } from './hebcal';
+import { STARTER_RECIPES } from '../data/recipes';
+import { ask, bookDb, extraDb, getMeta, setMeta } from './db';
+import { editDraftId } from './drafts';
+import { keepDiary, normalizeRecipe } from './recipe';
+import { isFull, makingRoom } from './snapshots';
+import { readPast, withPast, type PastVersion, type RecipeRecord } from './versions';
 
-const DB_NAME = 'my-kitchen';
 const STORE = 'recipes';
-const SEEDED_KEY = 'my-kitchen:seeded';
-const LS_KEY = 'my-kitchen:recipes';
+const TRASH_DAYS = 60;
 
-let dbPromise: Promise<IDBDatabase> | null = null;
-
-function openDb(): Promise<IDBDatabase> {
-  if (!dbPromise) {
-    dbPromise = new Promise((resolve, reject) => {
-      if (typeof indexedDB === 'undefined') return reject(new Error('no indexedDB'));
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = () => {
-        const db = req.result;
-        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' });
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    dbPromise.catch(() => (dbPromise = null));
-  }
-  return dbPromise;
+export interface Book {
+  recipes: Recipe[];
+  /** רשומות שלא הצלחנו לקרוא. הן נשארות במקומן ולא נמחקות */
+  damaged: number;
 }
 
-function tx<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
-  return openDb().then(
-    (db) =>
-      new Promise<T | undefined>((resolve, reject) => {
-        const t = db.transaction(STORE, mode);
-        const req = fn(t.objectStore(STORE));
-        t.oncomplete = () => resolve(req ? req.result : undefined);
-        t.onerror = () => reject(t.error);
-        t.onabort = () => reject(t.error);
-      }),
-  );
+export interface MergeResult {
+  added: number;
+  updated: number;
+  /** כבר היו בספר, באותה גרסה או בחדשה יותר */
+  kept: number;
 }
 
-// ---- localStorage fallback ----
-function lsAll(): Recipe[] {
+export interface DeletedRecipe {
+  id: string;
+  recipe: Recipe;
+  deletedAt: number;
+}
+
+// ---- קריאה ----
+
+/** רשומה מהמאגר. מתכון עם תוכן אבל בלי שם מקבל שם זמני במקום להיעלם */
+const fromRecord = (raw: unknown): Recipe | null => {
+  const r = raw as Partial<Recipe> | undefined;
+  return normalizeRecipe(raw) ?? (r?.ingredients?.length || r?.steps?.length ? normalizeRecipe({ ...r, title: 'מתכון בלי שם' }) : null);
+};
+
+const toBook = (records: unknown[]): Book => {
+  const recipes = records.map(fromRecord).filter((r) => r !== null);
+  return { recipes, damaged: records.length - recipes.length };
+};
+
+export async function readBook(): Promise<Book> {
   try {
-    return JSON.parse(localStorage.getItem(LS_KEY) || '[]');
-  } catch {
-    return [];
-  }
-}
-function lsSave(all: Recipe[]) {
-  localStorage.setItem(LS_KEY, JSON.stringify(all));
-}
-
-export async function getAllRecipes(): Promise<Recipe[]> {
-  try {
-    return (await tx<Recipe[]>('readonly', (s) => s.getAll())) ?? [];
-  } catch {
-    return lsAll();
+    return toBook(await bookDb.run(STORE, 'readonly', (t) => ask<unknown[]>(t.objectStore(STORE).getAll())));
+  } catch (e) {
+    // רשומה פגומה אחת מכשילה את הקריאה של כולן יחד, ולכן מנסים אחת אחת
+    const keys = await bookDb.run(STORE, 'readonly', (t) => ask(t.objectStore(STORE).getAllKeys()));
+    const records: unknown[] = [];
+    for (const key of keys) records.push(await bookDb.run(STORE, 'readonly', (t) => ask(t.objectStore(STORE).get(key))).catch(() => undefined));
+    const book = toBook(records);
+    if (book.recipes.length === 0) throw e;
+    return book;
   }
 }
 
-export async function saveRecipe(recipe: Recipe): Promise<void> {
-  try {
-    await tx('readwrite', (s) => s.put(recipe));
-  } catch {
-    const all = lsAll().filter((r) => r.id !== recipe.id);
-    lsSave([...all, recipe]);
-  }
-}
+// ---- פתיחה ----
 
-export async function saveRecipes(recipes: Recipe[]): Promise<void> {
-  try {
-    await tx('readwrite', (s) => {
-      recipes.forEach((r) => s.put(r));
-    });
-  } catch {
-    const ids = new Set(recipes.map((r) => r.id));
-    lsSave([...lsAll().filter((r) => !ids.has(r.id)), ...recipes]);
-  }
-}
-
-export async function deleteRecipe(id: string): Promise<void> {
-  try {
-    await tx('readwrite', (s) => s.delete(id));
-  } catch {
-    lsSave(lsAll().filter((r) => r.id !== id));
-  }
-}
-
-/** בפתיחה הראשונה – מכניס את מתכוני הדוגמה, ומבקש מהדפדפן שמירה קבועה */
-const SEED_VERSION_KEY = 'my-kitchen:seedVersion';
 const SEED_VERSION = 2;
+/** הסימונים של הגרסה הקודמת. ממשיכים לכתוב אותם: בלעדיהם היא הייתה דורסת מתכונים ערוכים */
+const OLD_SEEDED_KEY = 'my-kitchen:seeded';
+const OLD_SEED_VERSION_KEY = 'my-kitchen:seedVersion';
+/** לכאן הגרסה הקודמת כתבה מתכונים כשהשמירה נכשלה, ומשם אף אחד לא קרא אותם */
+const STRANDED_KEY = 'my-kitchen:recipes';
+
+export async function openBook(now = Date.now()): Promise<Book> {
+  // בקשה לדפדפן לא לפנות את המתכונים כשנגמר המקום בטלפון
+  navigator.storage?.persist?.().catch(() => undefined);
+  await rescueStranded().catch(() => undefined); // לא הצליח? המתכונים נשארים שם לפעם הבאה
+  await addStarters(now);
+  const book = await readBook();
+  void tidyTrash(book.recipes, now).catch(() => undefined);
+  return book;
+}
+
+async function rescueStranded() {
+  const list: unknown = JSON.parse(localStorage.getItem(STRANDED_KEY) ?? '[]');
+  if (!Array.isArray(list) || list.length === 0) return;
+  await mergeRecipes(list.map(fromRecord).filter((r) => r !== null));
+  const unreadable = list.filter((r) => !fromRecord(r));
+  if (unreadable.length) localStorage.setItem(STRANDED_KEY, JSON.stringify(unreadable));
+  else localStorage.removeItem(STRANDED_KEY);
+}
+
+/** מתכוני הדוגמה נכנסים פעם אחת בחיים, ורק לספר ריק. מי שמחקה את כולם לא תקבל אותם שוב */
+async function addStarters(now: number) {
+  const marked = await getMeta('seedVersion').catch(() => 'unreadable' as const);
+  const oldMark = localStorage.getItem(OLD_SEEDED_KEY) ? Number(localStorage.getItem(OLD_SEED_VERSION_KEY) || 1) : undefined;
+  const version = typeof marked === 'number' ? marked : oldMark;
+  if (version !== SEED_VERSION)
+    await bookDb.run(STORE, 'readwrite', async (t) => {
+      const store = t.objectStore(STORE);
+      if (version) {
+        for (const { id } of STARTER_RECIPES) {
+          const record: RecipeRecord | undefined = await ask(store.get(id)).catch(() => undefined);
+          const current = fromRecord(record);
+          for (const r of current ? upgradeSeeds([current]) : []) await ask(store.put({ ...r, past: record?.past }));
+        }
+      } else if ((await ask(store.count())) === 0) {
+        // בלי הסימון אי אפשר לדעת אם ספר ריק הוא חדש, או שהיא רוקנה אותו בעצמה
+        if (marked === 'unreadable') throw new Error('cannot tell a new book from an emptied one');
+        // updatedAt קטן מאוד: כשמחזירים עותק לטלפון חדש, מה שאמא ערכה תמיד חדש יותר מהדוגמה
+        for (const [i, r] of STARTER_RECIPES.entries()) await ask(store.add({ ...r, createdAt: now, updatedAt: STARTER_RECIPES.length - i }));
+      }
+    });
+  try {
+    localStorage.setItem(OLD_SEEDED_KEY, '1');
+    localStorage.setItem(OLD_SEED_VERSION_KEY, String(SEED_VERSION));
+  } catch {
+    /* אין מקום לסימון. המתכונים עצמם במקום אחר, והספר חייב להיפתח */
+  }
+  if (marked !== SEED_VERSION) await setMeta('seedVersion', SEED_VERSION).catch(() => undefined);
+}
 
 /**
- * מי שקיבלה את מתכוני הדוגמה בגרסה קודמת – מקבלת את השדות החדשים (חגים, "של מי", סיפור),
+ * מי שקיבלה את מתכוני הדוגמה בגרסה קודמת מקבלת את השדות החדשים (חגים, "של מי", סיפור),
  * רק אם הם עוד ריקים אצלה. שום דבר שהיא שינתה לא נדרס.
  */
 export function upgradeSeeds(existing: Recipe[]): Recipe[] {
-  const byId = new Map(SEED_RECIPES.map((r) => [r.id, r]));
+  const byId = new Map(STARTER_RECIPES.map((r) => [r.id, r]));
   const changed: Recipe[] = [];
   for (const r of existing) {
     const seed = byId.get(r.id);
     if (!seed) continue;
-    const next = { ...r };
-    let touched = false;
-    if (next.occasions === undefined && seed.occasions) (next.occasions = seed.occasions), (touched = true);
-    if (next.from === undefined && seed.from) (next.from = seed.from), (touched = true);
-    if (next.story === undefined && seed.story) (next.story = seed.story), (touched = true);
-    if (touched) changed.push(next);
+    const next = { ...r, occasions: r.occasions ?? seed.occasions, from: r.from ?? seed.from, story: r.story ?? seed.story };
+    if (next.occasions !== r.occasions || next.from !== r.from || next.story !== r.story) changed.push(next);
   }
   return changed;
 }
 
-export async function loadRecipes(): Promise<Recipe[]> {
-  if (!localStorage.getItem(SEEDED_KEY)) {
-    const now = Date.now();
-    await saveRecipes(SEED_RECIPES.map((r, i) => ({ ...r, createdAt: now - i * 1000, updatedAt: now - i * 1000 })));
-    localStorage.setItem(SEEDED_KEY, '1');
-    localStorage.setItem(SEED_VERSION_KEY, String(SEED_VERSION));
-    navigator.storage?.persist?.().catch(() => undefined);
-  } else if (Number(localStorage.getItem(SEED_VERSION_KEY) || 1) < SEED_VERSION) {
-    const upgraded = upgradeSeeds(await getAllRecipes());
-    if (upgraded.length) await saveRecipes(upgraded);
-    localStorage.setItem(SEED_VERSION_KEY, String(SEED_VERSION));
+// ---- כתיבה ----
+
+/** כותב מתכון במקום הקודם, ומשאיר לידו את מה שהיה כתוב בו */
+const replace = (store: IDBObjectStore, next: Recipe, record: unknown, keepPast: boolean) => {
+  const current = fromRecord(record);
+  return ask(store.put(current && keepPast ? withPast(next, current, readPast(record, current)) : next));
+};
+
+/** הטלפון מלא גם אחרי שפינינו לו מקום? המתכון עצמו חשוב יותר מהגרסאות הקודמות שלו */
+async function fitting<T>(write: (keepPast: boolean) => Promise<T>): Promise<T> {
+  try {
+    return await makingRoom(() => write(true));
+  } catch (e) {
+    if (!isFull(e)) throw e;
+    return write(false);
   }
-  return getAllRecipes();
 }
 
-export function newId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
+/** קורא את הגרסה ששמורה עכשיו ומחליף אותה באותה פעולה, כך ששום דבר לא נכנס באמצע */
+const change = (id: string, next: (current: Recipe | null) => Recipe): Promise<Recipe> =>
+  fitting((keepPast) =>
+    bookDb.run(STORE, 'readwrite', async (t) => {
+      const store = t.objectStore(STORE);
+      const record: unknown = await ask(store.get(id));
+      const recipe = next(fromRecord(record));
+      await replace(store, recipe, record, keepPast);
+      return recipe;
+    }),
+  );
 
-// ---- גיבוי ושחזור ----
-export interface Backup {
-  app: 'my-kitchen';
-  version: 1;
-  exportedAt: string;
-  recipes: Recipe[];
-}
+/** שמירה של מתכון שלם (חדש, או אחרי עריכה). מחזיר את מה שנשמר בפועל */
+export const saveRecipe = (recipe: Recipe): Promise<Recipe> => change(recipe.id, (current) => (current ? keepDiary(recipe, current) : recipe));
 
-export function buildBackup(recipes: Recipe[]): Backup {
-  return { app: 'my-kitchen', version: 1, exportedAt: new Date().toISOString(), recipes };
-}
-
-export function downloadBackup(recipes: Recipe[]) {
-  const blob = new Blob([JSON.stringify(buildBackup(recipes), null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `המטבח-של-אמא-גיבוי-${new Date().toISOString().slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
-/** קורא קובץ גיבוי ומחזיר רשימת מתכונים תקינים */
-export function parseBackup(json: string): Recipe[] {
-  const data = JSON.parse(json);
-  const list: unknown[] = Array.isArray(data) ? data : data?.recipes;
-  if (!Array.isArray(list)) throw new Error('הקובץ אינו גיבוי של המטבח של אמא');
-  const now = Date.now();
-  return list
-    .filter((r): r is Partial<Recipe> => !!r && typeof r === 'object' && typeof (r as Recipe).title === 'string')
-    .map((r) => ({
-      id: r.id || newId(),
-      title: r.title!,
-      category: r.category ?? 'mains',
-      prepMinutes: Number(r.prepMinutes) || 0,
-      cookMinutes: Number(r.cookMinutes) || 0,
-      servings: Number(r.servings) || 4,
-      ingredients: Array.isArray(r.ingredients) ? r.ingredients.map(String) : [],
-      steps: Array.isArray(r.steps) ? r.steps.map(String) : [],
-      secretNotes: r.secretNotes ?? '',
-      from: typeof r.from === 'string' ? r.from : undefined,
-      story: typeof r.story === 'string' ? r.story : undefined,
-      occasions: Array.isArray(r.occasions) ? r.occasions.filter((o) => o in OCCASIONS) : undefined,
-      cookedCount: Number(r.cookedCount) || undefined,
-      lastCooked: Number(r.lastCooked) || undefined,
-      image: r.image,
-      emoji: r.emoji,
-      favorite: !!r.favorite,
-      createdAt: r.createdAt ?? now,
-      updatedAt: r.updatedAt ?? now,
-    }));
-}
-
-/** מקטין ודוחס תמונה לפני שמירה כדי לא למלא את הזיכרון של הטלפון */
-export function compressImage(file: File, maxSize = 1200, quality = 0.82): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL('image/jpeg', quality));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('לא הצלחתי לקרוא את התמונה'));
-    };
-    img.src = url;
+/** שינוי קטן (לב, "בישלתי") על הגרסה העדכנית, גם אם זו שעל המסך כבר ישנה */
+export const updateRecipe = (id: string, edit: (current: Recipe) => Recipe): Promise<Recipe> =>
+  change(id, (current) => {
+    if (!current) throw new Error('the recipe is gone');
+    const next = edit(current);
+    return next.favorite === current.favorite ? next : { ...next, favoriteAt: Date.now() };
   });
+
+/** מה שהיה כתוב במתכון לפני השינויים האחרונים, מהאחרון לראשון */
+export async function pastVersions(id: string): Promise<PastVersion[]> {
+  const record: unknown = await bookDb.run(STORE, 'readonly', (t) => ask(t.objectStore(STORE).get(id)));
+  const current = fromRecord(record);
+  return current ? readPast(record, current) : [];
+}
+
+/**
+ * מחזיר גרסה קודמת, והיא נחשבת מעכשיו לחדשה ביותר. הלב ויומן הבישולים נשארים.
+ * גם מה שהוחלף נשמר כגרסה קודמת, ומוחזר מכאן: אפשר להתחרט גם על ההחזרה.
+ */
+export async function bringBack(version: Recipe): Promise<{ recipe: Recipe; replaced: Recipe }> {
+  let replaced!: Recipe;
+  const recipe = await updateRecipe(version.id, (current) => {
+    replaced = current;
+    return { ...keepDiary(version, current), createdAt: current.createdAt, updatedAt: Math.max(Date.now(), current.updatedAt + 1) };
+  });
+  return { recipe, replaced };
+}
+
+/**
+ * מוסיף את מה שחסר ומעדכן רק את מה שחדש יותר. מתכון שנשאר מקבל מהעותק רק את הלב ואת יומן הבישולים.
+ * newPhone: הספר צריך להיות מה שבעותק, ולכן מתכון פתיחה שלא נגעה בו מפנה את מקומו. שום דבר שלה לא נמחק.
+ */
+export async function mergeRecipes(incoming: RecipeRecord[], { newPhone = false } = {}): Promise<MergeResult> {
+  return fitting((keepPast) =>
+    bookDb.run(STORE, 'readwrite', async (t) => {
+      const store = t.objectStore(STORE);
+      const result: MergeResult = { added: 0, updated: 0, kept: 0 };
+      for (const r of incoming) {
+        // רשומה שאי אפשר לקרוא נחשבת חסרה: העותק הוא הסיכוי היחיד להציל אותה
+        const record: unknown = await ask(store.get(r.id)).catch(() => undefined);
+        const current = fromRecord(record);
+        const outcome = compareToBook(r, current);
+        result[outcome]++;
+        if (!current || (newPhone && isUntouched(current))) await ask(store.put(r));
+        else if (outcome === 'updated') await replace(store, keepDiary(r, current), record, keepPast);
+        else if (addsMarks(r, current)) await replace(store, keepDiary(current, r), record, keepPast);
+      }
+      if (newPhone) {
+        const inCopy = new Set(incoming.map((r) => r.id));
+        for (const { id } of STARTER_RECIPES) {
+          const current = inCopy.has(id) ? null : fromRecord(await ask(store.get(id)).catch(() => undefined));
+          if (current && isUntouched(current)) await ask(store.delete(id));
+        }
+      }
+      return result;
+    }),
+  );
+}
+
+const starterIds = new Set(STARTER_RECIPES.map((r) => r.id));
+/** מתכון שהיא כתבה, או מתכון פתיחה שהיא שינתה */
+export const isHers = (r: Recipe) => !starterIds.has(r.id) || r.updatedAt > r.createdAt;
+/** מתכון פתיחה בדיוק כמו שהגיע עם האפליקציה: אין בו שום דבר שלה, גם לא לב */
+export const isUntouched = (r: Recipe) => !isHers(r) && !r.favorite && !r.favoriteAt && !r.cookedCount;
+
+/** יש בעותק לב או בישולים שחסרים במתכון שבספר */
+export const addsMarks = (r: Recipe, current: Recipe): boolean => {
+  const { favorite, cookedCount, lastCooked } = keepDiary(current, r);
+  return favorite !== current.favorite || cookedCount !== current.cookedCount || lastCooked !== current.lastCooked;
+};
+
+/** מה יקרה למתכון מעותק כשיחזור לספר */
+export const compareToBook = (r: Recipe, current: Recipe | null | undefined): keyof MergeResult =>
+  !current ? 'added' : r.updatedAt > current.updatedAt ? 'updated' : 'kept';
+
+// ---- מחיקה והחזרה ----
+
+/** הגרסה שנמחקה לא נמצאת בספר (או שבספר יש רק גרסה ישנה יותר שחזרה מעותק) */
+export const isStillDeleted = (d: DeletedRecipe, book: Recipe[]): boolean =>
+  compareToBook(d.recipe, book.find((r) => r.id === d.id)) !== 'kept';
+
+export async function deleteRecipe(id: string): Promise<void> {
+  const recipe = await bookDb.run(STORE, 'readonly', (t) => ask(t.objectStore(STORE).get(id)));
+  if (!recipe) return; // כבר נמחק בחלון אחר
+  await makingRoom(() => extraDb.run('trash', 'readwrite', (t) => ask(t.objectStore('trash').put({ id, recipe, deletedAt: Date.now() }))));
+  await bookDb.run(STORE, 'readwrite', (t) => ask(t.objectStore(STORE).delete(id)));
+}
+
+/** המתכונים שנמחקו, מהאחרון שנמחק */
+export async function listDeleted(): Promise<DeletedRecipe[]> {
+  const all = await extraDb.run('trash', 'readonly', (t) => ask<DeletedRecipe[]>(t.objectStore('trash').getAll()));
+  return all
+    .flatMap((d) => {
+      const recipe = fromRecord(d.recipe);
+      return recipe ? [{ ...d, recipe }] : [];
+    })
+    .sort((a, b) => b.deletedAt - a.deletedAt);
+}
+
+export async function restoreDeleted(id: string): Promise<void> {
+  const deleted = (await listDeleted()).find((d) => d.id === id);
+  if (!deleted) throw new Error('not in the trash');
+  const record = await extraDb.run('trash', 'readonly', (t) => ask<{ recipe: RecipeRecord }>(t.objectStore('trash').get(id)));
+  await mergeRecipes([{ ...deleted.recipe, past: record.recipe.past }]);
+  // המתכון כבר בספר. אם הניקוי נכשל, הוא ייעשה בפתיחה הבאה
+  await extraDb.run('trash', 'readwrite', (t) => ask(t.objectStore('trash').delete(id))).catch(() => undefined);
+}
+
+/** מפנה מה שעברו עליו 60 יום, ומה שכבר חזר לספר */
+async function tidyTrash(book: Recipe[], now: number) {
+  const old = now - TRASH_DAYS * 24 * 60 * 60 * 1000;
+  const done = (await listDeleted()).filter((d) => d.deletedAt < old || !isStillDeleted(d, book));
+  if (done.length === 0) return;
+  await extraDb.run(['trash', 'drafts'], 'readwrite', async (t) => {
+    for (const d of done) {
+      await ask(t.objectStore('trash').delete(d.id));
+      if (d.deletedAt < old) await ask(t.objectStore('drafts').delete(editDraftId(d.id)));
+    }
+  });
+}
+
+// ---- כמה חלונות ----
+
+/** באנדרואיד האפליקציה והדפדפן חולקים את אותו ספר. מי ששינה מודיע, והאחר קורא מחדש */
+let channel: BroadcastChannel | null = null;
+const books = () => (channel ??= typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('my-kitchen'));
+
+export const announceChange = () => books()?.postMessage('changed');
+export function onOtherWindowChange(listener: () => void): () => void {
+  const c = books();
+  c?.addEventListener('message', listener);
+  return () => c?.removeEventListener('message', listener);
 }

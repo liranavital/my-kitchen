@@ -1,5 +1,5 @@
 /**
- * חגיגה בעלי כותרת: פרץ קטן מנקודה (למשל לב שנלחץ) או "גשם" עדין על כל המסך.
+ * חגיגה בעלי כותרת: פריחה קטנה מנקודה (לב שנלחץ) או "גשם" עדין על כל המסך.
  * ציור על canvas אחד זמני – קל לאייפון, ונמחק בסוף. מכבד "הפחתת תנועה".
  */
 const COLORS = ['#f08a6b', '#fbd3c1', '#d4573e', '#e8c46a', '#f6b49a', '#ffffff', '#c9a24a'];
@@ -80,31 +80,8 @@ function run(particles: Particle[], gravity: number) {
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
-/** פרץ עלי כותרת ולבבות מנקודה (למשל ממרכז כפתור) */
-export function burst(x: number, y: number, { count = 22, hearts = true } = {}) {
-  const particles: Particle[] = Array.from({ length: count }, (_, i) => {
-    const angle = rand(0, Math.PI * 2);
-    const speed = rand(120, 300);
-    return {
-      x,
-      y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 120,
-      rot: rand(0, Math.PI),
-      vr: rand(-6, 6),
-      size: rand(9, 16),
-      color: hearts && i % 3 === 0 ? '#e0463b' : COLORS[i % COLORS.length],
-      life: 0,
-      ttl: rand(0.9, 1.4),
-      heart: hearts && i % 3 === 0,
-      sway: rand(0, 6),
-    };
-  });
-  run(particles, 520);
-}
-
 /** "גשם" עדין של עלי כותרת על כל המסך – לרגעים גדולים */
-export function petalRain({ count = 36 } = {}) {
+export function petalRain({ count }: { count: number }) {
   const w = window.innerWidth;
   const particles: Particle[] = Array.from({ length: count }, (_, i) => ({
     x: rand(0, w),
@@ -127,7 +104,7 @@ export function petalRain({ count = 36 } = {}) {
  * "פריחה קטנה": 6 עלי כותרת זהב-אלמוג שנפתחים סביב נקודה ונעלמים – לתגובות קטנות (לב).
  * קטן, קצר ושקט – כדי שלא יהפוך ל"טפט" אחרי השימוש העשירי.
  */
-export function petalPop(x: number, y: number) {
+function petalPop(x: number, y: number) {
   const n = 6;
   const particles: Particle[] = Array.from({ length: n }, (_, i) => {
     const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
@@ -150,15 +127,9 @@ export function petalPop(x: number, y: number) {
   run(particles, 0);
 }
 
+/** פריחה קטנה מאמצע כפתור */
 export function petalPopFrom(el: Element | null) {
   if (!el) return;
   const r = el.getBoundingClientRect();
   petalPop(r.left + r.width / 2, r.top + r.height / 2);
-}
-
-/** פרץ מאמצע אלמנט */
-export function burstFrom(el: Element | null, opts?: { count?: number; hearts?: boolean }) {
-  if (!el) return;
-  const r = el.getBoundingClientRect();
-  burst(r.left + r.width / 2, r.top + r.height / 2, opts);
 }
