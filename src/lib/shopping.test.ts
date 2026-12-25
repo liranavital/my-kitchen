@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addToList, aisleOf, groupByAisle, isBuyable, itemLabel, reviveList, shoppingShareText } from './shopping';
+import { addToList, aisleOf, groupByAisle, isBuyable, itemLabel, mergeLines, reviveList, shoppingShareText } from './shopping';
 import { splitIngredient } from './ingredientName';
 import { scaleIngredient } from './scale';
 
@@ -144,13 +144,15 @@ describe('חיבור כמויות', () => {
     expect(buy(...Array(8).fill('⅛ כוס סוכר'))).toEqual(['1 כוס סוכר']);
   });
   it('אותו מצרך ביחיד, ברבים ובכתיב אחר', () => {
-    expect(buy('ביצה', '3 ביצים')).toEqual(['3 ביצים']);
+    expect(buy('ביצה', '2 ביצים')).toEqual(['3 ביצים']);
     expect(buy('ביצה אחת', '3 ביצים')).toEqual(['4 ביצים']);
+    expect(buy('כוס סוכר', 'כוס סוכר')).toEqual(['2 כוסות סוכר']);
     expect(buy('2 עגבניות', '1 עגבניה', '1 עגבנייה')).toEqual(['4 עגבניות']);
     expect(buy('1 גבעול סלרי', '2 גבעולי סלרי')).toEqual(['3 גבעולי סלרי']);
   });
   it('מטווח קונים את הכמות הגדולה', () => {
     expect(buy('2-3 עגבניות')).toEqual(['3 עגבניות']);
+    expect(buy('3-4 בצלים')).toEqual(['4 בצלים']);
     expect(buy('2-3 שיני שום', '2 שיני שום')).toEqual(['5 שיני שום']);
   });
   it('מה שאי אפשר לחבר נשאר בשתי שורות', () => {
@@ -165,5 +167,36 @@ describe('חיבור כמויות', () => {
   });
   it('שורה מחושבת נקראת נכון גם ברשימה', () => {
     expect(buy(...['1¼ כוסות קמח', '1 כף סוכר'].map((l) => scaleIngredient(l, 1.5)))).toEqual(['1¾ כוסות ו-2 כפות קמח', '1½ כפות סוכר']);
+  });
+  it('מוצר אחר בסופר הוא שורה אחרת', () => {
+    const apart = [
+      ['100 גרם שוקולד מריר', '100 גרם שוקולד לבן'],
+      ['2 כוסות קמח (כוסמין)', '1 כוס קמח'],
+      ['1 כפית פפריקה חמה', '1 כפית פפריקה'],
+      ['50 גרם שמרים טריים', '20 גרם שמרים'],
+      ['1 ק"ג בשר קצוץ', '1 ק"ג בשר'],
+      ['1 כוס שעועית מבושלת', '1 כוס שעועית'],
+    ];
+    for (const lines of apart) expect(buy(...lines)).toEqual(lines);
+  });
+  it('אותו מוצר, גם כשכתוב איך מכינים אותו', () => {
+    expect(buy('פטרוזיליה קצוצה לקישוט', '¼ כוס פטרוזיליה')).toEqual(['¼ כוס פטרוזיליה']);
+    expect(buy('בצל קצוץ', '2 בצלים')).toEqual(['3 בצלים']);
+    expect(buy('200 גרם חמאה (חבילה)', '100 גרם חמאה רכה (לא חובה)', '50 גרם חמאה (או מרגרינה)')).toEqual(['350 גרם חמאה']);
+    expect(buy('1 כוס קמח (כוסמין)', '1 כוס קמח כוסמין')).toHaveLength(1);
+  });
+  it('שני מצרכים באותה שורה נכנסים שניהם', () => {
+    expect(buy('2 ביצים + חלמון')).toEqual(['2 ביצים', '1 חלמון']);
+    expect(buy('3 כפות שמן זית + 2 כפות לטיגון')).toEqual(['5 כפות שמן זית']);
+    expect(buy('2 כוסות + 2 כפות קמח')).toEqual(['2 כוסות ו-2 כפות קמח']);
+  });
+  it('כל שורה שנספרת באמת נכנסת, ושורה שלא נכנסת לא נספרת', () => {
+    const lines = ['1,000 גרם קמח', '2 כוסות', '3', 'לבצק:', '1 כוס מים', '', '5%', 'מלח', '2 ביצים'];
+    const { list, added } = mergeLines([], lines, 'חלה');
+    expect(list.map(itemLabel)).toEqual(['1,000 גרם קמח', 'מלח', '2 ביצים']);
+    expect(added).toBe(3);
+    expect(lines.filter(isBuyable)).toHaveLength(added);
+    // נוספו שתיים, גם אם הרשימה עצמה לא התארכה
+    expect(mergeLines(list, ['3 ביצים', 'כפית מלח'])).toMatchObject({ added: 2, list: { length: 3 } });
   });
 });

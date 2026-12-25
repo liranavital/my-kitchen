@@ -1,8 +1,8 @@
 /**
  * רשימת קניות: הוספת מצרכים ממתכונים, איחוד כפילויות (אותו מצרך, ביחידות שאפשר לחבר) וחלוקה למחלקות בסופר.
  */
-import { splitIngredient } from './ingredientName';
-import { isHeaderLine, writeAmount } from './scale';
+import { isInstruction, splitIngredient, type IngredientParts } from './ingredientName';
+import { isHeaderLine, parseIngredient, writeAmount } from './scale';
 import { normalize } from './search';
 import { adjustUnit, ratio, readUnit } from './units';
 
@@ -55,9 +55,22 @@ export interface ShoppingItem {
 /** מים מהברז וקרח לא קונים */
 const NOT_BOUGHT = /^(מימ|קרח)( |$)/;
 
-/** שורת מצרכים שיש מה לקנות בה: לא כותרת, לא מים */
+/** שורת מצרכים שיש מה לקנות בה: לא כותרת, לא מים. כל שורה כזו באמת נכנסת לרשימה */
 export function isBuyable(line: string): boolean {
-  return !!line.trim() && !isHeaderLine(line) && !NOT_BOUGHT.test(normalize(splitIngredient(line).name));
+  const { name } = splitIngredient(line);
+  return /[א-תa-z]/i.test(name) && !isHeaderLine(line) && !NOT_BOUGHT.test(normalize(name));
+}
+
+/** "4 ביצים + 2 חלמונים" הם שני מצרכים. "3 כפות שמן + 2 כפות לטיגון" הם אותו שמן */
+function toBuy(line: string): IngredientParts[] {
+  const main = splitIngredient(line);
+  const extras = parseIngredient(line)
+    .rest.split(/\s\+\s/)
+    .slice(1)
+    .map(splitIngredient)
+    .filter((p) => p.qty !== null && p.name)
+    .map((p) => (isInstruction(p.name) ? { ...p, name: main.name } : p));
+  return [main, ...extras];
 }
 
 /** "ביצים"="ביצה", "עגבניה"="עגבנייה" */
@@ -83,32 +96,33 @@ function addAmount(item: ShoppingItem, qty: number | null, unit: string): boolea
 let counter = 0;
 const makeId = () => `s${Date.now().toString(36)}${(counter++).toString(36)}`;
 
-/** מוסיף שורות מצרכים (כבר מחושבות לפי מנות) לרשימה, ומאחד עם מה שכבר קיים */
-export function addToList(list: ShoppingItem[], lines: string[], recipeTitle?: string): ShoppingItem[] {
+/** מוסיף שורות מצרכים (כבר מחושבות לפי מנות) לרשימה, ומאחד עם מה שכבר קיים. added: כמה שורות באמת נכנסו */
+export function mergeLines(list: ShoppingItem[], lines: string[], recipeTitle?: string): { list: ShoppingItem[]; added: number } {
   const result = list.map((i) => ({ ...i, from: [...i.from] }));
-  for (const line of lines) {
-    if (!isBuyable(line)) continue;
-    const { qty: from, qtyMax, unit, name } = splitIngredient(line);
-    const qty = qtyMax ?? from;
-    if (!name) continue;
-    const existing = result.find((i) => !i.checked && nameKey(i.name) === nameKey(name) && addAmount(i, qty, unit));
-    if (existing) {
-      if (recipeTitle && !existing.from.includes(recipeTitle)) existing.from.push(recipeTitle);
-      continue;
+  const buyable = lines.filter(isBuyable);
+  for (const line of buyable)
+    for (const { qty: from, qtyMax, unit, name } of toBuy(line)) {
+      const qty = qtyMax ?? from;
+      const existing = result.find((i) => !i.checked && nameKey(i.name) === nameKey(name) && addAmount(i, qty, unit));
+      if (existing) {
+        if (recipeTitle && !existing.from.includes(recipeTitle)) existing.from.push(recipeTitle);
+        continue;
+      }
+      result.push({
+        id: makeId(),
+        name,
+        unit,
+        qty,
+        note: qty === null && line.trim() !== name ? line.trim() : undefined,
+        aisle: aisleOf(name),
+        checked: false,
+        from: recipeTitle ? [recipeTitle] : [],
+      });
     }
-    result.push({
-      id: makeId(),
-      name,
-      unit,
-      qty,
-      note: qty === null && line.trim() !== name ? line.trim() : undefined,
-      aisle: aisleOf(name),
-      checked: false,
-      from: recipeTitle ? [recipeTitle] : [],
-    });
-  }
-  return result;
+  return { list: result, added: buyable.length };
 }
+
+export const addToList = (list: ShoppingItem[], lines: string[], recipeTitle?: string): ShoppingItem[] => mergeLines(list, lines, recipeTitle).list;
 
 /** הרשימה כפי שנשמרה בטלפון. פריט פגום מתוקן, ולא מפיל את המסך */
 export function reviveList(saved: string | null): ShoppingItem[] {
