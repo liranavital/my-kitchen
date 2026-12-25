@@ -63,7 +63,9 @@ const COLD = '(?:מקרר|מקפיא|פריזר)(?=\\s+(?:שעה|שעתיים|ח
 const INTO = 'ה?כו?ל\\s+(?:ביחד|יחד|בקערה|בסיר|בתבנית)|(?:ה?כו?ל\\s+)?(?:על אש|ל(?:תנור|מקרר|מקפיא|פריזר|בלנדר|מיקסר|סיר|מחבת|מיקרו|מיקרוגל|טוסטר|גריל)(?!\\s*:))';
 /** "במחבת גדולה מטגנים 2 בצלים", "על אש קטנה מבשלים": המקום קודם, והפועל מיד אחריו */
 const WHERE = '(?:ב(?:תוך )?(?:קערה|קערית|סיר|תבנית|מחבת|ווק|קומקום|תנור|מיקסר|בלנדר|צד|נפרד|כלי|צלחת|צנצנת)|על (?:אש|להבה))(?:\\s+(?!ו?(?:את|אני)\\s)[א-ת]+){0,2}?';
-export const VERB_START = new RegExp(`^(?:ו|(?:${THEN}|ו?את ה[א-ת'׳]+|${WHERE})\\s+)?(?:${VERBS}|${COLD}|${INTO})(?![א-ת])`);
+/** הבת שגרה בחו"ל שולחת לפעמים באנגלית */
+const ENGLISH = '(?:[Aa]dd|[Mm]ix|[Ss]tir|[Bb]ake|[Cc]ook|[Bb]oil|[Ff]ry|[Ss]aut[eé]|[Ss]immer|[Hh]eat|[Pp]reheat|[Pp]our|[Cc]hop|[Cc]ut|[Ss]lice|[Ww]hisk|[Bb]eat|[Cc]ombine|[Ss]erve|[Pp]lace|[Pp]ut|[Rr]oast|[Dd]rain|[Kk]nead|[Cc]over|[Ss]prinkle)(?= )';
+export const VERB_START = new RegExp(`^(?:${ENGLISH}|(?:ו|(?:${THEN}|ו?את ה[א-ת'׳]+|${WHERE})\\s+)?(?:${VERBS}|${COLD}|${INTO})(?![א-ת]))`);
 
 const JOIN = '\uE000';
 /** מה שבסוגריים הוא הערה אחת: "2 כוסות סוכר (אני שמה כוס וחצי)" לא נחתך באמצע, גם כשיש בו פועל, כמות או פסיק */
@@ -122,8 +124,8 @@ const CONNECTORS = new Set(['של', 'או', 'עד', 'בערך', 'עם', 'בלי'
 /** מצרכים שאומרים גם בלי כמות, ולכן הם סימן שהתחיל מצרך חדש */
 export const ALONE = new Set(['ביצה', 'ביצים', 'בצל', 'גזר', 'שום', 'לימון', 'מלח', 'פלפל', 'פפריקה', 'כמון', 'כורכום', 'קינמון', 'פטרוזיליה', 'כוסברה', 'שמיר']);
 /** "מיץ לימון", "שיני שום", "שמן שום" הם מצרך אחד */
-export const joinsNext = (word: string) => (COMPOUND_HEADS.has(word) && word !== 'סוכר' && word !== 'קמח') || ['שמן', 'שן', 'שיני', 'מרק', 'לחם', 'ראש', 'אטריות'].includes(word);
-export const TIME = /^(?:דקות|דקה|דק'?|שעה|שעות|שעתיים|מעלות)$/;
+export const joinsNext = (word: string) => (COMPOUND_HEADS.has(word) && !['סוכר', 'קמח', 'סילאן'].includes(word)) || ['שמן', 'שן', 'שיני', 'מרק', 'לחם', 'ראש', 'אטריות'].includes(word);
+export const TIME = /^(?:דקות|דקה|דק'?|שעה|שעות|שעתיים|מעלות|mins?|minutes?|hours?)$/;
 
 /** האם במקום הזה מתחיל מצרך עם כמות: "2 כוסות קמח". כמות בלי שם אחריה ("500 גרם") שייכת למה שלפניה */
 function startsAmount(words: string[], i: number): boolean {
@@ -160,7 +162,7 @@ const isPackSize = (item: string[], words: string[], i: number) => item.some((w)
 
 /* ---------- כמה מצרכים ברצף ---------- */
 
-const LOOSE = /^(?:הרבה|קצת|מעט)$/;
+const LOOSE = /^(?:הרבה|קצת|מעט|קורט|קמצוץ)$/;
 /** "2 כוסות קמח 3 ביצים וכוס סוכר" הם שלושה מצרכים. "גרגרי חומוס 500 גרם" הוא אחד */
 export function splitAmounts(text: string): string[] {
   const words = text.split(' ');
@@ -176,8 +178,8 @@ export function splitAmounts(text: string): string[] {
     // "כף מיונז ובצל סגול" הם שניים. "מלח ופלפל" בלי שום כמות הם שורה אחת
     const bare = item.some(isAmount) ? withoutAnd(word) : word;
     const alone = ALONE.has(plain(bare)) && !joinsNext(before) && !CONNECTORS.has(before);
-    // "3 ביצים והרבה פלפל שחור"
-    const loose = i + 1 < words.length && word !== withoutAnd(word) && LOOSE.test(withoutAnd(word));
+    // "3 ביצים והרבה פלפל שחור", "2 כפות חמאה קורט מלח"
+    const loose = i + 1 < words.length && (word !== withoutAnd(word) || /^ק[ומ][רצ]/.test(word)) && LOOSE.test(withoutAnd(word));
     if (depth === 0 && named && (alone || loose || (startsAmount(words, i) && !isPackSize(item, words, i)))) items.push([alone || loose ? withoutAnd(word) : withAmountFirst(word)]);
     else item.push(word);
   }
@@ -188,7 +190,7 @@ const withAmountFirst = (word: string) => (isNumber(word) || isUnit(word) ? word
 /* ---------- כמה שלבים ברצף ---------- */
 
 /** נקודה, סימן קריאה או סימן שאלה, ורווח. "1. מערבבים" ו"200 גר. קמח" נשארים שלמים */
-export const splitSentences = (text: string): string[] => text.split(/(?<=[^\d][.!?]|\d{3}\.)(?<!(?:^|\s)(?:גר|דק|מל)\.)\s+/).filter(Boolean);
+export const splitSentences = (text: string): string[] => text.split(/(?<=[^\d][.!?]|\d{3}\.|\sל[-־]?\d{1,2}\.)(?<!(?:^|\s)(?:גר|דק|מל)\.)\s+/).filter(Boolean);
 /** מי שמקלידה בטלפון שמה לפעמים אימוג'י במקום נקודה: "יצא אש 🔥 שמתי חבילת פסטה" */
 export const AFTER_EMOJI = /(?<=\p{Extended_Pictographic}\uFE0F?)\s+(?=[^\s\p{Extended_Pictographic}])/u;
 
@@ -288,6 +290,10 @@ export function splitParagraph(text: string): string[] {
     // "5 ביצים להפריד, 250 גרם גבינה": הפועל מתאר את הביצים, והרשימה נמשכת
     const describes = (i: number) => i > 1 && /[^,.]$/.test(words[i - 1]) && words[i].endsWith(',') && startsAmount(words, i + 1);
     let verb = words.findIndex((w, i) => (isVerb(w) || isVerb(withoutAnd(w))) && !describes(i));
+    // "הכי פשוט בעולם, לוקחים כרובית שלמה, מבשלים אותה": כבר כאן התחילה ההכנה
+    const take = words.findIndex((w, i) => i > 0 && i < verb && /[,.:]$/.test(words[i - 1]) && TAKE.test(w));
+    const taking = take > 0 && !words.slice(0, verb).some(isAmount);
+    if (taking) verb = take;
     const lead = verb > 0 && `${words.slice(Math.max(0, verb - 5), verb).join(' ')} `.match(LEAD)?.[0].trim().replace(/^,\s*/, '');
     if (lead) verb -= lead.split(' ').length;
     if (cooking || verb === 0) {
@@ -304,7 +310,7 @@ export function splitParagraph(text: string): string[] {
     const parts = nameAndList(head);
     if (verb < 0) return parts ?? [sentence];
     cooking = true;
-    const joined = !lead && !isVerb(words[verb]);
+    const joined = !lead && !taking && !isVerb(words[verb]);
     if (joined && !parts) return [sentence];
     if (parts && joined) {
       // "לוקחים 3 תפוחי אדמה ומגררים": בלי המצרך נשאר "ומגררים", ולכן המשפט נשאר שלם
@@ -317,6 +323,7 @@ export function splitParagraph(text: string): string[] {
     const story = verb > 6 && words.some((_, i) => i > verb && startsAmount(words, i));
     // "בקערה גדולה מערבבים" הוא שלב אחד. "מרק עדשים מטגנים בצל" הוא שם ואחריו שלב
     if (!parts && (PLACE.test(head) || words.slice(0, verb).some(isAmount) || (verb > 6 && !story))) return [sentence];
-    return [...(parts ?? [head]), ...splitVerbs(words.slice(verb).join(' '))];
+    const [first, second, ...others] = splitVerbs(words.slice(verb).join(' '));
+    return [...(parts ?? [head]), ...(taking && second ? [`${first}, ${second}`, ...others] : [first, second ?? '', ...others].filter(Boolean))];
   });
 }
