@@ -48,7 +48,7 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
   const weekday = new Intl.DateTimeFormat('he', { weekday: 'long' }).format(today);
 
   return (
-    <div className={`page ${searching ? 'home-searching' : ''}`}>
+    <div className={`page home ${searching ? 'home-searching' : ''}`}>
       {/* בזמן חיפוש התוצאות עולות למעלה, אחרת המקלדת מכסה אותן */}
       {!searching && (
         <KitchenHeader

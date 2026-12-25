@@ -2,6 +2,10 @@
 .greeting {
   display: inline-block;
 }
+/* אותיות ענקיות בטלפון צר: "לילה טוב" נשאר בשורה אחת ליד החלון */
+.home h1 {
+  font-size: min(var(--text-2xl), 11vw);
+}
 
 /* מה שמיוחד היום: נר של חנוכה, ערב שבת, מה שבישלה אתמול */
 .special-day {

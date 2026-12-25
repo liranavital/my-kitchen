@@ -4,6 +4,9 @@ test('כותבים מתכון חדש: שם, מצרכים ושלבים, והוא 
   await go(app, '/add');
   await app.getByRole('button', { name: /לכתוב מתכון/ }).click();
   await app.getByLabel('איך קוראים למתכון?').fill('עוגיות של שבת');
+  // "הבא" במקלדת עובר למצרכים, ולא יורד שורה בתוך השם
+  await app.keyboard.press('Enter');
+  await expect(app.getByLabel('מצרך 1', { exact: true })).toBeFocused();
   // Enter פותח שורה חדשה ומעביר אליה
   await app.getByLabel('מצרך 1', { exact: true }).fill('2 כוסות קמח');
   await app.keyboard.press('Enter');
@@ -109,4 +112,14 @@ test('כפתורי הסדר מופיעים רק כשמבקשים אותם', asyn
   await expect(app.getByLabel('שלב 1', { exact: true })).toHaveValue(text);
   await app.getByRole('button', { name: 'סיימתי לסדר' }).click();
   await expect(app.getByRole('button', { name: 'למעלה' })).toHaveCount(0);
+});
+
+test('שם ארוך נראה כולו גם באותיות הכי גדולות', async ({ app }) => {
+  await app.setViewportSize({ width: 320, height: 700 });
+  await app.evaluate(() => localStorage.setItem('mk:textSize', 'xlarge'));
+  await app.reload();
+  await go(app, '/new/long-name');
+  const name = app.getByLabel('איך קוראים למתכון?');
+  await name.fill('עוגת השוקולד עם הדובדבנים של דודה שרה לימי הולדת');
+  expect(await name.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
 });

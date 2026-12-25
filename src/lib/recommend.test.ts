@@ -108,7 +108,8 @@ describe('סיבות אמיתיות להצעה', () => {
 
 describe('ההצעות על הספר האמיתי', () => {
   const book = COLLECTION.map((r) => normalizeRecipe({ ...r }, 1)!);
-  it('offers a mix of kinds and rotates through the book during the year', () => {
+  // שנה שלמה על כל האוסף: כשתי שניות, ועל מחשב עמוס יותר מברירת המחדל
+  it('offers a mix of kinds and rotates through the book during the year', { timeout: 30_000 }, () => {
     const seen = new Set<string>();
     for (let i = 0; i < 365; i += 3) {
       const picks = suggestForToday(book, { now: new Date(2027, 0, 1 + i, 9) });

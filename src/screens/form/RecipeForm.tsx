@@ -11,6 +11,7 @@ import { OCCASIONS } from '../../lib/hebcal';
 import { changesFrom } from '../../lib/drafts';
 import { draftHasContent, draftToRecipe } from '../../lib/recipe';
 import ChipPicker from './ChipPicker';
+import GrowingField from './GrowingField';
 import { fromLines, toLines } from './lines';
 import LinesEditor from './LinesEditor';
 import PhotoField from './PhotoField';
@@ -43,7 +44,7 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
   const [asking, setAsking] = useState(false);
   // נקבע פעם אחת, כדי שהחלק הזה לא ייסגר לה באמצע מחיקה של הערה
   const [showMore] = useState(!!(fields.notes || fields.from || fields.story || fields.tags.length || fields.occasions.length));
-  const nameRef = useRef<HTMLInputElement>(null);
+  const nameRef = useRef<HTMLTextAreaElement>(null);
   const set = (change: Partial<RecipeDraft>) => setFields((f) => ({ ...f, ...change }));
 
   const draft = useMemo<RecipeDraft>(() => ({ ...fields, ingredients: fromLines(ingredients), steps: fromLines(steps) }), [fields, ingredients, steps]);
@@ -122,15 +123,20 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
 
       <label className="field">
         <span>איך קוראים למתכון?</span>
-        <input
+        <GrowingField
           ref={nameRef}
           value={fields.title ?? ''}
           onChange={(e) => {
-            set({ title: e.target.value });
+            set({ title: e.target.value.replace(/\s*\n\s*/g, ' ') });
             setMissingName(false);
           }}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+            // "הבא" במקלדת: ישר למצרך הראשון
+            e.preventDefault();
+            document.querySelector<HTMLElement>('.lines textarea')?.focus();
+          }}
           placeholder="למשל: הקציצות של אמא"
-          enterKeyHint="next"
           aria-invalid={missingName}
           aria-describedby={missingName ? 'name-missing' : undefined}
         />
