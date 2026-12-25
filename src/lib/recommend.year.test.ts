@@ -66,13 +66,20 @@ const holidayOf = (r: Recipe) => Object.keys(HOLIDAY_DISHES).find((name) => HOLI
 
 const days = Array.from({ length: 365 }, (_, i) => new Date(2026, 8, 1 + i));
 const at = (d: Date, hour: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), hour);
-const top = (now: Date) => suggestForToday(book, { now });
+/** כל הבדיקות עוברות על אותם ימים, ומספיק לחשב כל יום פעם אחת */
+const known = new Map<number, ReturnType<typeof suggestForToday>>();
+const top = (now: Date) => {
+  const found = known.get(now.getTime()) ?? suggestForToday(book, { now });
+  known.set(now.getTime(), found);
+  return found;
+};
 const titles = (now: Date) => top(now).map((s) => s.recipe.title);
 /** בוקר של כל יום, ובשישי ובשבת גם צהריים ולילה */
 const moments = days.flatMap((d) => (d.getDay() >= 5 ? [9, 12, 22] : [9]).map((hour) => at(d, hour)));
 const isKippur = (now: Date) => daysBetween(now, day('21.9.26')) === 0;
 
-describe('שנה שלמה של הצעות', () => {
+// מאות ימים. על מחשב עמוס זה לוקח יותר מחמש שניות, וזו לא בדיקת מהירות
+describe('שנה שלמה של הצעות', { timeout: 30_000 }, () => {
   it('שלוש הצעות בכל יום, חוץ מיום כיפור', () => {
     for (const now of moments) expect(top(now), now.toString()).toHaveLength(isKippur(now) ? 0 : 3);
     expect(top(at(day('20.9.26'), 20))).toEqual([]); // כל נדרי
