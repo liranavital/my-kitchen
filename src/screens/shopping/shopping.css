@@ -1,0 +1,114 @@
+/* ---------- רשימת קניות ---------- */
+.add-item {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.add-item input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border-radius: var(--r-sm);
+  border: 0;
+  padding: 0 14px;
+  background: var(--fill);
+  font-size: 1.0625rem;
+}
+.add-item input:focus {
+  outline: none;
+  background: var(--fill-strong);
+}
+.add-item .btn {
+  min-height: 48px;
+}
+.shopping-summary {
+  color: var(--label-2);
+  margin: 0 0 8px;
+}
+.aisle {
+  background: var(--bg-elev);
+  border-radius: var(--r-lg);
+  padding: 10px 16px 4px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow-1);
+}
+.aisle h2 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--label-2);
+  letter-spacing: 0.02em;
+  margin: 4px 0 2px;
+}
+.aisle ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.aisle li {
+  display: flex;
+  align-items: center;
+  border-bottom: 0.5px solid var(--separator);
+}
+.aisle li:last-child {
+  border-bottom: 0;
+}
+.shop-item {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-size: 1.08rem;
+}
+.shop-item input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.shop-text small {
+  display: block;
+  color: var(--label-2);
+  font-size: 0.8rem;
+}
+.aisle li.done .shop-text {
+  text-decoration: line-through;
+  color: var(--label-2);
+}
+.aisle li.done .check,
+.check.pick {
+  background: var(--olive);
+  border-color: var(--olive);
+}
+.aisle li.done .check::after,
+.check.pick::after {
+  content: '✓';
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.shop-item input:focus-visible + .check,
+.ing input:focus-visible + .check.pick {
+  outline: 3px solid var(--gold);
+}
+.del-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--label-3);
+}
+.shopping-actions {
+  text-align: center;
+}
+.ing.skip .check.pick {
+  background: transparent;
+  border-color: var(--label-3);
+}
+.ing.skip .check.pick::after {
+  content: '';
+}
+.ing.skip .ing-text {
+  color: var(--label-3);
+  text-decoration: line-through;
+}

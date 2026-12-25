@@ -1,0 +1,106 @@
+/* ---------- סריקה ---------- */
+.scan-pick {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0 12px;
+}
+.scan-pick .btn {
+  flex: 1;
+}
+.scan-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.scan-thumb {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+  background: var(--surface-2);
+}
+.scan-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scan-page {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.75rem;
+  display: grid;
+  place-items: center;
+}
+.scan-remove {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.92);
+  color: #2b201a;
+  font-size: 0.8rem;
+}
+.scan-busy {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  font-weight: 600;
+}
+.spinner {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 3px solid var(--gold);
+  border-top-color: var(--accent);
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.scan-error {
+  margin: 8px 0;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.scan-result .uncertain {
+  flex-basis: 100%;
+  color: var(--gold-text);
+}
+.keep-photo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 1rem;
+}
+.keep-photo input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--olive);
+}
+.import-detected {
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+}

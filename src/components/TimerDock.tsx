@@ -1,3 +1,4 @@
+import './timers.css';
 import { useEffect, useRef } from 'react';
 import { formatClock } from '../lib/timers';
 import { remainingSeconds, useTimers } from '../hooks/useTimers';

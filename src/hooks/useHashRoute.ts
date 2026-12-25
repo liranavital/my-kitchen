@@ -1,38 +1,57 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { CATEGORIES, type CategoryId } from '../types';
 
 export type Route =
   | { name: 'home' }
+  | { name: 'category'; category: CategoryId | 'favorites' }
+  | { name: 'what' }
+  | { name: 'add' }
+  | { name: 'shopping' }
+  | { name: 'settings' }
   | { name: 'recipe'; id: string }
   | { name: 'cook'; id: string }
   | { name: 'edit'; id: string }
-  | { name: 'new'; occasion?: string }
-  | { name: 'book' }
-  | { name: 'shopping' }
-  | { name: 'fridge' }
+  /** הטופס למתכון חדש, פתוח על טיוטה שכבר נשמרה (lib/drafts.ts) */
+  | { name: 'new'; draftId: string }
+  /** מתכון ששלחו מהמשפחה, דחוס בתוך הקישור */
   | { name: 'import'; data: string };
 
+const HOME: Route = { name: 'home' };
+
+function decode(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
+
 export function parseHash(hash: string): Route {
-  const raw = hash.replace(/^#\/?/, '');
-  const parts = raw.split('/').filter(Boolean).map(decodeURIComponent);
-  switch (parts[0]) {
+  const [first, second, third] = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decode);
+  switch (first) {
     case 'recipe':
-      if (parts[1] && parts[2] === 'cook') return { name: 'cook', id: parts[1] };
-      if (parts[1] && parts[2] === 'edit') return { name: 'edit', id: parts[1] };
-      if (parts[1]) return { name: 'recipe', id: parts[1] };
-      return { name: 'home' };
+      if (!second) return HOME;
+      if (third === 'cook') return { name: 'cook', id: second };
+      if (third === 'edit') return { name: 'edit', id: second };
+      return { name: 'recipe', id: second };
+    case 'category':
+      return second === 'favorites' || CATEGORIES.some((c) => c.id === second) ? { name: 'category', category: second as CategoryId | 'favorites' } : HOME;
     case 'new':
-      return parts[1] ? { name: 'new', occasion: parts[1] } : { name: 'new' };
-    case 'book':
-      return { name: 'book' };
-    case 'shopping':
-      return { name: 'shopping' };
-    case 'fridge':
-      return { name: 'fridge' };
+      return second ? { name: 'new', draftId: second } : { name: 'add' };
     case 'import':
-      return parts[1] ? { name: 'import', data: parts[1] } : { name: 'home' };
+      return second ? { name: 'import', data: second } : HOME;
+    case 'what':
+    case 'fridge': // השם בגרסה 1
+      return { name: 'what' };
+    case 'settings':
+    case 'book': // השם בגרסה 1
+      return { name: 'settings' };
+    case 'add':
+    case 'shopping':
+      return { name: first };
     default:
-      return { name: 'home' };
+      return HOME;
   }
 }
 
@@ -59,13 +78,18 @@ export function useHashRoute(): Route {
   const [route, setRoute] = useState<Route>(() => parseHash(location.hash));
   useEffect(() => {
     let lastHash = location.hash;
+    // חזרה לרשימה חוזרת לאותו מקום שבו היא עמדה. הדפדפן לא יודע לעשות את זה לבד כשהמסך מצויר מחדש
+    history.scrollRestoration = 'manual';
+    const scrolledTo = new Map<string, number>();
     const apply = (dir: Direction) => {
       // חזרה אחורה מפעילה גם popstate וגם hashchange – מטפלים פעם אחת
       if (location.hash === lastHash) return;
+      scrolledTo.set(lastHash, window.scrollY);
       lastHash = location.hash;
+      const goingBack = dir === 'back' || dir === 'none';
       transition(() => {
         flushSync(() => setRoute(parseHash(location.hash)));
-        window.scrollTo(0, 0);
+        window.scrollTo(0, goingBack ? (scrolledTo.get(location.hash) ?? 0) : 0);
       }, dir);
     };
     const onNav = () => apply(pending);

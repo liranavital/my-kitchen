@@ -1,0 +1,691 @@
+/* ---------- כפתורים: כמו כפתורים אמיתיים, עם "עובי" שנלחץ פנימה ---------- */
+.btn {
+  --edge: var(--fill-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  margin-bottom: 4px; /* מקום לעובי */
+  padding: 10px 22px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--bg-elev);
+  color: var(--label);
+  font-size: var(--text);
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  box-shadow: 0 4px 0 var(--edge);
+  transition:
+    transform 0.08s,
+    box-shadow 0.08s;
+}
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--edge);
+}
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.btn-primary {
+  --edge: var(--accent-edge);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.btn-olive {
+  --edge: var(--olive-edge);
+  background: var(--olive);
+  color: #fff;
+}
+.btn-gold {
+  --edge: var(--gold-edge);
+  background: var(--gold-btn);
+  color: var(--gold-ink);
+}
+/* כפתור משני */
+.btn-ghost {
+  background: var(--fill);
+}
+.btn-light {
+  --edge: #d9c3a4;
+  background: #fff;
+  color: #9e3c22;
+}
+.btn-glass {
+  --edge: rgba(0, 0, 0, 0.35);
+  background: rgba(0, 0, 0, 0.32);
+  color: #fff;
+}
+.btn-danger {
+  --edge: var(--danger-edge);
+  background: var(--danger);
+  color: #fff;
+}
+.btn-whatsapp {
+  --edge: var(--whatsapp-edge);
+  background: var(--whatsapp);
+  color: #fff;
+}
+.btn-xl {
+  width: 100%;
+  min-height: 66px;
+  font-size: var(--text-l);
+}
+.btn-sm {
+  min-height: var(--tap);
+  padding: 8px 16px;
+  font-size: var(--text-m);
+}
+.btn-block {
+  width: 100%;
+  margin-top: 12px;
+}
+.link-btn {
+  min-height: var(--tap);
+  padding: 8px 6px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+.link-btn.danger {
+  color: var(--danger-text);
+}
+/* כפתור עגול קטן בתוך שורה (הסרה, פלוס). תמיד עם aria-label */
+.round-btn {
+  flex-shrink: 0;
+  width: 54px;
+  height: 54px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.round-btn:active {
+  transform: scale(0.93);
+}
+
+/* ---------- צ'יפ: בחירה מתוך כמה ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 8px 16px;
+  border: 2px solid var(--separator);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--label);
+  font-size: var(--text-m);
+  font-weight: 600;
+}
+.chip[aria-pressed='true'],
+.chip.on {
+  border-color: var(--olive);
+  background: var(--olive);
+  color: #fff;
+}
+
+/* ---------- שדות ---------- */
+.field {
+  display: block;
+}
+.field > span,
+.field-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: var(--text);
+  font-weight: 700;
+}
+.input,
+.field input:not([type='checkbox']),
+.field textarea {
+  width: 100%;
+  min-height: 58px;
+  padding: 14px 16px;
+  border: 2px solid var(--field-border);
+  border-radius: var(--r-md);
+  background: var(--bg-elev);
+  font-size: var(--text);
+}
+.field textarea,
+textarea.input {
+  line-height: 1.5;
+  resize: none;
+}
+.input::placeholder,
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--label-3);
+  opacity: 1;
+}
+.input:focus,
+.field input:focus,
+.field textarea:focus {
+  outline: 3px solid var(--gold);
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+/* ---------- כרטיס נייר כללי ---------- */
+.panel {
+  padding: 20px 18px;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+}
+.panel + .panel {
+  margin-top: 16px;
+}
+.section-title {
+  margin: 28px 2px 14px;
+}
+
+/* ---------- כשאין מה להציג ---------- */
+.empty {
+  padding: 36px 16px;
+  text-align: center;
+}
+.empty > * + * {
+  margin-top: 14px;
+}
+.empty img {
+  width: 150px;
+  margin-inline: auto;
+}
+.empty-page {
+  padding: calc(72px + var(--safe-top)) 24px 40px;
+  text-align: center;
+}
+.empty-page > * + * {
+  margin-top: 16px;
+}
+
+/* ---------- הקיר, המדף והמפה בראש כל מסך ראשי ---------- */
+.kitchen-head {
+  position: relative;
+  margin: 0 calc(var(--gap) * -1) 10px;
+}
+.kitchen-wall {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 124px;
+  padding: calc(var(--safe-top) + 14px) 18px 0;
+  background-color: var(--wall);
+  background-image: linear-gradient(var(--wall-line) 2px, transparent 2px), linear-gradient(90deg, var(--wall-line) 2px, transparent 2px);
+  background-size: 42px 42px;
+  background-position: center bottom;
+}
+.kitchen-text {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  padding-bottom: 16px;
+}
+.kitchen-text h1 {
+  font-size: var(--text-2xl);
+}
+.kitchen-sub {
+  margin-top: 4px;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  font-weight: 500;
+}
+.kitchen-scene {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  display: flex;
+  align-items: flex-end;
+}
+.kitchen-scene > img {
+  width: 112px;
+  height: 112px;
+  margin-bottom: -5px; /* עומד על המדף */
+}
+.kitchen-shelf {
+  position: relative;
+  height: 13px;
+  background: linear-gradient(var(--wood-light) 0 3px, var(--wood) 3px 9px, var(--wood-dark) 9px);
+}
+.kitchen-head .scallops {
+  background-position: 0 0;
+}
+
+/* ---------- ראש של מסך פנימי: חזרה במילה ---------- */
+.back-head {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  margin: 0 calc(var(--gap) * -1);
+}
+.back-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 60px;
+  padding: calc(var(--safe-top) + 6px) 12px 6px;
+  background: var(--bg-elev);
+}
+.back-head h1 {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.4rem;
+  text-align: center;
+}
+.back-head .gingham {
+  height: 6px;
+}
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--tap);
+  padding: 6px 14px 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+.back-side {
+  min-width: 40px;
+}
+
+/* ---------- ארבע הלשוניות ---------- */
+.tab-bar {
+  position: fixed;
+  z-index: 35;
+  inset: auto 0 0;
+  width: min(100%, 760px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 6px calc(6px + var(--safe-bottom));
+  background: var(--bg-elev);
+  border-top: 1.5px solid var(--separator);
+  box-shadow: 0 -4px 18px rgba(80, 50, 25, 0.08);
+  view-transition-name: tabbar;
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 4.25rem;
+  padding: 4px 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--label-2);
+}
+.tab-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 36px;
+  border-radius: 999px;
+}
+.tab-label {
+  font-size: min(1rem, 4.6vw);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.tab.active {
+  color: var(--accent-text);
+}
+.tab.active .tab-icon {
+  background: var(--accent-soft);
+}
+.tab-badge {
+  position: absolute;
+  top: -4px;
+  left: 6px;
+  min-width: 23px;
+  height: 23px;
+  padding: 0 6px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ---------- כרטיס מתכון ---------- */
+.recipe-grid {
+  display: grid;
+  /* שניים בשורה בטקסט רגיל, אחד בשורה כשהטקסט גדול */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.6rem), 1fr));
+  gap: 14px;
+}
+.recipe-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1.5px solid var(--separator);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-1);
+}
+.recipe-card:has(.card-open:active) {
+  transform: scale(0.98);
+}
+.card-open {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+.card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.card-open:focus-visible {
+  outline: none;
+}
+.recipe-card:has(.card-open:focus-visible) {
+  outline: 3px solid var(--gold);
+}
+.recipe-card .recipe-img {
+  aspect-ratio: 1.12;
+}
+.card-text {
+  display: block;
+  padding: 10px 14px 14px;
+}
+.card-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.card-meta {
+  display: block;
+  margin-top: 4px;
+  color: var(--label-2);
+  font-size: var(--text-s);
+}
+.fav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-elev);
+  color: var(--accent-text);
+  box-shadow: 0 1px 5px rgba(60, 35, 20, 0.22);
+}
+.recipe-card .fav-btn {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+}
+.fav-btn.pop .icon {
+  animation: beat 0.45s;
+}
+
+/* התמונה של המתכון, או האיור על רקע הקטגוריה */
+.recipe-img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.recipe-img.placeholder {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 3.4rem;
+}
+.recipe-img.placeholder .art {
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+}
+.cat-salads {
+  background: linear-gradient(160deg, #f1f4df, #cfdba6);
+}
+.cat-soups {
+  background: linear-gradient(160deg, #fdf0d2, #efca86);
+}
+.cat-mains {
+  background: linear-gradient(160deg, #fbe8db, #ecb193);
+}
+.cat-sides {
+  background: linear-gradient(160deg, #f0f1e8, #c3d1c4);
+}
+.cat-baking {
+  background: linear-gradient(160deg, #faf0de, #e3c08e);
+}
+.cat-desserts {
+  background: linear-gradient(160deg, #fae8e4, #e0ada3);
+}
+.cat-holidays {
+  background: linear-gradient(160deg, #f0ecf6, #c6b8d8);
+}
+@media (prefers-color-scheme: dark) {
+  .cat-salads {
+    background: linear-gradient(160deg, #3b4227, #59653a);
+  }
+  .cat-soups {
+    background: linear-gradient(160deg, #4a3a1f, #7a5a2a);
+  }
+  .cat-mains {
+    background: linear-gradient(160deg, #4a2b20, #7c4530);
+  }
+  .cat-sides {
+    background: linear-gradient(160deg, #2f3a33, #4c5f52);
+  }
+  .cat-baking {
+    background: linear-gradient(160deg, #47361f, #745530);
+  }
+  .cat-desserts {
+    background: linear-gradient(160deg, #43272a, #6e4240);
+  }
+  .cat-holidays {
+    background: linear-gradient(160deg, #362f44, #574a6d);
+  }
+}
+
+/* ---------- גיליון שעולה מלמטה ---------- */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--backdrop);
+  animation: fade 0.2s;
+}
+.bottom-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 620px);
+  max-height: 92dvh;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: var(--shadow-2);
+  outline: none;
+  animation: sheet-up 0.28s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.bottom-sheet.tall {
+  height: 92dvh;
+}
+.sheet-cloth {
+  flex-shrink: 0;
+  height: 12px;
+}
+.sheet-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px 8px;
+}
+.sheet-head h2 {
+  font-size: 1.55rem;
+}
+.sheet-close {
+  flex-shrink: 0;
+  min-height: var(--tap);
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+.sheet-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 18px calc(18px + var(--safe-bottom));
+}
+.sheet-foot {
+  flex-shrink: 0;
+  padding: 12px 18px calc(12px + var(--safe-bottom));
+  border-top: 1.5px solid var(--separator);
+  background: var(--bg-elev);
+}
+.sheet-backdrop.closing {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.sheet-backdrop.closing .bottom-sheet {
+  transform: translateY(100%);
+  transition: transform 0.2s ease-in;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* ---------- הודעה קצרה, אפשר עם כפתור ("ביטול") ---------- */
+.toast {
+  position: fixed;
+  z-index: 200;
+  left: 50%;
+  bottom: calc(14px + var(--tabbar-h) + var(--dock-h, 0px) + var(--safe-bottom));
+  transform: translate(-50%, 24px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  padding: 12px 20px;
+  border-radius: var(--r-md);
+  background: var(--timer-bg);
+  color: #fff;
+  font-size: var(--text-m);
+  font-weight: 600;
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.25s;
+}
+.toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+.toast button {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 4px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffe2a6;
+  color: #3b2a10;
+  font-weight: 700;
+}
+
+/* ---------- שדה חיפוש ---------- */
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  margin-top: 12px;
+  padding-inline: 18px 8px;
+  border: 2px solid var(--field-border);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--accent-text);
+}
+.search-box:focus-within {
+  border-color: var(--accent);
+  outline: 3px solid var(--gold);
+}
+.search-box input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--label);
+  font-size: var(--text);
+  appearance: none;
+}
+.search-box input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-box input::placeholder {
+  color: var(--label-3);
+  opacity: 1;
+}
+.search-box button {
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--accent-text);
+  font-size: var(--text-m);
+  font-weight: 700;
+}

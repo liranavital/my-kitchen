@@ -1,0 +1,118 @@
+/* ---------- טיימרים ---------- */
+.timer-dock {
+  position: fixed;
+  z-index: 34;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + 8px + var(--safe-bottom));
+  transform: translateX(-50%);
+  width: min(calc(100% - 20px), 600px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.timer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--timer-bg);
+  color: #fff;
+  border-radius: var(--r-lg);
+  padding: 9px 12px;
+  box-shadow: var(--shadow-2);
+}
+.timer.paused {
+  opacity: 0.8;
+}
+.timer.ringing {
+  background: var(--accent);
+}
+.timer-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  background: none;
+  border: 0;
+  color: inherit;
+  padding: 0;
+  text-align: start;
+}
+.timer-label {
+  font-size: 0.82rem;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.timer-clock {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+  text-align: right;
+  line-height: 1.15;
+}
+.timer-bar {
+  display: block;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.18);
+  margin-top: 4px;
+  overflow: hidden;
+}
+.timer-bar span {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  transition: width 0.25s linear;
+}
+.timer-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.timer-alert {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 40%, #a8492a, #5e2614);
+  animation: alert-pulse 1.2s ease-in-out infinite;
+}
+.timer-alert-card {
+  width: min(360px, 100%);
+  text-align: center;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.timer-alert-icon {
+  font-size: 5rem;
+  animation: ring 0.5s ease-in-out infinite alternate;
+}
+.timer-alert h2 {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  font-weight: 900;
+}
+.timer-alert p {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+}
+@keyframes ring {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}
+@keyframes alert-pulse {
+  50% {
+    filter: brightness(1.12);
+  }
+}

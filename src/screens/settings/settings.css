@@ -1,0 +1,138 @@
+/* ---------- הספר שלי ---------- */
+.dedication-card {
+  text-align: center;
+  background: radial-gradient(circle at 50% 0%, var(--accent-soft), var(--bg-elev) 70%);
+  border-radius: var(--r-lg);
+  padding: 24px 18px;
+  box-shadow: var(--shadow-1);
+}
+.dedication-card h2 {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  color: var(--accent-text);
+  font-weight: 900;
+}
+.dedication-card p {
+  margin: 6px 0 0;
+  color: var(--olive-text);
+}
+.stats {
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+  margin-top: 16px;
+}
+.stats div {
+  display: flex;
+  flex-direction: column;
+}
+.stats strong {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--accent-text);
+  line-height: 1.1;
+}
+.stats span {
+  color: var(--label-2);
+  font-size: 0.88rem;
+}
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+}
+.segmented button {
+  flex: 1;
+  min-height: 50px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.segmented button.active {
+  background: var(--bg-elev);
+  color: var(--accent-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.install-steps {
+  margin: 0;
+  padding-inline-start: 22px;
+}
+.install-steps li {
+  margin-bottom: 6px;
+}
+.footer-love {
+  text-align: center;
+  color: var(--label-2);
+  margin-top: 28px;
+}
+/* ---------- כריכת "הספר שלי" ---------- */
+.book-cover {
+  position: relative;
+  border-radius: 26px 10px 10px 26px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 6px),
+    radial-gradient(120% 90% at 30% 0%, #c4663f 0%, #9e4a2f 55%, #7a3520 100%);
+  box-shadow:
+    -4px 0 0 #f3e6d2,
+    -7px 0 0 #e2d2bc,
+    var(--shadow-2);
+  color: #f7e3b0;
+  margin: 4px 7px 0 0;
+}
+.book-spine {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 20px;
+  border-radius: 0 10px 10px 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.28), rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.2));
+}
+.book-inner {
+  margin: 14px 34px 14px 14px;
+  padding: 22px 14px 20px;
+  border: 1.5px solid rgba(232, 196, 106, 0.55);
+  border-radius: 18px;
+  text-align: center;
+}
+.book-bloom {
+  margin: 0 auto 8px;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.25));
+}
+.book-cover h2 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.95rem;
+  color: #f7e3b0;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.book-owner {
+  margin: 4px 0 0;
+  font-family: 'Playpen Sans Hebrew', var(--font);
+  font-size: 1.2rem;
+  color: #fbe9cf;
+}
+.book-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 12px 0 4px;
+  color: #e8c46a;
+}
+.book-rule span {
+  width: 48px;
+  height: 1px;
+  background: rgba(232, 196, 106, 0.7);
+}
+.book-cover .stats strong {
+  color: #f7e3b0;
+}
+.book-cover .stats span {
+  color: #f2d8c4;
+}
+.replay-welcome {
+  margin-top: 14px;
+}

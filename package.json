@@ -1,7 +1,7 @@
 {
   "name": "my-kitchen",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "המטבח של אמא — ספר מתכונים דיגיטלי אישי (PWA)",
   "type": "module",
   "scripts": {
@@ -11,27 +11,32 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "icons": "node scripts/generate-icons.mjs",
-    "preview:functions": "npm run build && wrangler pages dev dist"
+    "preview:functions": "npm run build && wrangler pages dev dist",
+    "check": "npm test && npm run build && tsc -p tsconfig.e2e.json",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.23.0",
-    "@fontsource/frank-ruhl-libre": "^5.3.1",
-    "@fontsource/playpen-sans-hebrew": "^5.3.1",
-    "@fontsource/rubik": "^5.3.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "zod": "^4.6.7"
+    "@anthropic-ai/sdk": "1.23.0",
+    "@fontsource/frank-ruhl-libre": "5.3.1",
+    "@fontsource/playpen-sans-hebrew": "5.3.1",
+    "@fontsource/rubik": "5.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261217.1",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
-    "typescript": "^7.1.2",
-    "vite": "^8.4.4",
-    "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2",
-    "workbox-window": "^7.4.1",
-    "wrangler": "^4.176.0"
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@playwright/test": "1.63.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "fake-indexeddb": "6.2.9",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vite-plugin-pwa": "2.0.0",
+    "vitest": "5.1.2",
+    "workbox-window": "7.4.1",
+    "wrangler": "4.176.0"
   }
 }

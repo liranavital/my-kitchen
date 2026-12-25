@@ -1,184 +1,158 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Recipe } from './types';
-import { deleteRecipe, loadRecipes, saveRecipe, saveRecipes } from './lib/storage';
-import { goBack, navigate, useHashRoute } from './hooks/useHashRoute';
-import Splash from './components/Splash';
-import Welcome, { hasWelcomed } from './components/Welcome';
-import Home from './components/Home';
-import RecipeView from './components/RecipeView';
-import CookingMode from './components/CookingMode';
-import RecipeForm from './components/RecipeForm';
-import MyBook from './components/MyBook';
-import { ToastProvider } from './components/Toast';
-import ShoppingList from './components/ShoppingList';
-import TimerDock from './components/TimerDock';
-import { TimersProvider } from './hooks/useTimers';
+import { navigate, useHashRoute, type Route } from './hooks/useHashRoute';
+import { useRecipes } from './hooks/useRecipes';
 import { useShoppingList } from './hooks/useShoppingList';
+import { TimersProvider } from './hooks/useTimers';
 import TabBar, { TAB_ROUTES } from './components/TabBar';
-import Fridge from './components/Fridge';
-import ImportRecipe from './components/ImportRecipe';
+import TimerDock from './components/TimerDock';
+import { ToastProvider, useToast } from './components/Toast';
+import AddRecipe from './screens/add/AddRecipe';
+import CookingMode from './screens/cook/CookingMode';
+import CookWhat from './screens/cook-what/CookWhat';
+import EditRecipe from './screens/form/EditRecipe';
+import CategoryPage from './screens/home/CategoryPage';
+import Home from './screens/home/Home';
+import ImportRecipe from './screens/import/ImportRecipe';
+import RecipeView from './screens/recipe/RecipeView';
+import Settings from './screens/settings/Settings';
+import ShoppingList from './screens/shopping/ShoppingList';
+import Welcome, { hasWelcomed } from './screens/welcome/Welcome';
 
 export default function App() {
-  const route = useHashRoute();
-  const [recipes, setRecipes] = useState<Recipe[] | null>(null);
-  // פתיחה ראשונה: קבלת פנים מלאה. אחר כך: פתיחה קצרה, פעם אחת בכל הפעלה
-  const [showWelcome, setShowWelcome] = useState(() => !hasWelcomed());
-  const [showSplash, setShowSplash] = useState(() => hasWelcomed() && !sessionStorage.getItem('mk:splash'));
-  /** מספר המנות שנבחר לכל מתכון – נשמר בין תצוגת המתכון למצב בישול */
-  const [servingsById, setServingsById] = useState<Record<string, number>>({});
-  const shopping = useShoppingList();
-
-  useEffect(() => {
-    loadRecipes().then(setRecipes);
-    // "לצפות שוב בקבלת הפנים" מהספר שלי
-    const replay = () => setShowWelcome(true);
-    window.addEventListener('mk:welcome', replay);
-    return () => window.removeEventListener('mk:welcome', replay);
-  }, []);
-
-  const closeSplash = useCallback(() => {
-    sessionStorage.setItem('mk:splash', '1');
-    setShowSplash(false);
-  }, []);
-
-  const upsert = useCallback(async (recipe: Recipe) => {
-    await saveRecipe(recipe);
-    setRecipes((prev) => [...(prev ?? []).filter((r) => r.id !== recipe.id), recipe]);
-  }, []);
-
-  const remove = useCallback(async (id: string) => {
-    await deleteRecipe(id);
-    setRecipes((prev) => (prev ?? []).filter((r) => r.id !== id));
-  }, []);
-
-  const importMany = useCallback(async (list: Recipe[]) => {
-    await saveRecipes(list);
-    const ids = new Set(list.map((r) => r.id));
-    setRecipes((prev) => [...(prev ?? []).filter((r) => !ids.has(r.id)), ...list]);
-  }, []);
-
-  const toggleFavorite = useCallback(
-    (recipe: Recipe) => upsert({ ...recipe, favorite: !recipe.favorite }),
-    [upsert],
+  return (
+    <ToastProvider>
+      <TimersProvider>
+        <Kitchen />
+      </TimersProvider>
+    </ToastProvider>
   );
+}
 
-  const current = useMemo(() => {
-    if (!recipes || !('id' in route)) return undefined;
-    return recipes.find((r) => r.id === route.id);
-  }, [recipes, route]);
-
-  const servingsFor = (r: Recipe) => servingsById[r.id] ?? r.servings;
-  const setServings = (r: Recipe, n: number) => setServingsById((m) => ({ ...m, [r.id]: n }));
+function Kitchen() {
+  const route = useHashRoute();
+  const book = useRecipes();
+  const shopping = useShoppingList();
+  const [showWelcome, setShowWelcome] = useState(() => !hasWelcomed());
 
   const withTabs = TAB_ROUTES.has(route.name);
   useEffect(() => {
     document.documentElement.classList.toggle('has-tabbar', withTabs);
   }, [withTabs]);
 
-  let page: React.ReactNode = null;
-  if (recipes) {
-    if ('id' in route && !current) {
-      page = (
-        <div className="empty-page">
-          <div className="empty-emoji">🥄</div>
-          <h2>המתכון לא נמצא</h2>
-          <button className="btn btn-primary" onClick={() => navigate('/', true)}>
-            חזרה לספר המתכונים
-          </button>
-        </div>
-      );
-    } else {
-      switch (route.name) {
-        case 'home':
-          page = <Home recipes={recipes} onToggleFavorite={toggleFavorite} />;
-          break;
-        case 'recipe':
-          page = (
-            <RecipeView
-              recipe={current!}
-              servings={servingsFor(current!)}
-              onServingsChange={(n) => setServings(current!, n)}
-              onToggleFavorite={() => toggleFavorite(current!)}
-              onAddToShopping={(lines) => shopping.addLines(lines, current!.title)}
-              onDelete={async () => {
-                // קודם עוברים מסך ורק אחר כך מוחקים – כדי שבמעבר לא יהבהב "המתכון לא נמצא"
-                const id = current!.id;
-                navigate('/', true);
-                await remove(id);
-              }}
-            />
-          );
-          break;
-        case 'cook':
-          page = (
-            <CookingMode
-              recipe={current!}
-              servings={servingsFor(current!)}
-              onServingsChange={(n) => setServings(current!, n)}
-              cookedTotal={recipes.reduce((n, r) => n + (r.cookedCount ?? 0), 0)}
-              onCooked={() =>
-                upsert({ ...current!, cookedCount: (current!.cookedCount ?? 0) + 1, lastCooked: Date.now(), updatedAt: current!.updatedAt })
-              }
-            />
-          );
-          break;
-        case 'edit':
-          page = (
-            <RecipeForm
-              initial={current}
-              onSave={async (r) => {
-                await upsert(r);
-                goBack(`/recipe/${r.id}`);
-              }}
-            />
-          );
-          break;
-        case 'new':
-          page = (
-            <RecipeForm
-              isFirstOwn={!recipes.some((r) => !r.id.startsWith('seed-'))}
-              initialOccasion={route.occasion}
-              onSave={async (r) => {
-                await upsert(r);
-                navigate(`/recipe/${encodeURIComponent(r.id)}`, true);
-              }}
-            />
-          );
-          break;
-        case 'book':
-          page = <MyBook recipes={recipes} onImport={importMany} />;
-          break;
-        case 'shopping':
-          page = <ShoppingList list={shopping} />;
-          break;
-        case 'fridge':
-          page = <Fridge recipes={recipes} onAddMissing={(lines, title) => shopping.addLines(lines, title)} />;
-          break;
-        case 'import':
-          page = <ImportRecipe data={route.data} recipes={recipes} onImport={upsert} />;
-          break;
-      }
-    }
+  if (showWelcome) return <Welcome onDone={() => setShowWelcome(false)} />;
+  return (
+    <>
+      <main className="app">
+        {book.recipes ? (
+          <Screen route={route} book={book} recipes={book.recipes} shopping={shopping} onReplayWelcome={() => setShowWelcome(true)} />
+        ) : (
+          book.failed && <CannotOpen onRetry={book.retry} />
+        )}
+      </main>
+      <TimerDock route={route} />
+      {withTabs && <TabBar route={route} shoppingCount={shopping.items.filter((i) => !i.checked).length} />}
+    </>
+  );
+}
+
+interface ScreenProps {
+  route: Route;
+  recipes: Recipe[];
+  book: ReturnType<typeof useRecipes>;
+  shopping: ReturnType<typeof useShoppingList>;
+  onReplayWelcome: () => void;
+}
+
+function Screen({ route, recipes, book, shopping, onReplayWelcome }: ScreenProps) {
+  const toast = useToast();
+  /** מספר המנות שנבחר לכל מתכון: משותף לדף המתכון ולמצב הבישול */
+  const [servingsById, setServingsById] = useState<Record<string, number>>({});
+
+  const { upsert } = book;
+  const toggleFavorite = useCallback(
+    (r: Recipe) => {
+      upsert({ ...r, favorite: !r.favorite }).catch(() => toast('לא הצלחתי לשמור. אפשר לנסות שוב.'));
+    },
+    [upsert, toast],
+  );
+
+  switch (route.name) {
+    case 'home':
+      return <Home recipes={recipes} onToggleFavorite={toggleFavorite} />;
+    case 'category':
+      return <CategoryPage category={route.category} recipes={recipes} onToggleFavorite={toggleFavorite} />;
+    case 'what':
+      return <CookWhat recipes={recipes} onAddMissing={shopping.addLines} />;
+    case 'add':
+      return <AddRecipe />;
+    case 'shopping':
+      return <ShoppingList list={shopping} />;
+    case 'settings':
+      return <Settings recipes={recipes} onImport={book.importMany} onReplayWelcome={onReplayWelcome} />;
+    case 'import':
+      return <ImportRecipe data={route.data} recipes={recipes} onImport={upsert} />;
+    case 'new':
+      return <EditRecipe key={route.draftId} draftId={route.draftId} recipes={recipes} onSave={upsert} />;
   }
 
+  const recipe = recipes.find((r) => r.id === route.id);
+  if (!recipe) return <NotFound />;
+  const servings = servingsById[recipe.id] ?? recipe.servings;
+  const setServings = (n: number) => setServingsById((m) => ({ ...m, [recipe.id]: n }));
+
+  switch (route.name) {
+    case 'recipe':
+      return (
+        <RecipeView
+          recipe={recipe}
+          servings={servings}
+          onServingsChange={setServings}
+          onToggleFavorite={() => toggleFavorite(recipe)}
+          onAddToShopping={(lines) => shopping.addLines(lines, recipe.title)}
+          onDelete={async () => {
+            await book.remove(recipe.id);
+            navigate('/', true);
+          }}
+        />
+      );
+    case 'edit':
+      return <EditRecipe key={recipe.id} recipe={recipe} recipes={recipes} onSave={upsert} />;
+    case 'cook':
+      return (
+        <CookingMode
+          recipe={recipe}
+          servings={servings}
+          onServingsChange={setServings}
+          cookedTotal={recipes.reduce((n, r) => n + (r.cookedCount ?? 0), 0)}
+          onCooked={() => upsert({ ...recipe, cookedCount: (recipe.cookedCount ?? 0) + 1, lastCooked: Date.now() })}
+        />
+      );
+  }
+}
+
+function NotFound() {
   return (
-    <ToastProvider>
-      <TimersProvider>
-        {showWelcome ? (
-          <Welcome
-            onDone={() => {
-              sessionStorage.setItem('mk:splash', '1');
-              setShowWelcome(false);
-              setShowSplash(false);
-            }}
-          />
-        ) : (
-          showSplash && <Splash onDone={closeSplash} ready={recipes !== null} />
-        )}
-        <main className="app">{page}</main>
-        <TimerDock route={route} />
-        {withTabs && <TabBar route={route} shoppingCount={shopping.items.filter((i) => !i.checked).length} />}
-      </TimersProvider>
-    </ToastProvider>
+    <div className="empty-page">
+      <h1>המתכון הזה לא בספר</h1>
+      <p>אולי הוא נמחק. שאר המתכונים מחכים במקום שלהם.</p>
+      <button className="btn btn-primary" onClick={() => navigate('/', true)}>
+        לספר המתכונים
+      </button>
+    </div>
+  );
+}
+
+/** הטלפון לא נתן לקרוא את הספר. לא מציגים ספר ריק: זה היה נראה כאילו הכול נמחק */
+function CannotOpen({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="empty-page" role="alert">
+      <h1>הספר לא נפתח</h1>
+      <p>המתכונים שמורים בטלפון, רק לא הצלחתי לפתוח אותם עכשיו.</p>
+      <button className="btn btn-primary" onClick={onRetry}>
+        לנסות שוב
+      </button>
+      <p className="hint">אם זה חוזר, לסגור את האפליקציה ולפתוח אותה מחדש.</p>
+    </div>
   );
 }

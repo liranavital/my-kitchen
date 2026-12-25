@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { draftHasContent, draftToRecipe, normalizeRecipe, normalizeSource, normalizeTags } from './recipe';
+import { FIXTURES } from '../test/fixtures';
+import type { Recipe } from '../types';
+
+const NOW = 1_700_000_000_000;
+const soup: Recipe = { ...FIXTURES.find((r) => r.id === 'seed-chicken-soup')!, createdAt: 5, updatedAt: 9 };
+
+describe('normalizeRecipe', () => {
+  it('keeps a current recipe exactly as it is', () => {
+    expect(normalizeRecipe(soup)).toEqual(soup);
+  });
+
+  it('upgrades a recipe saved by version 1 (category, secretNotes) without losing anything', () => {
+    const { categories: _c, tags: _t, notes, ...rest } = soup;
+    const old = { ...rest, category: 'soups', secretNotes: notes, cookedCount: 4, lastCooked: 77, image: 'data:image/jpeg;base64,AA' };
+    const up = normalizeRecipe(old)!;
+    expect(up.categories).toEqual(['soups']);
+    expect(up.tags).toEqual([]);
+    expect(up.notes).toBe(notes);
+    expect(up.cookedCount).toBe(4);
+    expect(up.lastCooked).toBe(77);
+    expect(up.image).toBe('data:image/jpeg;base64,AA');
+    expect(up.ingredients).toEqual(soup.ingredients);
+  });
+
+  it('repairs broken fields instead of rejecting the recipe', () => {
+    const r = normalizeRecipe(
+      { title: ' עוגה ', categories: ['nope', 'desserts', 'desserts'], servings: 0, prepMinutes: 'x', ingredients: [' 2 ביצים ', '', null, 3], steps: 'no', favorite: 'yes', image: 'https://evil.example/x.png' },
+      NOW,
+    )!;
+    expect(r.title).toBe('עוגה');
+    expect(r.categories).toEqual(['desserts']);
+    expect(r.servings).toBe(4);
+    expect(r.prepMinutes).toBe(0);
+    expect(r.ingredients).toEqual(['2 ביצים', '3']);
+    expect(r.steps).toEqual([]);
+    expect(r.favorite).toBe(false);
+    expect(r.image).toBeUndefined();
+    expect(r.id).toBeTruthy();
+    expect(r.createdAt).toBe(NOW);
+  });
+
+  it('gives up only when there is not even a name', () => {
+    for (const bad of [null, undefined, 7, 'x', [], {}, { title: '  ' }]) expect(normalizeRecipe(bad)).toBeNull();
+  });
+});
+
+describe('normalizeSource', () => {
+  it('accepts only web addresses, and names the site', () => {
+    expect(normalizeSource({ url: 'https://www.example.co.il/cake' })).toEqual({ url: 'https://www.example.co.il/cake', site: 'example.co.il' });
+    expect(normalizeSource({ url: 'https://example.com/a', site: 'האתר' })?.site).toBe('האתר');
+    for (const bad of ['javascript:alert(1)', 'file:///etc/passwd', 'שלום', '', undefined]) expect(normalizeSource({ url: bad })).toBeUndefined();
+  });
+});
+
+describe('normalizeTags', () => {
+  it('trims, removes # and duplicates', () => {
+    expect(normalizeTags([' מהיר', '#מהיר', 'הילדים  אוהבים', ''])).toEqual(['מהיר', 'הילדים אוהבים']);
+  });
+});
+
+describe('drafts', () => {
+  it('turns a draft into a new recipe', () => {
+    const r = draftToRecipe({ title: 'קציצות', ingredients: ['בשר'] }, undefined, NOW)!;
+    expect(r).toMatchObject({ title: 'קציצות', categories: ['mains'], favorite: false, createdAt: NOW, updatedAt: NOW });
+  });
+  it('editing keeps the id, the cooking diary and the creation date', () => {
+    const existing: Recipe = { ...soup, cookedCount: 3, lastCooked: 50, image: 'data:image/png;base64,AA' };
+    const r = draftToRecipe({ title: 'מרק חדש', image: undefined }, existing, NOW)!;
+    expect(r).toMatchObject({ id: soup.id, title: 'מרק חדש', cookedCount: 3, lastCooked: 50, createdAt: 5, updatedAt: NOW, notes: soup.notes });
+    expect(r.image).toBeUndefined();
+  });
+  it('knows an empty draft', () => {
+    expect(draftHasContent({})).toBe(false);
+    expect(draftHasContent({ title: ' ', ingredients: ['', ' '], categories: ['soups'] })).toBe(false);
+    expect(draftHasContent({ ingredients: ['', 'קמח'] })).toBe(true);
+  });
+});

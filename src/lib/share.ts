@@ -25,8 +25,12 @@ export function recipeToShareText(recipe: Recipe, servings = recipe.servings): s
     recipe.steps.forEach((s, i) => lines.push(`${i + 1}. ${s}`));
     lines.push('');
   }
-  if (recipe.secretNotes.trim()) {
-    lines.push(`💛 *הסוד של אמא:* ${recipe.secretNotes.trim()}`);
+  if (recipe.notes.trim()) {
+    lines.push(`💛 *הסוד של אמא:* ${recipe.notes.trim()}`);
+    lines.push('');
+  }
+  if (recipe.source) {
+    lines.push(`המתכון המקורי: ${recipe.source.url}`);
     lines.push('');
   }
   lines.push('נשלח באהבה מ"המטבח של אמא" ❤️');

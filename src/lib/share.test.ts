@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { recipeToShareText, whatsappUrl } from './share';
-import { SEED_RECIPES } from '../data/seed';
+import { FIXTURES } from '../test/fixtures';
 
-const salad = { ...SEED_RECIPES.find((r) => r.id === 'seed-israeli-salad')!, createdAt: 0, updatedAt: 0 };
+const salad = { ...FIXTURES.find((r) => r.id === 'seed-israeli-salad')!, createdAt: 0, updatedAt: 0 };
 
 describe('recipeToShareText', () => {
   it('includes title, ingredients, steps and the secret', () => {

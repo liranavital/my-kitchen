@@ -1,0 +1,418 @@
+/* ---------- דף מתכון ---------- */
+.recipe-page {
+  padding-bottom: var(--bottom-space);
+}
+.hero {
+  position: relative;
+}
+.hero-img {
+  aspect-ratio: auto;
+  height: min(52vh, 440px);
+  font-size: 6.5rem;
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(90px + var(--safe-top));
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.22), transparent);
+  pointer-events: none;
+}
+.sheet {
+  position: relative;
+  margin-top: -30px;
+  background: var(--bg);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  padding: 22px 18px 10px;
+}
+.recipe-title {
+  font-family: var(--font-display);
+  font-size: 2.15rem;
+  font-weight: 900;
+  margin: 10px 0 10px;
+}
+.recipe-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0 0 16px;
+  color: var(--label-2);
+  font-size: 0.95rem;
+}
+.recipe-sub .from {
+  color: var(--olive-text);
+  font-weight: 600;
+}
+.occasion-tag {
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  border-radius: 999px;
+  padding: 0 10px;
+  font-weight: 600;
+}
+.meta-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--bg-elev);
+  border-radius: var(--r-md);
+  padding: 10px 6px;
+  text-align: center;
+  box-shadow: var(--shadow-1);
+}
+.meta-icon {
+  font-size: 1.3rem;
+}
+.meta-label {
+  font-size: 0.78rem;
+  color: var(--label-2);
+}
+.meta strong {
+  font-size: 1.02rem;
+}
+.cook-cta {
+  margin-bottom: 6px;
+}
+.section {
+  margin-top: 28px;
+}
+.section h2,
+.secret h2,
+.panel h2,
+.story h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 900;
+  margin-bottom: 12px;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.section-head h2 {
+  margin: 0;
+}
+.scaled-note {
+  margin: 8px 0 0;
+  color: var(--olive-text);
+  font-size: 0.95rem;
+  text-align: center;
+}
+.story {
+  margin-top: 24px;
+  padding: 18px 20px;
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  border-inline-start: 4px solid var(--olive);
+  box-shadow: var(--shadow-1);
+}
+.story h2 {
+  font-size: 1.25rem;
+  color: var(--olive-text);
+  margin-bottom: 6px;
+}
+.story p {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+.print-only {
+  display: none;
+}
+
+.servings {
+  background: var(--bg-elev);
+  border-radius: var(--r-lg);
+  padding: 12px;
+  box-shadow: var(--shadow-1);
+}
+.servings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.round-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 1.7rem;
+  line-height: 1;
+}
+.round-btn:active {
+  transform: scale(0.92);
+}
+.servings-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.servings-value strong {
+  font-size: 2rem;
+  font-family: var(--font-display);
+}
+.servings-presets {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+}
+.preset {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.preset.active {
+  background: var(--bg-elev);
+  color: var(--accent-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.ingredients {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.ing-header {
+  font-weight: 700;
+  color: var(--olive-text);
+  margin: 16px 0 4px;
+  font-size: 1rem;
+}
+.ing {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 11px 2px;
+  border-bottom: 0.5px solid var(--separator);
+  cursor: pointer;
+}
+.ing input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.check {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--label-3);
+  margin-top: 1px;
+  display: grid;
+  place-items: center;
+  transition: all 0.15s;
+}
+.ing.done .check {
+  background: var(--olive);
+  border-color: var(--olive);
+}
+.ing.done .check::after {
+  content: '✓';
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.ing input:focus-visible + .check {
+  outline: 3px solid var(--gold);
+}
+.ing.done .ing-text {
+  text-decoration: line-through;
+  color: var(--label-2);
+}
+.ing-text.changed {
+  color: var(--accent-text);
+  font-weight: 500;
+}
+.ingredients.large .ing {
+  font-size: 1.3rem;
+  padding: 14px 2px;
+}
+.ingredients.large .check {
+  width: 32px;
+  height: 32px;
+}
+
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.steps li {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.steps p {
+  margin: 0;
+  padding-top: 5px;
+}
+.step-num {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+
+.secret {
+  margin-top: 26px;
+  background: var(--gold-soft);
+  border-radius: var(--r-lg);
+  padding: 18px;
+}
+.secret h2 {
+  color: var(--gold-text);
+  font-size: 1.3rem;
+}
+.secret p {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 1.08rem;
+}
+.share-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 26px;
+}
+.share-row .btn-whatsapp {
+  grid-column: 1 / -1;
+}
+.danger-zone {
+  margin-top: 22px;
+  text-align: center;
+}
+.danger-zone .link-btn {
+  color: var(--danger);
+}
+.confirm {
+  background: var(--danger-soft);
+  border-radius: var(--r-md);
+  padding: 14px;
+  text-align: center;
+}
+.confirm p {
+  margin: 0 0 10px;
+}
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+/* ---------- תמונת הפתיחה של דף מתכון ---------- */
+.hero-art {
+  position: relative;
+  height: min(54vh, 460px);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.hero-svg {
+  width: min(80vw, 380px);
+  margin-top: calc(var(--safe-top) + 10px);
+  transform: translateY(calc(var(--sy, 0) * 0.28px)) scale(calc(1 + max(0, var(--sy, 0) * -1) / 420));
+  animation: hero-in 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+}
+.hero-svg svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hero-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: translateY(calc(var(--sy, 0) * 0.3px)) scale(calc(1 + max(0, var(--sy, 0) * -1) / 300));
+  transform-origin: center bottom;
+}
+.hero-emoji {
+  font-size: 6.5rem;
+}
+@keyframes hero-in {
+  from {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+}
+.hero-svg .steam > * {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: steam-rise 3.4s ease-in-out infinite;
+}
+.hero-svg .steam > :nth-child(2) {
+  animation-delay: -1.1s;
+}
+.hero-svg .steam > :nth-child(3) {
+  animation-delay: -2.2s;
+}
+@keyframes steam-rise {
+  0% {
+    transform: translateY(8px) scaleY(0.85);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(-14px) scaleY(1.12);
+    opacity: 0;
+  }
+}
+/* האיור "גדל" מהכרטיס אל דף המתכון */
+.hero-art {
+  view-transition-name: recipe-art;
+}
+::view-transition-group(recipe-art) {
+  animation-duration: 0.46s;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+::view-transition-old(recipe-art),
+::view-transition-new(recipe-art) {
+  height: 100%;
+  object-fit: cover;
+}
+/* ---------- הסודות של אמא והסיפור – בכתב יד, כמו כרטיס מתכון ---------- */
+/* הסודות והסיפור הם תוכן לקריאה – באותיות דפוס (כתב רהוט רק לשורות קצרות ודקורטיביות) */
+.secret p {
+  font-family: var(--font);
+  font-size: 1.1rem;
+  line-height: 1.9;
+}
+.story p {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  line-height: 1.75;
+}
+.secret p {
+  background-image: linear-gradient(transparent calc(100% - 1px), rgba(201, 162, 74, 0.32) 0);
+  background-size: 100% 1.9em;
+}

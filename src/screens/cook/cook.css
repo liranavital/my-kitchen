@@ -1,0 +1,394 @@
+/* ---------- מצב בישול ---------- */
+.cook {
+  min-height: 100dvh;
+  background: var(--bg);
+  padding-bottom: calc(24px + var(--dock-h, 0px) + var(--safe-bottom));
+}
+.cook-header {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + var(--safe-top)) 12px 8px;
+  background: var(--glass);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 0.5px 0 var(--separator);
+}
+.cook-title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+.cook-title h1 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wake {
+  font-size: 0.78rem;
+  color: var(--label-2);
+}
+.wake.on {
+  color: var(--olive-text);
+}
+.progress {
+  height: 4px;
+  background: var(--fill);
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--olive), var(--gold));
+  transition: width 0.35s ease;
+}
+.cook-toolbar {
+  padding: 12px 14px 4px;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+}
+.tabs button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.tabs button.active {
+  background: var(--bg-elev);
+  color: var(--accent-text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.cook-tools {
+  display: flex;
+  gap: 8px;
+  margin: 10px -14px 0;
+  padding: 0 14px 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cook-tools::-webkit-scrollbar {
+  display: none;
+}
+.tool-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--fill);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+.tool-btn.on {
+  background: var(--olive);
+  color: #fff;
+}
+.cook-tip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 14px 0;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--olive-soft);
+  color: var(--olive-text);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.mini-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.mini-btn.dark {
+  background: var(--olive);
+  flex-shrink: 0;
+}
+.cook-body {
+  padding: 10px 14px;
+}
+.focus {
+  padding: 12px 14px 0;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 250px - var(--dock-h, 0px));
+  touch-action: pan-y;
+}
+.focus-count {
+  text-align: center;
+  color: var(--label-2);
+}
+.focus-count strong {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--accent-text);
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 14px;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 999px;
+  border: 0;
+  background: var(--fill-strong);
+  transition: all 0.25s;
+}
+.dot.done {
+  background: var(--olive);
+}
+.dot.current {
+  width: 26px;
+  background: var(--accent);
+}
+.focus-card {
+  flex: 1;
+  margin-bottom: 4px;
+  background: var(--bg-elev);
+  border-radius: 28px;
+  padding: 24px 20px;
+  box-shadow: var(--shadow-2);
+  animation: rise 0.3s ease-out;
+}
+.focus-text {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.step-ings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 0.5px solid var(--separator);
+}
+.step-ings.in-list {
+  margin: 0;
+  padding: 0 16px 12px;
+  padding-inline-start: 82px;
+  border: 0;
+}
+.step-ings-title {
+  font-weight: 700;
+  color: var(--olive-text);
+  font-size: 0.95rem;
+}
+.step-ing {
+  background: var(--olive-soft);
+  color: var(--olive-text);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+.step-timers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 16px;
+  padding-inline-start: 82px;
+}
+.focus-card .step-timers {
+  padding: 16px 0 0;
+}
+.timer-chip {
+  min-height: 46px;
+  border-radius: 999px;
+  border: 0;
+  padding: 8px 18px;
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  font-weight: 700;
+  font-size: 1.02rem;
+}
+.timer-chip:active {
+  transform: scale(0.96);
+}
+.heard {
+  text-align: center;
+  color: var(--label-2);
+  font-size: 0.9rem;
+  margin: 8px 0 0;
+}
+.focus-nav {
+  position: sticky;
+  bottom: calc(var(--dock-h, 0px) + var(--safe-bottom));
+  display: flex;
+  gap: 10px;
+  padding: 14px 0 16px;
+  background: linear-gradient(to top, var(--bg) 78%, transparent);
+}
+.focus-nav .btn {
+  min-height: 62px;
+  font-size: 1.15rem;
+}
+.nav-prev {
+  flex: 1;
+}
+.nav-next {
+  flex: 2;
+}
+.cook-steps {
+  list-style: none;
+  margin: 0;
+}
+.cook-step {
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  margin-bottom: 12px;
+  transition: all 0.25s;
+  scroll-margin: 120px;
+  box-shadow: var(--shadow-1);
+}
+.cook-step.current {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--shadow-2);
+}
+.cook-step.done {
+  opacity: 0.5;
+}
+.cook-step-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  padding: 18px 16px;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+.cook-check {
+  flex-shrink: 0;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  border: 2.5px solid var(--accent);
+  color: var(--accent-text);
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-family: var(--font-display);
+}
+.cook-step.done .cook-check {
+  background: var(--olive);
+  border-color: var(--olive);
+  color: #fff;
+}
+.cook-step-text {
+  font-size: 1.4rem;
+  line-height: 1.5;
+  padding-top: 6px;
+}
+.cook-step.done .cook-step-text {
+  text-decoration: line-through;
+}
+.cook-finished {
+  text-align: center;
+  padding: 26px 10px;
+}
+.cook-finished .big {
+  font-size: 4rem;
+}
+.cook-finished h2 {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: var(--accent-text);
+}
+.cook-finished .btn-xl {
+  margin: 14px 0 10px;
+}
+.cook-finished-li {
+  list-style: none;
+}
+/* מצב בישול: דפדוף בין שלבים (ב-RTL קדימה נכנס משמאל) */
+.focus-card.step-next {
+  animation: step-in-left 0.32s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+.focus-card.step-prev {
+  animation: step-in-right 0.32s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+@keyframes step-in-left {
+  from {
+    transform: translateX(-36px);
+    opacity: 0;
+  }
+}
+@keyframes step-in-right {
+  from {
+    transform: translateX(36px);
+    opacity: 0;
+  }
+}
+
+/* רגע הסיום: צלחת + חותם הפרח */
+.finale-plate {
+  position: relative;
+  width: 190px;
+  height: 190px;
+  margin: 6px auto 16px;
+  animation: plate-rise 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.2) both;
+}
+.finale-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 10px var(--bg-elev),
+    0 0 0 11px var(--separator),
+    var(--shadow-2);
+}
+.finale-img.placeholder .art {
+  width: 78%;
+  height: 78%;
+}
+.finale-seal {
+  position: absolute;
+  bottom: -14px;
+  left: -14px;
+  filter: drop-shadow(0 6px 12px rgba(158, 74, 47, 0.35));
+  animation: seal-stamp 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) 0.65s both;
+}
+@keyframes plate-rise {
+  from {
+    transform: translateY(26px) scale(0.92);
+    opacity: 0;
+  }
+}
+@keyframes seal-stamp {
+  from {
+    transform: scale(1.8) rotate(-25deg);
+    opacity: 0;
+  }
+}
+.finale-date {
+  margin: 4px 0 6px;
+  color: var(--label-2);
+}

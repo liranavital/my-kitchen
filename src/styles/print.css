@@ -1,0 +1,47 @@
+/* ---------- הדפסה: כרטיס מתכון נקי ---------- */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  :root {
+    color-scheme: light;
+  }
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 12pt;
+  }
+  .no-print,
+  .nav-bar,
+  .tab-bar,
+  .timer-dock,
+  .timer-alert,
+  .toast,
+  .splash {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+    color: #555;
+  }
+  .hero::after {
+    display: none;
+  }
+  .hero-img {
+    height: 6cm;
+    border-radius: 12px;
+  }
+  .sheet {
+    margin: 0;
+    padding: 10px 0;
+  }
+  .meta,
+  .secret,
+  .story {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .steps li {
+    break-inside: avoid;
+  }
+}

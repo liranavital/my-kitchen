@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { decodeRecipe, encodeRecipe, shareLink } from './shareLink';
-import { SEED_RECIPES } from '../data/seed';
+import { FIXTURES } from '../test/fixtures';
 import type { Recipe } from '../types';
 
-const cake: Recipe = { ...SEED_RECIPES.find((r) => r.id === 'seed-chocolate-cake')!, image: 'data:image/jpeg;base64,AAAA', favorite: true, cookedCount: 3, createdAt: 1, updatedAt: 2 };
+const cake: Recipe = { ...FIXTURES.find((r) => r.id === 'seed-chocolate-cake')!, image: 'data:image/jpeg;base64,AAAA', favorite: true, cookedCount: 3, createdAt: 1, updatedAt: 2 };
 
 describe('share link', () => {
   it('round-trips a recipe through a compact URL-safe string', async () => {
@@ -12,7 +12,7 @@ describe('share link', () => {
     const back = await decodeRecipe(data);
     expect(back.title).toBe(cake.title);
     expect(back.ingredients).toEqual(cake.ingredients);
-    expect(back.secretNotes).toBe(cake.secretNotes);
+    expect(back.notes).toBe(cake.notes);
   });
   it('leaves out the photo and personal state, and stays short enough for WhatsApp', async () => {
     const back = (await decodeRecipe(await encodeRecipe(cake))) as Record<string, unknown>;
@@ -56,13 +56,13 @@ describe('hostile or broken links', () => {
     );
     expect(back.id).toBe('');
     expect(back.title).toBe('עוגה');
-    expect(back.category).toBe('mains');
+    expect(back.categories).toEqual(['mains']);
     expect(back.servings).toBe(4);
     expect(back.prepMinutes).toBe(0);
     expect(back.cookMinutes).toBe(1440);
     expect(back.ingredients).toEqual(['2 ביצים']);
     expect(back.steps).toEqual([]);
-    expect(back.secretNotes).toBe('');
+    expect(back.notes).toBe('');
     expect(back.occasions).toEqual(['hanukkah']);
     expect(back.emoji!.length).toBeLessThanOrEqual(8);
   });

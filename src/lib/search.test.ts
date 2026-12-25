@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { normalize, searchRecipes } from './search';
-import { SEED_RECIPES } from '../data/seed';
+import { FIXTURES } from '../test/fixtures';
 import type { Recipe } from '../types';
 
-const recipes: Recipe[] = SEED_RECIPES.map((r, i) => ({ ...r, createdAt: i, updatedAt: i }));
+const recipes: Recipe[] = FIXTURES.map((r, i) => ({ ...r, createdAt: i, updatedAt: i }));
 const titles = (list: Recipe[]) => list.map((r) => r.title);
 
 describe('normalize', () => {

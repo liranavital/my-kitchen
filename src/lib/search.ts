@@ -31,9 +31,9 @@ export function scoreRecipe(recipe: Recipe, query: string): number {
   if (terms.length === 0) return 1;
   const title = normalize(recipe.title);
   const ingredients = normalize(recipe.ingredients.join(' \n '));
-  const category = normalize(categoryOf(recipe.category).label);
+  const labels = normalize([...recipe.categories.map((c) => categoryOf(c).label), ...recipe.tags].join(' '));
   const occasionLabels = (recipe.occasions ?? []).map((o) => OCCASIONS[o]?.label ?? '').join(' ');
-  const extra = normalize(`${occasionLabels} ${recipe.from ?? ''} ${recipe.story ?? ''} ${recipe.steps.join(' ')} ${recipe.secretNotes}`);
+  const extra = normalize(`${occasionLabels} ${recipe.from ?? ''} ${recipe.story ?? ''} ${recipe.steps.join(' ')} ${recipe.notes}`);
 
   let score = 0;
   for (const term of terms) {
@@ -43,7 +43,7 @@ export function scoreRecipe(recipe: Recipe, query: string): number {
     else if (title.includes(term)) best = 6;
     else if (ingredients.split(/\s/).some((w) => w.startsWith(term) || w.startsWith(`ו${term}`))) best = 4;
     else if (ingredients.includes(term)) best = 3;
-    else if (category.includes(term)) best = 2;
+    else if (labels.includes(term)) best = 2;
     else if (extra.includes(term)) best = 1;
     if (best === 0) return 0; // כל המילים חייבות להימצא
     score += best;
@@ -70,7 +70,7 @@ export function searchRecipes(recipes: Recipe[], opts: SearchOptions = {}): Reci
   const { query = '', category = 'all', favoritesOnly = false } = opts;
   const hasQuery = normalize(query).length > 0;
   return recipes
-    .filter((r) => (category === 'all' || r.category === category) && (!favoritesOnly || r.favorite))
+    .filter((r) => (category === 'all' || r.categories.includes(category)) && (!favoritesOnly || r.favorite))
     .map((r) => ({ r, score: scoreRecipe(r, query) }))
     .filter((x) => x.score > 0)
     .sort((a, b) => {

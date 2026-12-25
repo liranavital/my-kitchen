@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ingredientKey, matchPantry, pantryVocabulary } from './pantry';
-import { SEED_RECIPES } from '../data/seed';
+import { FIXTURES } from '../test/fixtures';
 import type { Recipe } from '../types';
 
-const recipes: Recipe[] = SEED_RECIPES.map((r) => ({ ...r, createdAt: 0, updatedAt: 0 }));
+const recipes: Recipe[] = FIXTURES.map((r) => ({ ...r, createdAt: 0, updatedAt: 0 }));
 
 describe('ingredientKey', () => {
   it('matches singular and plural forms', () => {

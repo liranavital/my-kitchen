@@ -3,7 +3,7 @@
  */
 import type { Recipe } from '../types';
 import { SEED_RECIPES } from '../data/seed';
-import { OCCASIONS } from './hebcal';
+import { normalizeRecipe } from './recipe';
 
 const DB_NAME = 'my-kitchen';
 const STORE = 'recipes';
@@ -56,7 +56,8 @@ function lsSave(all: Recipe[]) {
 
 export async function getAllRecipes(): Promise<Recipe[]> {
   try {
-    return (await tx<Recipe[]>('readonly', (s) => s.getAll())) ?? [];
+    const all = (await tx<unknown[]>('readonly', (s) => s.getAll())) ?? [];
+    return all.map((r) => normalizeRecipe(r)).filter((r): r is Recipe => r !== null);
   } catch {
     return lsAll();
   }
@@ -129,12 +130,6 @@ export async function loadRecipes(): Promise<Recipe[]> {
   return getAllRecipes();
 }
 
-export function newId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `r-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
 // ---- גיבוי ושחזור ----
 export interface Backup {
   app: 'my-kitchen';
@@ -164,50 +159,5 @@ export function parseBackup(json: string): Recipe[] {
   const data = JSON.parse(json);
   const list: unknown[] = Array.isArray(data) ? data : data?.recipes;
   if (!Array.isArray(list)) throw new Error('הקובץ אינו גיבוי של המטבח של אמא');
-  const now = Date.now();
-  return list
-    .filter((r): r is Partial<Recipe> => !!r && typeof r === 'object' && typeof (r as Recipe).title === 'string')
-    .map((r) => ({
-      id: r.id || newId(),
-      title: r.title!,
-      category: r.category ?? 'mains',
-      prepMinutes: Number(r.prepMinutes) || 0,
-      cookMinutes: Number(r.cookMinutes) || 0,
-      servings: Number(r.servings) || 4,
-      ingredients: Array.isArray(r.ingredients) ? r.ingredients.map(String) : [],
-      steps: Array.isArray(r.steps) ? r.steps.map(String) : [],
-      secretNotes: r.secretNotes ?? '',
-      from: typeof r.from === 'string' ? r.from : undefined,
-      story: typeof r.story === 'string' ? r.story : undefined,
-      occasions: Array.isArray(r.occasions) ? r.occasions.filter((o) => o in OCCASIONS) : undefined,
-      cookedCount: Number(r.cookedCount) || undefined,
-      lastCooked: Number(r.lastCooked) || undefined,
-      image: r.image,
-      emoji: r.emoji,
-      favorite: !!r.favorite,
-      createdAt: r.createdAt ?? now,
-      updatedAt: r.updatedAt ?? now,
-    }));
-}
-
-/** מקטין ודוחס תמונה לפני שמירה כדי לא למלא את הזיכרון של הטלפון */
-export function compressImage(file: File, maxSize = 1200, quality = 0.82): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL('image/jpeg', quality));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('לא הצלחתי לקרוא את התמונה'));
-    };
-    img.src = url;
-  });
+  return list.map((r) => normalizeRecipe(r)).filter((r): r is Recipe => r !== null);
 }

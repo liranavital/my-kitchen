@@ -1,0 +1,23 @@
+import { test as base, expect, type Page } from '@playwright/test';
+
+/** פותח את האפליקציה אחרי קבלת הפנים, ונכשל על כל שגיאה בקוד של הדף */
+export const test = base.extend<{ app: Page }>({
+  app: async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => localStorage.setItem('mk:welcomed', '1'));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await use(page);
+    expect(errors).toEqual([]);
+  },
+});
+
+export { expect };
+
+/** מעבר למסך לפי הכתובת שלו, למשל go(page, '/shopping') */
+export async function go(page: Page, path: string) {
+  await page.evaluate((p) => {
+    location.hash = p;
+  }, path);
+}
