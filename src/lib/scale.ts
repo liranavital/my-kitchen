@@ -167,6 +167,8 @@ function splitAmount(s: string): Amount | null {
   return { ...amount, start, unit, unitAt: start, between: m[1] };
 }
 
+const SPOON_LOOK = /^\s*(?:$|[,(]|גדוש|שטוח|מחוק|מלא|רגיל|גדול|קטנ|מידה|מדידה|בגודל|פחות)/;
+
 /** כמויות נוספות בשורה: "או 30 גרם חמאה", "+ חלמון אחד", "(200 גרם)". מחזיר רק את מה שבאמת גדל עם המנות */
 function moreAmounts(s: string, from: number, main: Amount | null): Amount[] {
   const found: Amount[] = [];
@@ -183,10 +185,11 @@ function moreAmounts(s: string, from: number, main: Amount | null): Amount[] {
     const measured = !!amount.unit && amount.unit.unit.kind !== 'count';
     const describes = link === '(' || link === '=' || link === ',';
     if (describes && (perItem || /כל(?![א-ת])/.test(s.slice(at).split(/[),]/)[0]))) continue;
-    if (link === ',' && !(amount.unit && amount.explicit)) continue;
+    // "כפית מלח" אחרי פסיק היא מידה, גם בלי מספר. "כף גדושה" ו"ביצה קשה" הן תיאור של מה שלפניהן
+    if (link === ',' && !(amount.unit && (amount.explicit || (measured && !SPOON_LOOK.test(s.slice(amount.end)))))) continue;
     if (isImplied(amount) && !(main && /^(?:\+|או|ועוד|פלוס)$/.test(link))) continue;
     if (/^(?:של|מ-?)$/.test(link) && !(partOf && amount.explicit)) continue;
-    if (/^ו/.test(link) && !measured && !/^\d/.test(s.slice(at)) && !(amount.unit && amount.explicit)) continue;
+    if (/^ו-?$/.test(link) && !measured && !/^\d/.test(s.slice(at)) && !(amount.unit && amount.explicit)) continue;
     found.push(amount);
     links.lastIndex = amount.end;
   }
