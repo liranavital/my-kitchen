@@ -119,3 +119,58 @@ describe('ההצעות על הספר האמיתי', () => {
     expect(seen.size).toBeGreaterThan(book.length * 0.6);
   });
 });
+
+describe('ימים מיוחדים', () => {
+  const book = COLLECTION.map((r) => normalizeRecipe({ ...r, favorite: true }, 1)!);
+  const suggest = (now: Date, recipes = book) => suggestForToday(recipes, { now, limit: 99 });
+  const soup = recipe('מרק עוף', { categories: ['soups'], occasions: ['shabbat'] });
+  const salad = recipe('סלט לשבת', { categories: ['salads'], occasions: ['shabbat'] });
+
+  it('nothing on Yom Kippur, from the evening it begins', () => {
+    for (const now of [new Date(2026, 8, 21, 9), new Date(2027, 9, 11, 9), new Date(2027, 9, 10, 20), new Date(2028, 8, 30, 12)]) expect(suggest(now), now.toString()).toEqual([]);
+    expect(suggest(new Date(2027, 9, 10, 9)).length).toBeGreaterThan(0);
+    expect(suggest(new Date(2027, 9, 12, 9)).length).toBeGreaterThan(0);
+  });
+
+  it('quiet days: suggestions without a cheerful reason', () => {
+    for (const now of [new Date(2026, 6, 23, 9), new Date(2027, 7, 12, 9), new Date(2027, 7, 11, 21), new Date(2027, 4, 4, 9), new Date(2027, 4, 11, 9)]) {
+      const reasons = suggest(now).map((s) => s.reason);
+      expect(reasons.length, now.toString()).toBeGreaterThan(0);
+      expect(new Set(reasons), now.toString()).toEqual(new Set(['']));
+    }
+  });
+
+  it('Passover: no chametz from two days before until the last day', () => {
+    const cake = recipe('עוגת שוקולד', { favorite: true, ingredients: ['2 כוסות קמח', '3 ביצים'] });
+    const meatballs = recipe('קציצות', { favorite: true, ingredients: ['500 גרם בשר טחון', '3 כפות פירורי לחם'] });
+    const flourless = recipe('עוגת שקדים', { ingredients: ['2 כוסות קמח שקדים', '4 ביצים'] });
+    const rice = recipe('אורז לבן', { ingredients: ['2 כוסות אורז'] });
+    const offered = (now: Date) => suggest(now, [cake, meatballs, flourless, rice]).map((s) => s.recipe.title);
+    for (let day = 20; day <= 28; day++) expect(new Set(offered(new Date(2027, 3, day, 9))), `${day}.4`).toEqual(new Set(['עוגת שקדים', 'אורז לבן']));
+    for (const now of [new Date(2027, 3, 19, 9), new Date(2027, 3, 29, 9)]) expect(offered(now)).toHaveLength(4);
+    // כל הספר של האפליקציה, בשבת חול המועד
+    const names = suggest(new Date(2027, 3, 24, 9)).map((s) => s.recipe.title);
+    expect(names.length).toBeGreaterThan(10);
+    for (const chametz of ['עוגת שוקולד בחושה', 'קציצות ברוטב עגבניות', 'חלה מתוקה לשבת']) expect(names).not.toContain(chametz);
+  });
+
+  it('Shabbat suggestions start on Thursday', () => {
+    const reason = (now: Date) => suggest(now, [salad])[0].reason;
+    expect(reason(new Date(2026, 9, 28, 9))).toBe(''); // רביעי
+    expect(reason(new Date(2026, 9, 29, 9))).toBe('מתאים לשבת');
+    expect(reason(new Date(2026, 9, 30, 9))).toBe('מתאים לשבת');
+  });
+
+  it('in summer a hot soup is not "for Shabbat", and a lighter dish comes first', () => {
+    for (let friday = 2; friday <= 30; friday += 7) {
+      const [first, second] = suggest(new Date(2027, 6, friday, 9), [soup, salad]);
+      expect(first.recipe.title).toBe('סלט לשבת');
+      expect(second.reason).toBe('');
+    }
+    expect(suggest(new Date(2027, 0, 8, 9), [soup])[0].reason).toBe('מתאים לשבת');
+  });
+
+  it('before Yom Kippur a dish is for the evening before it', () => {
+    expect(suggest(new Date(2027, 9, 8, 9), [recipe('x', { occasions: ['yom-kippur'] })])[0].reason).toBe('מתאים לערב יום כיפור');
+  });
+});

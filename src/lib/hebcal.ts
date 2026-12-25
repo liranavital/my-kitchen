@@ -112,12 +112,12 @@ export function daysUntilShabbat(today: Date): number {
   return dow === 6 ? 0 : (5 - dow + 7) % 7;
 }
 
-/** מה כדאי להציע במסך הבית: חג (עד שבועיים לפני) עדיף על שבת, ושבת מיום רביעי */
+/** מה כדאי להציע במסך הבית: חג (עד שבועיים לפני) עדיף על שבת, ושבת מיום חמישי */
 export function featuredOccasion(today: Date): OccasionMoment | null {
   const holiday = nextHoliday(today, 14);
   if (holiday) return holiday;
   const toShabbat = daysUntilShabbat(today);
-  if (toShabbat <= 2) return { occasion: OCCASIONS.shabbat, daysUntil: toShabbat, length: 1 };
+  if (toShabbat <= 1) return { occasion: OCCASIONS.shabbat, daysUntil: toShabbat, length: 1 };
   return null;
 }
 
@@ -131,31 +131,35 @@ export function occasionHeadline(m: OccasionMoment): string {
   return `${occasion.label} ${when} ${occasion.emoji}`;
 }
 
+/** היום העברי מתחיל בערב. שעה קבועה מספיקה כאן: רק מחליטים מתי האפליקציה נרגעת */
+const EVENING = 18;
+const tonight = (date: Date): Date => new Date(date.getFullYear(), date.getMonth(), date.getDate() + (date.getHours() >= EVENING ? 1 : 0));
+
+/** יום כיפור, מהערב שבו הוא נכנס ועד חצות שאחריו */
+export const isYomKippur = (date: Date): boolean =>
+  [date, tonight(date)].some((d) => {
+    const { month, day } = hebrewDate(d);
+    return month === 'Tishri' && day === 10;
+  });
+
 /**
- * ימי צום ואבל (כולל הדחיות כשהם נופלים בשבת) – ביום כזה האפליקציה שקטה: בלי משפטים שמחים.
- * צום גדליה, יום כיפור, עשרה בטבת, תענית אסתר, יום השואה, יום הזיכרון, י"ז בתמוז, תשעה באב.
+ * ימי צום ואבל (כולל הדחיות כשהם נופלים בשבת). ביום כזה האפליקציה שקטה: בלי משפטים שמחים.
+ * יום כיפור, תשעה באב, יום השואה ויום הזיכרון מתחילים כבר בערב שלפני.
  */
-export function isQuietDay(date: Date): boolean {
+export const isQuietDay = (date: Date): boolean => quietFrom(date) !== null || quietFrom(tonight(date)) === 'evening';
+
+function quietFrom(date: Date): 'evening' | 'dawn' | null {
   const { month, day } = hebrewDate(date);
   const dow = date.getDay();
   const postponable = (d: number) => (day === d && dow !== 6) || (day === d + 1 && dow === 0);
-  switch (month) {
-    case 'Tishri':
-      return day === 10 || postponable(3);
-    case 'Tevet':
-      return day === 10;
-    case 'Adar':
-    case 'Adar II':
-      return (day === 13 && dow !== 6) || (day === 11 && dow === 4);
-    case 'Nisan':
-      return (day === 27 && dow >= 1 && dow <= 4) || (day === 26 && dow === 4) || (day === 28 && dow === 1);
-    case 'Iyar':
-      return (day === 4 && dow === 2) || (day === 5 && dow === 1) || (dow === 3 && (day === 2 || day === 3));
-    case 'Tamuz':
-      return postponable(17);
-    case 'Av':
-      return postponable(9);
-    default:
-      return false;
-  }
+  const memorial =
+    (month === 'Nisan' && ((day === 27 && dow >= 1 && dow <= 4) || (day === 26 && dow === 4) || (day === 28 && dow === 1))) || // יום השואה
+    (month === 'Iyar' && ((day === 4 && dow === 2) || (day === 5 && dow === 1) || (dow === 3 && (day === 2 || day === 3)))); // יום הזיכרון
+  if (memorial || (month === 'Tishri' && day === 10) || (month === 'Av' && postponable(9))) return 'evening';
+  const fast =
+    (month === 'Tishri' && postponable(3)) || // צום גדליה
+    (month === 'Tevet' && day === 10) ||
+    (month.startsWith('Adar') && month !== 'Adar I' && ((day === 13 && dow !== 6) || (day === 11 && dow === 4))) || // תענית אסתר
+    (month === 'Tamuz' && postponable(17));
+  return fast ? 'dawn' : null;
 }

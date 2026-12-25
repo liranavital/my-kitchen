@@ -3,8 +3,9 @@
  * כל שיקול מוסיף נקודות, והסיבה החזקה ביותר מוצגת לאמא במילים.
  */
 import type { Recipe } from '../types';
-import { featuredOccasion } from './hebcal';
+import { featuredOccasion, isQuietDay, isYomKippur } from './hebcal';
 import { matchPantry } from './pantry';
+import { offerable } from './passover';
 import { recipesForOccasion } from './search';
 import { offSeason, seasonalReason } from './season';
 import { shabbatOver } from './sky';
@@ -38,11 +39,12 @@ function luck(id: string, day: number): number {
   return ((h ^ (h >>> 13)) >>> 0) / 2 ** 32;
 }
 
-const occasionReason = (label: string, id: string) => (id === 'shabbat' ? 'מתאים לשבת' : `מתאים ל${label.replace(/^ה/, '')}`);
+const occasionReason = (label: string, id: string) => (id === 'yom-kippur' ? 'מתאים לערב יום כיפור' : `מתאים ל${label.replace(/^ה/, '')}`);
 
 /**
  * הצעות להיום, הטובה ביותר קודם. קבוע לאורך היום, ומתחלף בחצות.
  * מה שכבר הוצע ראשון מתחילת השבוע יורד למטה. אחרת מתכון אהוב אחד היה מוצע כל יום.
+ * ביום כיפור אין הצעות, בימי צום ואבל אין סיבות שמחות, ובפסח אין חמץ.
  */
 export function suggestForToday(recipes: Recipe[], { now = new Date(), have = [], limit = 3 }: SuggestOptions = {}): Suggestion[] {
   const offered = new Set<string>();
@@ -54,7 +56,10 @@ export function suggestForToday(recipes: Recipe[], { now = new Date(), have = []
   return rank(recipes, now, have, limit, offered);
 }
 
-function rank(recipes: Recipe[], now: Date, have: string[], limit: number, offered: Set<string>): Suggestion[] {
+function rank(book: Recipe[], now: Date, have: string[], limit: number, offered: Set<string>): Suggestion[] {
+  if (isYomKippur(now)) return [];
+  const recipes = offerable(book, now);
+  const quiet = isQuietDay(now);
   const day = dayNumber(now);
   const featured = featuredOccasion(now);
   const moment = featured?.occasion.id === 'shabbat' && shabbatOver(now) ? null : featured;
@@ -63,7 +68,10 @@ function rank(recipes: Recipe[], now: Date, have: string[], limit: number, offer
 
   const scored = recipes.map((recipe): Suggestion => {
     const reasons: [number, string][] = [];
-    if (moment && festive.has(recipe.id)) reasons.push([moment.occasion.id === 'shabbat' ? 2.5 : 4, occasionReason(moment.occasion.label, moment.occasion.id)]);
+    const hot = offSeason(recipe, now);
+    // בשבת של קיץ מרק מהביל הוא לא "מתאים לשבת" לפני מנה קלילה
+    const shabbat = moment?.occasion.id === 'shabbat';
+    if (moment && festive.has(recipe.id) && !(shabbat && hot)) reasons.push([shabbat ? 2.5 : 4, occasionReason(moment.occasion.label, moment.occasion.id)]);
 
     const match = pantry.get(recipe.id);
     if (match) {
@@ -86,12 +94,12 @@ function rank(recipes: Recipe[], now: Date, have: string[], limit: number, offer
 
     let score = reasons.reduce((sum, [points]) => sum + points, 0) + luck(recipe.id, day) * 2.5;
     if (offered.has(recipe.id)) score -= 10;
-    if (offSeason(recipe, now)) score -= 3;
+    if (hot) score -= 3;
     if (daysSince !== null && daysSince < 3) score -= 20;
     else if (daysSince !== null && daysSince < 14) score -= 3;
 
     const [, reason] = reasons.filter(([, text]) => text).sort((a, b) => b[0] - a[0])[0] ?? [0, ''];
-    return { recipe, reason, score };
+    return { recipe, reason: quiet ? '' : reason, score };
   });
 
   // בוחרים אחד אחד, ומעדיפים כל פעם סוג אחר וסיבה אחרת, כדי לא להציע שלושה מרקים
