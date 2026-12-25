@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import Sheet from '../../components/Sheet';
+import { useWakeLock } from '../../hooks/useWakeLock';
 import './photo-sheet.css';
 
 /** התמונה כולה. לפעמים זה דף מהמחברת של סבתא, ובראש המתכון רואים ממנו רק פס */
 export default function PhotoSheet({ image, title, onClose }: { image: string; title: string; onClose: () => void }) {
   const [big, setBig] = useState(false);
+  // מבשלים מתוך התמונה, עם ידיים בקמח
+  useWakeLock(true);
   return (
     <Sheet
       title={title}

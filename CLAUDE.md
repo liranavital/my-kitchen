@@ -36,6 +36,7 @@ src/components/       רכיבים משותפים לכמה מסכים. Rescue ה
 src/styles/           tokens (צבעים וגדלים), base, components, print (מתכון על דף)
 src/data/             פרופיל, מתכוני האפליקציה, משפטי היום
 src/test/messages.ts  הודעות וואטסאפ לדוגמה, כמו שאנשים באמת כותבים
+src/test/quickest.ts  מדידת מהירות שלא תלויה בעומס על המחשב
 src/test/fixtures.ts  מתכונים קבועים לבדיקות. לא להשתמש במתכוני האפליקציה בבדיקות
 server/               לוגיקת שרת טהורה, נבדקת ב-Vitest. recipeFromHtml.ts קורא מתכון מסודר (schema.org), recipeFromText.ts דף בלי סימון, לפי הכותרות שלו. pageLines.ts הופך דף לשורות, pageData.ts מתכון שמוחבא בנתונים של הדף, groups.ts שמות של חלקים, details.ts מנות וזמנים
 functions/api/        מעטפת דקה ל-Cloudflare Pages Functions

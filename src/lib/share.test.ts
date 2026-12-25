@@ -1,8 +1,25 @@
-import { describe, expect, it } from 'vitest';
-import { recipeLinkText, recipeToShareText, whatsappUrl } from './share';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { photoToSend, recipeLinkText, recipeToShareText, whatsappUrl } from './share';
 import { FIXTURES } from '../test/fixtures';
 
 const salad = { ...FIXTURES.find((r) => r.id === 'seed-israeli-salad')!, createdAt: 0, updatedAt: 0 };
+
+describe('photoToSend', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const photo = { title: 'עוגה 1/2 של סבתא', image: `data:image/jpeg;base64,${btoa('תמונה'.replace(/./g, 'x'))}` };
+  it('התמונה כמו שהיא, בשם של המתכון', async () => {
+    vi.stubGlobal('navigator', { canShare: () => true });
+    const file = photoToSend(photo)!.files![0];
+    expect([file.name, file.type, await file.text()]).toEqual(['עוגה 1 2 של סבתא.jpg', 'image/jpeg', 'xxxxx']);
+    expect(photoToSend({ title: 'מרק' })).toBeNull();
+  });
+  it('טלפון שלא יודע לשלוח תמונות: לא מציעים', () => {
+    vi.stubGlobal('navigator', {});
+    expect(photoToSend(photo)).toBeNull();
+    vi.stubGlobal('navigator', { canShare: () => false });
+    expect(photoToSend(photo)).toBeNull();
+  });
+});
 
 describe('recipeToShareText', () => {
   it('includes title, ingredients and steps, and signs with her name', () => {

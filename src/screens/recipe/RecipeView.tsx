@@ -16,6 +16,7 @@ import { cookedSummary } from '../../lib/cooked';
 import { OCCASIONS } from '../../lib/hebcal';
 import { getCookProgress } from '../../lib/cookProgress';
 import { amountText, savedTicks, writtenFor } from '../../lib/portions';
+import { isOnlyPhoto } from '../../lib/recipe';
 import { scaleIngredients, servingsFactor } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
 import { cookSteps } from '../../lib/steps';
@@ -63,9 +64,10 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
   const progress = getCookProgress(recipe.id);
   const resumeAt = progress && progress.step < steps.length ? progress.step : 0;
   const path = `/recipe/${encodeURIComponent(recipe.id)}`;
+  const onlyPhoto = isOnlyPhoto(recipe);
 
   return (
-    <div className="page recipe-page">
+    <div className={`page recipe-page${onlyPhoto ? ' only-photo' : ''}`}>
       <BackHeader>
         <button className="back-btn" onClick={() => navigate(`${path}/edit`)}>
           <Icon name="edit" size={20} /> עריכה
@@ -104,6 +106,10 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
         {steps.length > 0 ? (
           <button className="btn btn-primary btn-xl no-print" onClick={() => navigate(`${path}/cook`)}>
             <Icon name="pot" size={30} /> {resumeAt ? `ממשיכים משלב ${resumeAt + 1}` : 'מתחילים לבשל'}
+          </button>
+        ) : onlyPhoto ? (
+          <button className="btn btn-primary btn-xl no-print" onClick={() => setSheet('photo')}>
+            <Icon name="book" size={28} /> לקרוא מהתמונה
           </button>
         ) : (
           <button className="btn btn-primary btn-xl no-print" onClick={() => navigate(`${path}/edit`)}>

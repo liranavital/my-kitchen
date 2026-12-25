@@ -56,6 +56,16 @@
     padding: 0;
     background: none; /* אחרת הדף מכסה את התמונה */
   }
+  /* צילום של דף מהמחברת: התמונה היא המתכון, והיא תופסת את כל הדף */
+  .recipe-page.only-photo .recipe-photo,
+  .recipe-page.only-photo .recipe-hero {
+    float: none;
+    width: 100%;
+    height: auto;
+    max-height: 23cm;
+    margin: 0;
+    object-fit: contain;
+  }
   .recipe-ahead {
     padding: 0;
   }

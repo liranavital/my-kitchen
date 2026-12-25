@@ -50,6 +50,30 @@ test.describe('מתכון לאחות', () => {
     expect(text).not.toMatch(/https?:/);
   });
 
+  test('מתכון שהוא צילום של דף מהמחברת: שולחים את התמונה', async ({ app }) => {
+    await app.evaluate(() => {
+      navigator.canShare = () => true;
+      navigator.share = async (data) => void ((window as unknown as { sent: ShareData }).sent = data!);
+    });
+    await go(app, '/new/notebook');
+    await app.getByLabel('איך קוראים למתכון?').fill('הדף של סבתא');
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await app.locator('input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
+    await expect(app.getByRole('button', { name: 'להחליף תמונה' })).toBeVisible();
+    await app.getByRole('button', { name: 'לשמור בספר' }).click();
+    // אין מה לבשל שלב אחרי שלב. קוראים מהתמונה
+    await app.getByRole('button', { name: 'לקרוא מהתמונה' }).click();
+    await expect(app.getByRole('dialog', { name: 'הדף של סבתא' }).getByRole('button', { name: 'להגדיל' })).toBeVisible();
+    await app.goBack();
+    await openShare(app);
+    expect(await auditScreen(app)).toEqual([]);
+    // במילים היה נשלח רק השם
+    await expect(app.getByRole('link', { name: 'בוואטסאפ' })).toHaveCount(0);
+    await app.getByRole('button', { name: 'לשלוח את התמונה' }).click();
+    await expect(app.getByRole('dialog')).toHaveCount(0);
+    expect(await app.evaluate(() => (window as unknown as { sent: ShareData }).sent.files!.map((f) => f.name))).toEqual(['הדף של סבתא.jpg']);
+  });
+
   test('למישהי שיש לה ספר כזה: משפט קצר וקישור, שנפתח אצלה ונכנס לספר', async ({ app, browser, baseURL }) => {
     await go(app, SHAKSHUKA);
     await openShare(app);

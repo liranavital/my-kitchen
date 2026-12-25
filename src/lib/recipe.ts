@@ -122,6 +122,9 @@ export function keepDiary(recipe: Recipe, other: Recipe): Recipe {
 }
 
 /** יש בטיוטה משהו ששווה לשמור? */
+/** צילום של דף מהמחברת, בלי שום דבר כתוב. אז התמונה היא המתכון */
+export const isOnlyPhoto = (r: Pick<Recipe, 'image' | 'ingredients' | 'steps'>): boolean => !!r.image && r.ingredients.length === 0 && r.steps.length === 0;
+
 export function draftHasContent(d: RecipeDraft): boolean {
   return !!(d.title?.trim() || d.ingredients?.some((l) => l.trim()) || d.steps?.some((l) => l.trim()) || d.notes?.trim() || d.story?.trim() || d.image);
 }

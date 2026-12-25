@@ -1,6 +1,13 @@
 .share-notes {
   margin-bottom: 10px;
 }
+/* מה לא נשלח, צמוד לכפתור שעליו מדובר */
+.share-words {
+  margin: 10px 0 14px;
+  color: var(--label-2);
+  font-size: var(--text-m);
+  text-align: center;
+}
 /* מופרד מהכפתורים שמעליו: זה לא עוד דרך לשלוח לכולם */
 .share-to-book {
   display: flex;

@@ -46,6 +46,15 @@ export function recipeToShareText(recipe: Recipe, servings = recipe.servings, wi
 /** למי שגם לה יש את הספר: משפט אחד שמסביר מה הקישור הארוך הזה */
 export const recipeLinkText = (recipe: Pick<Recipe, 'title'>, link: string) => `שלחתי לך מתכון לספר שלך: *${recipe.title}*\nלוחצים על הקישור, והוא נכנס לספר:\n${link}`;
 
+/** התמונה עצמה, מוכנה לשליחה. null כשאין תמונה, או כשהטלפון לא יודע לשלוח תמונות מכאן */
+export function photoToSend({ title, image }: Pick<Recipe, 'title' | 'image'>): ShareData | null {
+  const [, type, ending, data] = image?.match(/^data:(image\/(\w+));base64,(.+)$/) ?? [];
+  if (!data) return null;
+  const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  const parcel = { files: [new File([bytes], `${title.replace(/[\\/:*?"<>|]+/g, ' ').trim()}.${ending === 'jpeg' ? 'jpg' : ending}`, { type })] };
+  return navigator.canShare?.(parcel) ? parcel : null;
+}
+
 export function whatsappUrl(text: string): string {
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { draftHasContent, draftToRecipe, keepDiary, normalizeDraft, normalizeRecipe, normalizeSource, normalizeTags } from './recipe';
+import { draftHasContent, draftToRecipe, isOnlyPhoto, keepDiary, normalizeDraft, normalizeRecipe, normalizeSource, normalizeTags } from './recipe';
 import { FIXTURES } from '../test/fixtures';
 import type { Recipe } from '../types';
 
@@ -142,4 +142,11 @@ describe('drafts', () => {
     expect(draftHasContent({ title: ' ', ingredients: ['', ' '], categories: ['soups'] })).toBe(false);
     expect(draftHasContent({ ingredients: ['', 'קמח'] })).toBe(true);
   });
+});
+
+it('isOnlyPhoto: צילום של דף, בלי מצרכים ובלי הכנה', () => {
+  const image = 'data:image/jpeg;base64,AA';
+  expect(isOnlyPhoto({ image, ingredients: [], steps: [] })).toBe(true);
+  expect(isOnlyPhoto({ image, ingredients: ['2 ביצים'], steps: [] })).toBe(false);
+  expect(isOnlyPhoto({ ingredients: [], steps: [] })).toBe(false);
 });
