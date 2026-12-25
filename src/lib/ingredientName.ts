@@ -3,7 +3,7 @@
  * משמש לרשימת הקניות ולזיהוי המצרכים שמוזכרים בכל שלב.
  */
 import { parseIngredient } from './scale';
-import { normalize } from './search';
+import { normalize } from './normalize';
 import { readUnit } from './units';
 
 /** מידות שבאות בלי מספר */

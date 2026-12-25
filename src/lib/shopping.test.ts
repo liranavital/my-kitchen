@@ -48,6 +48,9 @@ describe('addToList', () => {
   it('keeps the original text when there is no quantity', () => {
     const list = addToList([], ['מלח לפי הטעם']);
     expect(itemLabel(list[0])).toBe('מלח לפי הטעם');
+    // ממתכון קונים מלח, ולא "לפי הטעם"
+    const fromRecipe = addToList([], ['מלח לפי הטעם', 'פטרוזיליה קצוצה לקישוט'], 'שקשוקה');
+    expect(fromRecipe.map(itemLabel)).toEqual(['מלח', 'פטרוזיליה']);
   });
   it('does not merge into an item that was already bought', () => {
     let list = addToList([], ['2 ביצים']);

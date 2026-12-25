@@ -5,7 +5,7 @@ import { isInstruction, splitIngredient, type IngredientParts } from './ingredie
 import { cupsToBuy } from './measure';
 import { isSpiceName } from './pantry';
 import { isHeaderLine, parseIngredient, writeAmount } from './scale';
-import { normalize } from './search';
+import { normalize } from './normalize';
 import { adjustUnit, ratio, readUnit } from './units';
 
 export type AisleId = 'produce' | 'meat' | 'dairy' | 'pantry' | 'spices' | 'other';
@@ -129,7 +129,8 @@ export function mergeLines(list: ShoppingItem[], lines: string[], recipeTitle?: 
         name,
         unit,
         qty,
-        note: qty === null && line.trim() !== name ? line.trim() : undefined,
+        // מה שהיא כתבה בעצמה נשאר כמו שכתבה. ממתכון קונים "פטרוזיליה", לא "פטרוזיליה קצוצה לקישוט"
+        note: !recipeTitle && qty === null && line.trim() !== name ? line.trim() : undefined,
         aisle: aisleOf(name),
         checked: false,
         from: recipeTitle ? [recipeTitle] : [],

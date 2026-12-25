@@ -4,7 +4,7 @@
 import type { Recipe } from '../types';
 import { COMPOUND_HEADS, splitIngredient } from './ingredientName';
 import { isHeaderLine } from './scale';
-import { normalize } from './search';
+import { normalize } from './normalize';
 import { adjustUnit } from './units';
 
 interface Basic {
