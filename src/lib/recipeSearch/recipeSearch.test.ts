@@ -1,0 +1,80 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BookRecipe } from '../../data/recipes';
+import { FIXTURES } from '../../test/fixtures';
+import { searchCollection } from './demo';
+
+const collection: BookRecipe[] = FIXTURES.map((r) => ({ ...r, starter: true }));
+const titles = (q: string) => searchCollection(q, collection).map((f) => f.title);
+
+describe('searchCollection (ideas from the app)', () => {
+  it('finds by name and by ingredient', () => {
+    expect(titles('שוקולד')[0]).toBe('עוגת שוקולד בחושה');
+    expect(titles('עגבניות').length).toBeGreaterThan(0);
+  });
+  it('falls back to any of the words, and to a singular or plural form', () => {
+    expect(titles('עוגת גבינה עם פירות יער')).toContain('עוגת שוקולד בחושה');
+    expect(titles('עוגות')).toContain('עוגת שוקולד בחושה');
+    expect(titles('מרקים')).toContain('מרק עוף צלול');
+  });
+  it('says honestly that there is nothing', () => expect(titles('סושי')).toEqual([]));
+  it('without words, shows all the ideas', () => expect(titles('')).toHaveLength(collection.length));
+  it('gives a full draft, marked as coming from the app, without internal details', () => {
+    const [found] = searchCollection('שוקולד', collection);
+    expect(found.site).toBe('מהרעיונות של האפליקציה');
+    expect(found.url).toBeUndefined();
+    expect(found.recipe!.ingredients!.length).toBeGreaterThan(3);
+    for (const key of ['id', 'starter', 'favorite', 'createdAt', 'updatedAt']) expect(found.recipe).not.toHaveProperty(key);
+  });
+});
+
+describe('pickSearch', () => {
+  beforeEach(() => {
+    vi.resetModules(); // התשובה של השרת נשמרת בזיכרון של המודול
+    vi.stubGlobal('navigator', { onLine: true });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  const server = (handler: (url: string) => Response | Promise<Response>) => {
+    const fetch = vi.fn(async (url: string) => handler(url));
+    vi.stubGlobal('fetch', fetch);
+    return fetch;
+  };
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+  it('uses the web when the server says it is on, and asks only once', async () => {
+    const { pickSearch } = await import('./index');
+    const results = [{ id: '1', title: 'מרק', site: 'אתר', summary: '', url: 'https://a-example.com/1' }];
+    const fetch = server((u) => reply(u.includes('q=') ? { results } : { enabled: true }));
+    expect((await pickSearch()).kind).toBe('web');
+    const search = await pickSearch();
+    expect(await search.search('מרק & עוד')).toEqual(results);
+    expect(fetch.mock.calls.map(([u]) => u)).toEqual(['/api/search', `/api/search?q=${encodeURIComponent('מרק & עוד')}`]);
+  });
+
+  it('uses the ideas of the app when search is off, offline or not answering', async () => {
+    const { pickSearch } = await import('./index');
+    server(() => Promise.reject(new TypeError('offline')));
+    expect((await pickSearch()).kind).toBe('demo');
+    // תקלה זמנית לא נזכרת
+    server(() => reply({ enabled: true }));
+    expect((await pickSearch()).kind).toBe('web');
+    vi.stubGlobal('navigator', { onLine: false });
+    expect((await pickSearch()).kind).toBe('demo');
+  });
+
+  it('stays with the ideas of the app when the server has no key', async () => {
+    const { pickSearch } = await import('./index');
+    server(() => reply({ enabled: false }));
+    expect((await pickSearch()).kind).toBe('demo');
+  });
+
+  it('a failed web search is an error, not an empty list', async () => {
+    const { webSearch } = await import('./web');
+    server(() => reply({ error: 'busy' }, 429));
+    await expect(webSearch.search('מרק')).rejects.toThrow('busy');
+  });
+
+  it('sends her to Google with the right words', async () => {
+    const { googleUrl } = await import('./index');
+    expect(new URL(googleUrl('עוגת גזר')).searchParams.get('q')).toBe('מתכון עוגת גזר');
+  });
+});
