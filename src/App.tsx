@@ -5,6 +5,7 @@ import { useRecipes } from './hooks/useRecipes';
 import { useShoppingList } from './hooks/useShoppingList';
 import { TimersProvider } from './hooks/useTimers';
 import { cookingNow } from './lib/cookProgress';
+import Rescue from './components/Rescue';
 import TabBar, { TAB_ROUTES } from './components/TabBar';
 import TimerDock from './components/TimerDock';
 import { ToastProvider, useToast } from './components/Toast';
@@ -22,11 +23,13 @@ import Welcome, { hasWelcomed } from './screens/welcome/Welcome';
 
 export default function App() {
   return (
-    <ToastProvider>
-      <TimersProvider>
-        <Kitchen />
-      </TimersProvider>
-    </ToastProvider>
+    <Rescue>
+      <ToastProvider>
+        <TimersProvider>
+          <Kitchen />
+        </TimersProvider>
+      </ToastProvider>
+    </Rescue>
   );
 }
 

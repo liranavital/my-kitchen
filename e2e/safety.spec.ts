@@ -154,3 +154,27 @@ test('רשימת הקניות פתוחה בשני חלונות: שום דבר ל
   }
   for (const page of [app, other]) await expect(page.getByRole('checkbox')).toHaveCount(2);
 });
+
+test('תקלה במסך אחד: הסבר רגוע ודרך חזרה, ולא דף ריק', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('mk:welcomed', '1'));
+  await page.goto('/#/shopping');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.evaluate(() => {
+    Intl.DateTimeFormat = class {
+      constructor() {
+        throw new Error('תקלה מכוונת');
+      }
+    } as unknown as typeof Intl.DateTimeFormat;
+    location.hash = '/';
+  });
+  await expect(page.getByRole('alert')).toContainText('המתכונים שלך שמורים');
+  await page.getByRole('button', { name: 'לפתוח את הספר' }).click();
+  await expect(page.locator('.recipe-card').first()).toBeVisible();
+});
+
+test('הקוד לא נטען (טלפון ישן או הורדה שנקטעה): יש הסבר, ולא דף ריק', async ({ page }) => {
+  test.setTimeout(25_000);
+  await page.route('**/assets/*.js', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.locator('.boot')).toHaveCSS('opacity', '1', { timeout: 12_000 });
+});
