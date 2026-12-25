@@ -12,7 +12,7 @@ import { clearCookProgress, getCookProgress, setCookProgress } from '../../lib/c
 import { clearPortion, forServings, servingsText } from '../../lib/portions';
 import { scaleIngredients } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
-import { ingredientsForStep } from '../../lib/stepIngredients';
+import { ingredientsForSteps } from '../../lib/stepIngredients';
 import { cookSteps } from '../../lib/steps';
 import { forTime } from '../../lib/text';
 import { timerAbout } from '../../lib/timerAbout';
@@ -58,7 +58,8 @@ export default function CookingMode({ recipe, servings, onDone, onCooked, onSave
   const finished = index >= steps.length;
   const step = steps[index];
   const durations = useMemo(() => (step ? detectDurations(step.text) : []), [step]);
-  const needed = useMemo(() => (step ? ingredientsForStep(step.text, ingredients) : []), [step, ingredients]);
+  const perStep = useMemo(() => ingredientsForSteps(steps, ingredients), [steps, ingredients]);
+  const needed = perStep[index] ?? [];
 
   const slow = useMemo(() => waitingOf(recipe.steps).overnight || recipe.cookMinutes >= 5 * 60, [recipe]);
   useEffect(() => {

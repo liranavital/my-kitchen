@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORIES } from '../../types';
 import { normalizeRecipe } from '../../lib/recipe';
 import { isHeaderLine, parseIngredient } from '../../lib/scale';
+import { ingredientsForSteps } from '../../lib/stepIngredients';
+import { cookSteps } from '../../lib/steps';
 import { detectDurations } from '../../lib/timers';
 import { COLLECTION, STARTER_RECIPES } from './index';
 
@@ -35,6 +37,12 @@ describe('מתכוני הדוגמה', () => {
     const lines = r.ingredients.filter((l) => !isHeaderLine(l));
     const without = lines.filter((l) => parseIngredient(l).qty === null);
     expect(without.length, without.join(' | ')).toBeLessThanOrEqual(3);
+  });
+
+  // כמות שלא מופיעה בשום שלב נשכחת, וכמות שמופיעה פעמיים נמזגת פעמיים
+  it.each(COLLECTION.map((r) => [r.title, r] as const))('%s: every amount shows under exactly one step', (_, r) => {
+    const lines = r.ingredients.filter((l) => !isHeaderLine(l));
+    expect(ingredientsForSteps(cookSteps(r.steps), r.ingredients).flat().sort()).toEqual([...lines].sort());
   });
 
   it.each(COLLECTION.filter((r) => r.cookMinutes > 0).map((r) => [r.title, r] as const))('%s: has at least one step with a timer', (_, r) => {

@@ -87,21 +87,38 @@ export function splitIngredient(line: string): IngredientParts {
 /** תחילת שם שלא עומדת לבד: "אבקת" יכולה להיות אבקת סוכר או אבקת אפייה. לידה הצורה שכן עומדת לבד ("הריבה") */
 const CONSTRUCT = new Map([
   ['אבקת', ''], ['גרידת', 'גרידה'], ['ריבת', 'ריבה'], ['גבינת', 'גבינה'], ['פירורי', 'פירורים'], ['פרורי', 'פרורים'], ['כרעי', 'כרעיים'], ['שוקי', 'שוקיים'],
-  ['כנפי', 'כנפיים'], ['עלי', ''], ['פרחי', 'פרחים'], ['גרגרי', 'גרגרים'], ['גרגירי', 'גרגירים'], ['פתיתי', 'פתיתים'], ['אגוזי', 'אגוזים'], ['שקדי', 'שקדים'], ['נתחי', 'נתחים'], ['מי', ''],
-  ['גרעיני', 'גרעינים'], ['זרעי', 'זרעים'], ['כדורי', 'כדורים'], ['תפוחי', 'תפוחים'],
+  ['כנפי', 'כנפיים'], ['עלי', ''], ['פרחי', 'פרחים'], ['גרגרי', 'גרגרים'], ['גרגירי', 'גרגירים'], ['גריסי', 'גריסים'], ['פתיתי', 'פתיתים'], ['אגוזי', 'אגוזים'], ['שקדי', 'שקדים'], ['נתחי', 'נתחים'], ['מי', ''],
+  ['גרעיני', 'גרעינים'], ['זרעי', 'זרעים'], ['כדורי', ''], ['קוביות', ''], ['פרוסות', ''], ['תפוחי', 'תפוחים'],
 ]);
-/** "כרעי עוף" הן גם "העוף" */
-const MEAT_CUT = /^(חזה|כרעי|שוקי|כנפי|נתחי|פילה)$/;
-
-/** שמות שהמילה הראשונה שלהם היא גם משהו אחר: תפוח ותפוח אדמה, פלפל אדום ו"מלח ופלפל" */
-const EXCEPTIONS: [name: RegExp, pattern: string][] = [
-  [/^תפוח(ימ)?(?! אדמה)/, 'תפוח(?:ימ)?(?! ה?אדמה)'],
-  [/^פלפל (שחור|לבנ|גרוס|אנגלי)/, 'פלפל(?! ה?(?:אדומ|ירוק|צהוב|כתומ))'],
-  [/^פלפל/, '(?<!מלח ו?ה?)פלפל(?:ימ)?(?! ה?(?:שחור|לבנ|גרוס|אנגלי))'],
+/** גם המילה השנייה לבדה היא המצרך: "הלימון" הוא מיץ הלימון ו"העוף" הוא כרעי העוף. אבל "לחם" הוא לא פירורי לחם, ו"סוכר" הוא לא אבקת סוכר */
+const SECOND_ALONE = /^(?:(?:מיץ|גרידת|קליפת|תמצית|ממרח|סירופ|עלי|גרגרי|גרגירי|מקל|מקלות|גבעולי|שורש|פרחי|כדורי|פתיתי|קוביות(?! מרק)|פרוסות|חזה|כרעי|כרע|שוקי|כנפי|נתחי|נתח|פילה) |אבקת (?!סוכר|אפי+ה|מרק|חלב)|רוטב (?!עגבני|שום|פיצה|בשר)|גבינה (?!לבנה|צהובה|שמנת|קשה|רכה|מגוררת)|סוכר וניל)/;
+/** איך עוד קוראים למצרך בשלבים: "הבשר" הוא הצלי, "הדגים" הם הסלמון, "החלבונים" באים מהביצים */
+const OTHER_NAMES: [name: RegExp, word: string][] = [
+  [/(?:^| )דג(?:ימ)?(?: |$)|^(?:פילה )?(?:סלמונ|דניס|לברק|אמנונ|בקלה|מושט)/, 'דג(?:ימ)?'],
+  [/^(?:צלי|אסאדו|שריר|צלעות|אנטריקוט|כתפ|בקר|כבש|טלה|שפונדרה)(?: |$)/, 'בשר'],
+  [/^(?:פרגיות|כרעימ|שוקימ|כנפימ|שניצלימ?)(?: |$)/, 'עופ'],
+  [/^(?:אבקת|קובי(?:ת|ות)) מרק/, 'אבקת ה?מרק|קובי(?:ת|ות) ה?מרק'],
+  [/^ביצ(?:ה|ימ)(?: |$)/, 'חלבונ(?:ימ)?|חלמונ(?:ימ)?'],
 ];
 
-/** כמו normalize, ו"עגבנייה" כמו "עגבניה" */
-const spell = (text: string) => normalize(text).replace(/([יו])\1/g, '$1');
+/** שמות שהמילה הראשונה שלהם היא גם משהו אחר: תפוח ותפוח אדמה, פלפל אדום ו"מלח ופלפל", מים ו"שמים בסיר", שמן ו"משמנים" */
+const EXCEPTIONS: [name: RegExp, pattern: string][] = [
+  [/^תפוח(ימ)?(?! אדמה)/, 'תפוח(?:ימ)?(?! ה?אדמה)'],
+  [/^פלפל (שחור|לבנ|גרוס|אנגלי)/, 'פלפל(?! ה?(?:אדומ|ירוק|צהוב|כתומ|חריפ))'],
+  [/^פלפל/, '(?<!מלח (?:\\| )?ו?ה?)פלפל(?:ימ)?(?! ה?(?:שחור|לבנ|גרוס|אנגלי))'],
+  [/^מימ( |$)/, '(?<!ש|של)מימ'],
+  [/^(שמנ|קמח)( |$)/, '$1|(?<!מ)$1ימ'],
+  [/^אגוז מוסקט/, 'אגוז ה?מוסקט|מוסקט'],
+];
+/** "אבקת סוכר", "רסק עגבניות", "ציר עוף", "שמן שומשום": המילה השנייה היא חלק משם של מצרך אחר */
+const PART_OF_OTHER = '(?:(?=ו)|(?<!(?<![א-ת])(?:[והבלמש]*(?:אבקת|רסק|פירורי|פרורי|תמצית|ריבת|ממרח|גרעיני|זרעי|חמאת)|ו?ה?(?:רוטב|ציר|מרק|סירופ)) ))';
+/** "אבקת הפודינג" היא הפודינג עצמו */
+const POWDER = /^(?:פודינג|קקאו|גלטינ|קינמונ)$/;
+const PRESSED = /^(?:קוקוס|שומשומ|שקדימ|בוטנימ|תירס|תפוחימ|אורז|סויה|מצה)$/;
+const PRESSED_INTO = '(?<!(?:שמנ|חלב|קמח|חומצ|קרמ) ה?)';
+
+/** כמו normalize, ו"עגבנייה" כמו "עגבניה". פסיק ונקודה נשארים כ-|, כי "אבקת אפייה, סוכר" הם שני מצרכים */
+export const spell = (text: string): string => normalize(text.replace(/[,.;:!?()]/g, ' | ')).replace(/([יו])\1/g, '$1').replace(/תפוא(?![א-ת])/g, 'תפוחי אדמה');
 
 /** המילה ביחיד וברבים, ולא כל מה שמתחיל כמוה: "שמן" הוא לא "שמנת", ו"חלב" הוא לא "חלבונים" */
 function forms(word: string): string {
@@ -109,25 +126,57 @@ function forms(word: string): string {
   const endings = ending === 'ה' ? 'ה|ת|ות|ימ' : ending === 'ות' ? 'ות|ה|ת|' : ending === 'ימ' ? 'ימ|ה|ת|ות|' : 'ימ|ות|';
   return `${stem}(?:${endings})`;
 }
+const special = (name: string): string | undefined => {
+  const found = EXCEPTIONS.find(([re]) => re.test(name));
+  return found && found[1].replaceAll('$1', name.split(' ')[0]);
+};
 
-/** אותם שמות נבדקים מול כל שורה בספר, ולכן כל תבנית נבנית פעם אחת */
-const patterns = new Map<string, RegExp | null>();
-
-function patternFor(name: string): RegExp | null {
-  const known = patterns.get(name);
-  if (known !== undefined) return known;
-  const [first, second] = spell(name).replace(/[^א-תa-z0-9 ]/g, ' ').split(' ').filter((w) => w.length >= 2);
-  const typed = name.trim().split(/\s+/)[0];
-  const alone = CONSTRUCT.get(typed);
-  const words =
-    alone !== undefined && second
-      ? [`${typed === 'תפוחי' ? 'תפוחי?' : spell(typed)} ה?${forms(second)}`, second !== 'אדמה' && alone && spell(alone), MEAT_CUT.test(typed) && forms(second)]
-      : [first && (EXCEPTIONS.find(([re]) => re.test(spell(name)))?.[1] ?? forms(first)), MEAT_CUT.test(typed) && second && forms(second)];
-  const options = words.filter(Boolean).join('|');
-  const pattern = options ? new RegExp(`(?<![א-ת])ו?(?:כש|ש)?[בכלמ]?ה?(?:${options})(?![א-ת])`) : null;
-  patterns.set(name, pattern);
-  return pattern;
+/** מה מבדיל בין "מים רותחים" ל"מים קרים" ובין גבינה לבנה לצהובה. "קצוץ" ו"מגורר" לא מבדילים */
+export function qualifiersOf(line: string): string[] {
+  const p = parseIngredient(line);
+  const words = p.rest.slice(p.unit.length).split(/[,،+(]/)[0].trim().split(/\s+/);
+  const cut = words.findIndex((w, i) => i > 0 && INSTRUCTION.test(w));
+  return words.slice(1, cut > 0 ? cut : undefined).filter((w) => /^(?:רותח|קר|פושר|חמ?)(?:ים|ות|ה|ם)?$/.test(w) || !isDescriptor(w, words[0]));
 }
 
+/** אותם שמות נבדקים מול כל שורה בספר, ולכן כל תבנית נבנית פעם אחת */
+const patterns = new Map<string, (RegExp | null)[]>();
+
+/** שלוש תבניות, מהמדויקת לכללית: השם המלא, המילה הראשונה, ודרך אחרת לומר אותו */
+function patternsFor(name: string, qualifiers: string[]): (RegExp | null)[] {
+  const key = [name, ...qualifiers].join('|');
+  const known = patterns.get(key);
+  if (known) return known;
+  const typed = name.trim().replace(/^תפוח(?= אדמה)/, 'תפוחי').replace(/^(מיץ|גרידה|קליפה) (?:של |מ(?:חצי )?(?=לימון|ליים|תפוז|אשכולית))/, '$1 ');
+  const words = spell(typed).replace(/[^א-תa-z0-9 ]/g, ' ').split(' ').filter((w) => w.length >= 2);
+  const [first, second] = words;
+  const head = typed.split(/\s+/)[0];
+  // "הרוטב" הוא בדרך כלל מה שבסיר, ולא רוטב הסויה
+  const alone = second && (head === 'רוטב' && SECOND_ALONE.test(typed) ? '' : CONSTRUCT.get(head));
+  const full = alone !== undefined && second ? `${head === 'תפוחי' ? 'תפוחי?' : spell(head)} ה?${forms(second)}` : '';
+  const main = !first ? '' : full ? (second !== 'אדמה' && alone && (special(spell(alone)) ?? spell(alone))) || '' : (special(words.join(' ')) ?? forms(first));
+  const more = qualifiers.map(spell).filter((w) => /^[א-ת]{2,}$/.test(w)).map(forms);
+  const other = [second && SECOND_ALONE.test(typed) && (special(second) ?? forms(second)), ...OTHER_NAMES.filter(([re]) => re.test(words.join(' '))).map(([, word]) => word)].filter(Boolean).join('|');
+  const before = (word = '') => (POWDER.test(word) ? '' : PART_OF_OTHER) + (PRESSED.test(word) ? PRESSED_INTO : '');
+  const build = (options: string, guard = '') => (options ? new RegExp(`${guard}(?<![א-ת])ו?(?:כש|ש)?[בכלמ]?ה?(?:${options})(?![א-ת])`, 'g') : null);
+  const built = [build(full || (main && more.length ? `(?:${main}) ה?(?:${more.join('|')})` : '')), build(main, before(first)), build(other, before(second))];
+  patterns.set(key, built);
+  return built;
+}
+
+export interface Mention {
+  start: number;
+  end: number;
+  /** 0: השם המלא ("אבקת סוכר", "מים קרים"). 1: המילה הראשונה ("המים"). 2: דרך אחרת ("הלימון" ולא "מיץ הלימון") */
+  level: number;
+}
+
+/** איפה המצרך מוזכר בטקסט שעבר spell */
+export const findMentions = (text: string, name: string, qualifiers: string[] = []): Mention[] =>
+  patternsFor(name, qualifiers).flatMap((re, level) => (re ? [...text.matchAll(re)].map((m) => ({ start: m.index, end: m.index + m[0].length, level })) : []));
+
 /** האם שם המצרך מוזכר בטקסט (עם אותיות שימוש: "והבצל", "בשמן") */
-export const mentions = (text: string, name: string): boolean => patternFor(name)?.test(spell(text)) ?? false;
+export const mentions = (text: string, name: string): boolean => {
+  const spelled = spell(text);
+  return patternsFor(name, []).some((re) => re !== null && spelled.search(re) >= 0);
+};
