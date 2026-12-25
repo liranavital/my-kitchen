@@ -3,15 +3,12 @@
  * Cloudflare Pages Function: POST /api/scan
  * מגדירים ב-Cloudflare (Settings → Variables and Secrets): ANTHROPIC_API_KEY, ואופציונלית SCAN_CODE.
  */
+import { fromOurApp, json } from '../../server/http';
 import { scanRecipe, type ScanEnv } from '../../server/scanRecipe';
-
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
 export const onRequestPost: PagesFunction<ScanEnv> = async ({ request, env }) => {
   // אותו מקור בלבד – כדי שאתרים אחרים לא ישתמשו במפתח
-  const origin = request.headers.get('origin');
-  if (origin && origin !== new URL(request.url).origin) return json({ error: 'forbidden' }, 403);
+  if (!fromOurApp(request)) return json({ error: 'forbidden' }, 403);
 
   let body: unknown;
   try {

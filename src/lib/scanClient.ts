@@ -1,5 +1,6 @@
 /** צד הטלפון של צילום מתכון: הקטנת התמונות, שליחה ל-/api/scan והסבר פשוט כשלא מצליח */
 import type { CategoryId, RecipeDraft } from '../types';
+import { toJpeg } from './image';
 
 export interface ScannedRecipe {
   readable: boolean;
@@ -65,31 +66,10 @@ export class ScanError extends Error {
   }
 }
 
-/** מספיק גדולה כדי לקרוא כתב יד, אבל קלה לשליחה ולשרת */
-const LONGEST_SIDE = 1400;
-const QUALITY = 0.8;
-
-/** תמונה לסריקה */
-export function prepareImage(file: File): Promise<{ dataUrl: string; media_type: string; data: string }> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, LONGEST_SIDE / Math.max(img.width, img.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
-      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      const dataUrl = canvas.toDataURL('image/jpeg', QUALITY);
-      resolve({ dataUrl, media_type: 'image/jpeg', data: dataUrl.slice(dataUrl.indexOf(',') + 1) });
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error('לא הצלחתי לפתוח את התמונה. אפשר לנסות תמונה אחרת.'));
-    };
-    img.src = url;
-  });
+/** תמונה לסריקה: מספיק גדולה כדי לקרוא כתב יד, אבל קלה לשליחה ולשרת */
+export async function prepareImage(file: File): Promise<{ dataUrl: string; media_type: string; data: string }> {
+  const dataUrl = await toJpeg(file, 1400, 0.8);
+  return { dataUrl, media_type: 'image/jpeg', data: dataUrl.slice(dataUrl.indexOf(',') + 1) };
 }
 
 export async function scanImages(images: { media_type: string; data: string }[]): Promise<ScannedRecipe> {
