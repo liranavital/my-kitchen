@@ -1,5 +1,6 @@
 import { formatQuantity } from '../lib/scale';
 import Icon from './Icon';
+import Words from './Words';
 
 /** כמה מנות? פלוס ומינוס, או חצי וכפול בלחיצה. הכמויות של המצרכים מתעדכנות מיד */
 export default function ServingsControl({ base, value, onChange }: { base: number; value: number; onChange: (n: number) => void }) {
@@ -16,7 +17,9 @@ export default function ServingsControl({ base, value, onChange }: { base: numbe
           <Icon name="minus" size={28} />
         </button>
         <div className="servings-value" role="status">
-          <strong>{formatQuantity(value)}</strong> {value === 1 ? 'מנה' : 'מנות'}
+          <strong>
+            <Words>{formatQuantity(value)}</Words>
+          </strong> {value === 1 ? 'מנה' : 'מנות'}
         </div>
         <button className="round-btn" onClick={() => onChange(Math.floor(value) + 1)} disabled={value >= 200} aria-label="יותר מנות">
           <Icon name="plus" size={28} />
@@ -31,7 +34,7 @@ export default function ServingsControl({ base, value, onChange }: { base: numbe
       </div>
       {value !== base && (
         <p className="hint center">
-          הכמויות כאן ל-{formatQuantity(value)} מנות. במתכון כתוב {formatQuantity(base)}.
+          <Words>{`הכמויות כאן ל-${formatQuantity(value)} מנות. במתכון כתוב ${formatQuantity(base)}.`}</Words>
         </p>
       )}
     </div>

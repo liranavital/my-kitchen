@@ -1,3 +1,4 @@
+import Words from './Words';
 import { useState } from 'react';
 import { savedTicks, saveTicks } from '../lib/portions';
 import { isHeaderLine, scaleIngredients, splitAtAmount } from '../lib/scale';
@@ -39,9 +40,13 @@ export function IngredientText({ line }: { line: string }) {
   const [before, amount, after] = splitAtAmount(line) ?? [line, '', ''];
   return (
     <>
-      {before}
-      {amount && <strong>{amount}</strong>}
-      {after}
+      <Words>{before}</Words>
+      {amount && (
+        <strong>
+          <Words>{amount}</Words>
+        </strong>
+      )}
+      <Words>{after}</Words>
     </>
   );
 }

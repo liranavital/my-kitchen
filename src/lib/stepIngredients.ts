@@ -2,6 +2,7 @@ import { mentions, splitIngredient } from './ingredientName';
 import { isSpiceName } from './pantry';
 import { isHeaderLine } from './scale';
 import { aisleOf } from './shopping';
+import { adjustUnit } from './units';
 
 interface Line {
   text: string;
@@ -39,16 +40,30 @@ function groupIn(step: string, lines: Line[]): (line: Line) => boolean {
   };
 }
 
+const oneOf = (line: Line) => adjustUnit(line.name, 1);
+
+/**
+ * ביצים לבצק וביצה להברשה: בלישה רואים רק את הראשונות.
+ * מבין שורות של אותו מצרך נשארות אלה מהקבוצה שהשלב מזכיר ממנה הכי הרבה מצרכים אחרים.
+ */
+function fromRightGroup(line: Line, mentioned: Line[]): boolean {
+  const same = mentioned.filter((l) => oneOf(l) === oneOf(line));
+  if (same.length < 2) return true;
+  const others = (group: string) => mentioned.filter((l) => l.group === group && !same.includes(l)).length;
+  return others(line.group) === Math.max(...same.map((l) => others(l.group)));
+}
+
 /** אילו שורות מצרכים (כבר מחושבות לפי מנות) צריך בשלב הזה. מוצגות מתחת לשלב במצב בישול */
 export function ingredientsForStep(step: string, scaledIngredients: string[]): string[] {
   const lines = linesOf(scaledIngredients);
   const inGroup = groupIn(step, lines);
   const whole = lines.filter(inGroup);
+  const mentioned = lines.filter((l) => l.name && mentions(step, l.name));
   const seen = new Set(whole.map((l) => l.name));
   return lines
     .filter((line) => {
       if (whole.includes(line)) return true;
-      if (!line.name || seen.has(line.name) || !mentions(step, line.name)) return false;
+      if (!mentioned.includes(line) || seen.has(line.name) || !fromRightGroup(line, mentioned)) return false;
       seen.add(line.name);
       return true;
     })

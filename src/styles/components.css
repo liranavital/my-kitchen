@@ -717,6 +717,9 @@ html:has(.sheet-foot) .toast {
   gap: 8px;
   margin-top: 14px;
 }
+.servings .hint {
+  margin-top: 12px;
+}
 .ingredients li + li {
   border-top: 1.5px solid var(--separator);
 }

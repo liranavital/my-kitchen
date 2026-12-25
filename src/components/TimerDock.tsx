@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { navigate, type Route } from '../hooks/useHashRoute';
 import { useTimers } from '../hooks/useTimers';
 import { formatClock, remainingSeconds, type KitchenTimer } from '../lib/timers';
-import { keepNumbers } from '../lib/text';
 import Icon from './Icon';
 import Portal from './Portal';
 import Sheet from './Sheet';
+import Words from './Words';
 import { useToast } from './Toast';
 import './timers.css';
 
@@ -144,7 +144,7 @@ function TimeIsUp({ timers, onStop, onMore, onBack }: { timers: KitchenTimer[]; 
           <h2>הזמן נגמר!</h2>
           {timers.map((t) => (
             <p key={t.id}>
-              {keepNumbers(t.about ?? t.label)}
+              <Words>{t.about ?? t.label}</Words>
               {t.detail && <strong>{t.detail}</strong>}
             </p>
           ))}

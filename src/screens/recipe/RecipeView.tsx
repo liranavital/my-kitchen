@@ -19,11 +19,11 @@ import { savedTicks } from '../../lib/portions';
 import { scaleIngredients } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
 import { cookSteps } from '../../lib/steps';
-import { keepNumbers } from '../../lib/text';
 import { formatMinutes } from '../../lib/timers';
 import { timeLabel, timeParts, waitingOf } from '../../lib/waiting';
 import AddToShopping from './AddToShopping';
 import ShareSheet from './ShareSheet';
+import Words from '../../components/Words';
 import './recipe.css';
 
 interface Props {
@@ -136,7 +136,9 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
                 </span>
                 <div>
                   {step.section && step.section !== steps[i - 1]?.section && <h3>{step.section}</h3>}
-                  <p>{keepNumbers(step.text)}</p>
+                  <p>
+                    <Words>{step.text}</Words>
+                  </p>
                 </div>
               </li>
             ))}

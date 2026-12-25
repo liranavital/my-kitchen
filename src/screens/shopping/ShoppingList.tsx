@@ -3,6 +3,7 @@ import Icon from '../../components/Icon';
 import KitchenHeader from '../../components/KitchenHeader';
 import { useToast } from '../../components/Toast';
 import WhatsAppIcon from '../../components/WhatsAppIcon';
+import Words from '../../components/Words';
 import { navigate } from '../../hooks/useHashRoute';
 import type { ShoppingApi } from '../../hooks/useShoppingList';
 import { sceneUrl } from '../../lib/art';
@@ -68,7 +69,7 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
                       <input type="checkbox" checked={i.checked} onChange={() => list.toggle(i.id)} />
                       <span className="ing-check" aria-hidden="true" />
                       <span className="ing-text">
-                        {itemLabel(i)}
+                        <Words>{itemLabel(i)}</Words>
                         {i.from.length > 0 && <small>{i.from.join(', ')}</small>}
                       </span>
                     </label>

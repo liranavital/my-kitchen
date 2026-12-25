@@ -84,6 +84,8 @@ test.describe('טלפון חדש', () => {
     await sheet.getByRole('button', { name: 'להחזיר לספר' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'המתכונים שלך חזרו לספר' })).toBeVisible();
     await expect(page.locator('.recipe-card', { hasText: 'הקציצות של פרח' })).toHaveCount(1);
+    // החלון שנסגר יורד גם מההיסטוריה, וזה קורה רגע אחר כך
+    await expect.poll(() => page.evaluate(() => (history.state as { layers?: number } | null)?.layers ?? 0)).toBe(0);
     await page.reload();
     await expect(page.locator('.recipe-card', { hasText: 'הקציצות של פרח' })).toHaveCount(1);
   });

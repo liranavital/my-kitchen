@@ -14,13 +14,14 @@ import { formatQuantity, scaleIngredients } from '../../lib/scale';
 import { hasAmount } from '../../lib/stepAmounts';
 import { ingredientsForStep } from '../../lib/stepIngredients';
 import { cookSteps } from '../../lib/steps';
-import { forTime, keepNumbers } from '../../lib/text';
+import { forTime } from '../../lib/text';
 import { timerAbout } from '../../lib/timerAbout';
 import { detectDurations, formatMinutes, type DetectedDuration } from '../../lib/timers';
 import type { VoiceCommand } from '../../lib/voice';
 import { waitingOf } from '../../lib/waiting';
 import CookFinish from './CookFinish';
 import TimerSheet from './TimerSheet';
+import Words from '../../components/Words';
 import './cook.css';
 
 interface Props {
@@ -142,7 +143,7 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
         </button>
         <p className="cook-count" role="status">
           שלב <strong>{index + 1}</strong> מתוך {steps.length}
-          {factor !== 1 && ` · ${formatQuantity(servings)} מנות`}
+          {factor !== 1 && <Words>{` · ${formatQuantity(servings)} מנות`}</Words>}
         </p>
       </header>
       <div className="cook-progress" aria-hidden="true">
@@ -155,7 +156,9 @@ export default function CookingMode({ recipe, servings, onCooked, onSaveNotes, o
       <div key={index} className="cook-step" onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })} onTouchEnd={onTouchEnd}>
         <article className={`turn-${direction}`} aria-live="polite">
           {step.section && <h2>{step.section}</h2>}
-          <p className={`cook-text ${step.text.length > 170 ? 'long' : ''}`}>{keepNumbers(step.text)}</p>
+          <p className={`cook-text ${step.text.length > 170 ? 'long' : ''}`}>
+            <Words>{step.text}</Words>
+          </p>
           {factor !== 1 && hasAmount(step.text, recipe.ingredients) && <p className="hint">הכמות שכתובה בשלב הזה היא ל-{recipe.servings} מנות.</p>}
           {needed.length > 0 && (
             <ul className="cook-needed" aria-label="מה צריך בשלב הזה">

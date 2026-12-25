@@ -3,3 +3,11 @@ export const keepNumbers = (text: string): string => text.replace(/(\d)([-–])(
 
 /** "ל-20 דקות", אבל "לשעה וחצי" */
 export const forTime = (time: string): string => (/^\d/.test(time) ? `ל-${time}` : `ל${time}`);
+
+const FRACTION = '[½¼¾⅓⅔⅛]';
+const NUMBER = `(?:(?:\\d[\\d.,]*)?${FRACTION}|\\d[\\d.,]*)`;
+/** מספר או טווח שיש בו גם שבר וגם ספרה. "½" לבד לא יכול להתהפך */
+const MIXED = new RegExp(`((?=[\\d.,\\u2060–-]*${FRACTION})(?!${FRACTION}(?![–-]\\d))${NUMBER}(?:\\u2060?[–-]\\u2060?${NUMBER})?)`);
+
+/** מפריד את המספרים שיש בהם שבר ("3½", "1-1½") משאר הטקסט: במקומות האי-זוגיים נמצאים המספרים */
+export const splitFractions = (text: string): string[] => text.split(MIXED);
