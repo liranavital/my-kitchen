@@ -48,7 +48,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
   const cooked = cookedSummary(recipe.cookedCount, recipe.lastCooked);
   const steps = cookSteps(recipe.steps);
   const waiting = waitingOf(recipe.steps);
-  const parts = timeParts(recipe, waiting.minutes);
+  const parts = timeParts(recipe, waiting);
   const progress = getCookProgress(recipe.id);
   const resumeAt = progress && progress.step < steps.length ? progress.step : 0;
   const path = `/recipe/${encodeURIComponent(recipe.id)}`;
