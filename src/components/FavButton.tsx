@@ -9,7 +9,7 @@ export default function FavButton({ on, title, onToggle }: { on: boolean; title:
   return (
     <button
       className={`fav-btn ${on ? 'on' : ''} ${on && popped ? 'pop' : ''}`}
-      aria-label={on ? `${title}: להוריד מהאהובים` : `${title}: להוסיף לאהובים`}
+      aria-label={on ? `${title}: להוציא מהאהובים` : `${title}: להוסיף לאהובים`}
       aria-pressed={on}
       onAnimationEnd={() => setPopped(false)}
       onClick={(e) => {

@@ -20,7 +20,7 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
 
   const clear = (removed: typeof items, run: () => void) => {
     run();
-    toast(removed.length === 1 ? 'דבר אחד ירד מהרשימה' : `${removed.length} דברים ירדו מהרשימה`, { label: 'להחזיר', onClick: () => list.putBack(removed) });
+    toast(removed.length === 1 ? 'דבר אחד יצא מהרשימה' : `${removed.length} דברים יצאו מהרשימה`, { label: 'להחזיר', onClick: () => list.putBack(removed) });
   };
 
   return (
@@ -81,7 +81,7 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
           <div className="shop-actions">
             {bought.length > 0 && (
               <button className="btn btn-olive btn-xl" onClick={() => clear(bought, list.clearChecked)}>
-                <Icon name="check" /> להוריד את מה שקניתי
+                <Icon name="check" /> להוציא את מה שקניתי
               </button>
             )}
             {left > 0 && (

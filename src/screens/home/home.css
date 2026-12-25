@@ -175,6 +175,21 @@
   box-shadow: var(--shadow-1);
 }
 
+/* תזכורת לשלוח עותק */
+.copy-reminder {
+  margin-top: 20px;
+  padding: 16px 18px 12px;
+  border-radius: var(--r-lg);
+  background: var(--gold-soft);
+}
+.copy-reminder > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin-top: 12px;
+}
+
 /* בישול שנקטע באמצע */
 .resume {
   display: flex;

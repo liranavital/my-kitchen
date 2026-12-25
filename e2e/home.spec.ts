@@ -34,3 +34,24 @@ test('בזמן חיפוש התוצאות עולות לראש המסך, והכו�
   await app.getByRole('button', { name: 'למחוק' }).click();
   await expect(app.getByRole('heading', { level: 1 })).toBeVisible();
 });
+
+test('כשיש מה לאבד הבית מזכיר לשלוח עותק, ו"לא עכשיו" משתיק', async ({ app }) => {
+  const reminder = app.getByText('כדאי לשלוח עותק');
+  await expect(reminder).toHaveCount(0);
+  for (let i = 1; i <= 5; i++) {
+    await go(app, `/new/mine-${i}`);
+    await app.getByLabel('איך קוראים למתכון?').fill(`מתכון שלי ${i}`);
+    await app.getByRole('button', { name: 'לשמור בספר' }).click();
+    await expect(app.getByRole('heading', { level: 1, name: `מתכון שלי ${i}` })).toBeVisible();
+  }
+  await go(app, '/');
+  await expect(reminder).toContainText('5 מתכונים שלך');
+  await app.getByRole('button', { name: 'לשלוח עותק' }).click();
+  await expect(app.getByRole('heading', { level: 1 })).toHaveText('הגדרות');
+  await go(app, '/');
+  await app.getByRole('button', { name: 'לא עכשיו' }).click();
+  await expect(reminder).toHaveCount(0);
+  await app.reload();
+  await expect(app.locator('.recipe-card').first()).toBeVisible();
+  await expect(reminder).toHaveCount(0);
+});

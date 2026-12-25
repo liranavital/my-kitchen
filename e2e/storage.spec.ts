@@ -150,7 +150,7 @@ test('עותק שנשלח מחזיר הכול לטלפון חדש: תמונה, �
   await saveRecipe(app, 'הקציצות של סבתא');
   await go(app, '/');
   await card(app, 'הקציצות של סבתא').getByRole('button', { name: /להוסיף לאהובים/ }).click();
-  await expect(card(app, 'הקציצות של סבתא').getByRole('button', { name: /להוריד מהאהובים/ })).toBeVisible();
+  await expect(card(app, 'הקציצות של סבתא').getByRole('button', { name: /להוציא מהאהובים/ })).toBeVisible();
 
   await go(app, '/settings');
   await expect(app.getByText('עוד לא שלחת עותק')).toBeVisible();
@@ -178,7 +178,7 @@ test('עותק שנשלח מחזיר הכול לטלפון חדש: תמונה, �
   await app.reload();
   await go(app, '/');
   const back = card(app, 'הקציצות של סבתא');
-  await expect(back.getByRole('button', { name: /להוריד מהאהובים/ })).toBeVisible();
+  await expect(back.getByRole('button', { name: /להוציא מהאהובים/ })).toBeVisible();
   await expect(back.locator('img[src^="data:image/"]')).toBeVisible();
   await back.getByRole('button').first().click();
   await expect(app.getByText('הסוד: סודה')).toBeVisible();

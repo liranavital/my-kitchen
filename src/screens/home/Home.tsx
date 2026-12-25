@@ -11,17 +11,17 @@ import { navigate } from '../../hooks/useHashRoute';
 import { useNow } from '../../hooks/useNow';
 import { useSessionState } from '../../hooks/useSessionState';
 import { categoryArt } from '../../lib/art';
+import { isHers } from '../../lib/backup';
 import { cookingNow } from '../../lib/cookProgress';
 import { draftName, unfinishedRecipes, type StoredDraft } from '../../lib/drafts';
 import { hebrewDateLabel, isQuietDay } from '../../lib/hebcal';
 import { suggestForToday } from '../../lib/recommend';
 import { searchRecipes } from '../../lib/search';
 import { greetingFor, hanukkahCandlesTonight, skySlot } from '../../lib/sky';
+import CopyReminder from './CopyReminder';
 import KitchenWindow from './KitchenWindow';
 import SearchResults from './SearchResults';
 import './home.css';
-
-const isHers = (r: Recipe) => !r.id.startsWith('seed-');
 
 export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[]; onToggleFavorite: (r: Recipe) => void }) {
   const [query, setQuery] = useSessionState('mk:query', '');
@@ -122,6 +122,9 @@ export default function Home({ recipes, onToggleFavorite }: { recipes: Recipe[];
               </span>
             </button>
           )}
+
+          {/* דבר אחד בכל פעם: קודם מה שבאמצע */}
+          {cooking.length === 0 && !unfinished && !quiet && <CopyReminder recipes={recipes} />}
 
           <h2 className="section-title">כל המתכונים</h2>
           {recipes.length > 0 ? (
