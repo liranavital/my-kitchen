@@ -76,9 +76,10 @@ function transition(update: () => void, dir: Direction) {
 }
 
 export function useHashRoute(): Route {
-  const [route, setRoute] = useState<Route>(() => parseHash(location.hash));
+  const [opened] = useState(() => location.hash);
+  const [route, setRoute] = useState<Route>(() => parseHash(opened));
   useEffect(() => {
-    let lastHash = location.hash;
+    let lastHash = opened;
     // חזרה לרשימה חוזרת לאותו מקום שבו היא עמדה. הדפדפן לא יודע לעשות את זה לבד כשהמסך מצויר מחדש
     history.scrollRestoration = 'manual';
     const scrolledTo = new Map<string, number>();
@@ -109,13 +110,18 @@ export function useHashRoute(): Route {
     window.addEventListener('hashchange', onPop);
     window.addEventListener('popstate', onPop);
     window.addEventListener(ROUTE_EVENT, onNav);
+    // הכתובת השתנתה אחרי שהמסך צויר ולפני שהתחלנו להקשיב. בלי זה היא הייתה נשארת במסך הראשון
+    if (location.hash !== lastHash) {
+      lastHash = location.hash;
+      setRoute(parseHash(lastHash));
+    }
     return () => {
       unwatch();
       window.removeEventListener('hashchange', onPop);
       window.removeEventListener('popstate', onPop);
       window.removeEventListener(ROUTE_EVENT, onNav);
     };
-  }, []);
+  }, [opened]);
   return route;
 }
 

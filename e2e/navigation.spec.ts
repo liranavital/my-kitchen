@@ -163,3 +163,18 @@ test('רענון בזמן צלצול מעל חיפוש: חזרה עוצרת את
   await expect(alert).toBeHidden();
   await expect(app.getByRole('searchbox')).toHaveValue('עוגה');
 });
+
+test('מעבר למסך אחר ברגע שבו האפליקציה רק נפתחת לא הולך לאיבוד', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mk:welcomed', '2');
+    // המסך כבר מצויר, אבל האפליקציה עוד לא התחילה להקשיב לכתובת
+    const drawn = new MutationObserver(() => {
+      if (!document.querySelector('main.app')) return;
+      drawn.disconnect();
+      location.hash = '/shopping';
+    });
+    drawn.observe(document, { subtree: true, childList: true });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('קניות');
+});

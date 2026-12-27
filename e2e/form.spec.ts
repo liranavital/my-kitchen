@@ -46,6 +46,8 @@ test('יציאה באמצע כתיבה לא מאבדת כלום', async ({ app }
   await app.getByLabel('איך קוראים למתכון?').fill('מרק של אמצע הלילה');
   await app.getByLabel('מצרך 1', { exact: true }).fill('בצל');
   await app.getByRole('button', { name: 'חזרה' }).click();
+  // היציאה לבדה שמרה. רענון לפני שהכתיבה הגיעה לדיסק היה קוטע אותה
+  await draftSaved(app, 'מרק של אמצע הלילה');
   await app.reload();
   await go(app, '/add');
   await app.getByRole('button', { name: /מרק של אמצע הלילה/ }).first().click();
