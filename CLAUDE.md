@@ -7,8 +7,8 @@
 ```bash
 npm ci              # התקנה
 npm run dev         # שרת מקומי, כולל /api
-npm run check       # בדיקות יחידה + בנייה. חייב להיות ירוק לפני כל commit
-npm run test:e2e    # בדיקות מסך (Playwright), על הגרסה הבנויה
+npm run check       # ESLint + בדיקות יחידה + בנייה. חייב להיות ירוק לפני כל commit
+npm run test:e2e    # בדיקות מסך (Playwright), על הגרסה הבנויה, ב-Chromium וב-WebKit
 ```
 
 ## מבנה
@@ -55,9 +55,12 @@ server/               לוגיקת שרת טהורה, נבדקת ב-Vitest
   pageLines.ts        הופך דף לשורות, על בסיס html.ts. pageData.ts מתכון שמוחבא בנתונים של הדף
   scanRecipe.ts       מתכון מצילום, עם Claude. searchRecipes.ts חיפוש ברשת, כשיש מפתח
   http.ts             תשובות ובדיקת מקור לפונקציות. devApi.ts מריץ אותן גם ב-npm run dev
+  pagesHeaders.ts     שולח את הכותרות מ-public/_headers גם ב-npm run preview ובבדיקות המסך
   pages.fixtures.ts   דפים לדוגמה, במבנים של אתרים אמיתיים. הכול הומצא כאן
 functions/api/        מעטפת דקה ל-Cloudflare Pages Functions
 e2e/                  בדיקות Playwright. audit.ts בודק ניגודיות, חיתוך וגודל כפתורים בכל מסך (layout, states)
+.claude/hooks/        חוסם עצירת תהליכים לפי שם: המחשב משותף עם פרויקט אחר
+docs/                 roadmap.json מה נשאר, feedback.md מה אמא אמרה, mom-test.md איך שואלים אותה, RELEASE.md הוצאת גרסה
 scripts/              אייקונים (npm run icons) וצילומי מסך לדוח (npm run screenshots)
 ```
 

@@ -9,18 +9,50 @@ permissions:
   contents: read
 
 jobs:
-  test-and-build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Unit tests and build
+      - name: Lint, unit tests, build and types
         run: npm run check
+
+  screens:
+    name: screens (${{ matrix.browser }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # כישלון באחד לא מסתיר את מה שקורה בשני
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            os: ubuntu-latest
+          # המנוע של האייפון שלה. על Mac, כי שם הוא מצייר את המסך כמו באייפון (בריפו פתוח זה חינם)
+          - browser: webkit
+            os: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
       - name: Install browser
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Screen tests
-        run: npm run test:e2e
+        run: npm run test:e2e -- --project=${{ matrix.browser }}
+
+  # השם הזה הוא הבדיקה שהגנת הענפים ב-GitHub דורשת לפני מיזוג, ולכן הוא מסכם את כל השאר
+  test-and-build:
+    runs-on: ubuntu-latest
+    needs: [check, screens]
+    # בלי זה, כישלון למעלה היה מדלג על הבדיקה הזו, ו-GitHub מתייחס לדילוג כאל הצלחה
+    if: always()
+    steps:
+      - name: Everything passed
+        run: test "${{ needs.check.result }} ${{ needs.screens.result }}" = "success success"
