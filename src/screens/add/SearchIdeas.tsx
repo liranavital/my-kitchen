@@ -25,6 +25,7 @@ interface Props {
 /** חיפוש רעיון. ברשת כשהוא מופעל, ואחרת במתכונים של האפליקציה, ותמיד אומרים מאיפה הם */
 export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) {
   const [query, setQuery] = useSessionState('mk:ideaQuery', '');
+  /** מה שביקשה לחפש ב"לחפש" או בכפתור של מאכל */
   const [asked, setAsked] = useState(query);
   const [engine, setEngine] = useState<RecipeSearch | null>(null);
   const [webFailed, setWebFailed] = useState(false);
@@ -33,12 +34,17 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
 
   useEffect(() => void pickSearch().then(setEngine), []);
 
+  const demo = engine?.kind === 'demo';
+  // המתכונים של האפליקציה נמצאים בטלפון, ולכן מחפשים תוך כדי כתיבה, גם את מה שהוקלד לפני שהחיפוש היה מוכן.
+  // ברשת מחכים ל"לחפש"
+  const searched = demo ? query : asked;
+
   useEffect(() => {
     if (!engine) return;
     let alive = true;
     setResults(null);
-    if (engine.kind === 'web' && !asked.trim()) return;
-    engine.search(asked).then(
+    if (engine.kind === 'web' && !searched.trim()) return;
+    engine.search(searched).then(
       (r) => alive && setResults(r),
       (err) => {
         if (!alive) return;
@@ -51,7 +57,7 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
     return () => {
       alive = false;
     };
-  }, [engine, asked]);
+  }, [engine, searched]);
 
   const inBook = useMemo(() => new Map(recipes.map((r) => [normalize(r.title), r.id])), [recipes]);
   const ask = (q: string) => {
@@ -75,10 +81,9 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
       </Sheet>
     );
 
-  const demo = engine?.kind === 'demo';
   // בלי מילת חיפוש מציעים רק מה שעוד לא נמצא אצלה
-  const shown = results?.filter((f) => asked.trim() || !inBook.has(normalize(f.title)));
-  const nothing = shown?.length === 0 && asked.trim() !== '';
+  const shown = results?.filter((f) => searched.trim() || !inBook.has(normalize(f.title)));
+  const nothing = shown?.length === 0 && searched.trim() !== '';
   return (
     <Sheet title="לחפש רעיון" onClose={onClose} tall>
       <form
@@ -95,8 +100,7 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
           enterKeyHint="search"
           autoComplete="off"
           value={query}
-          // המתכונים של האפליקציה נמצאים בטלפון, ולכן אפשר לחפש תוך כדי כתיבה
-          onChange={(e) => (demo ? ask(e.target.value) : setQuery(e.target.value))}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder="למשל: פשטידה"
           aria-label="מה בא לך לבשל?"
         />
@@ -104,7 +108,7 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
       </form>
       <div className="chips ideas-chips">
         {IDEAS.map((idea) => (
-          <button key={idea} className="chip" aria-pressed={asked === idea} onClick={() => ask(asked === idea ? '' : idea)}>
+          <button key={idea} className="chip" aria-pressed={searched === idea} onClick={() => ask(searched === idea ? '' : idea)}>
             {idea}
           </button>
         ))}
@@ -113,7 +117,7 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
       {webFailed && <p className="paste-tip">החיפוש באינטרנט לא עובד כרגע. בינתיים יש כאן מתכונים מהאפליקציה.</p>}
 
       {!shown ? (
-        (!engine || asked.trim()) && <Waiting title="רגע, מחפשים" slow="זה לוקח קצת יותר מהרגיל." />
+        (!engine || searched.trim()) && <Waiting title="רגע, מחפשים" slow="זה לוקח קצת יותר מהרגיל." />
       ) : shown.length > 0 ? (
         <section>
           <h3 className="ideas-title" aria-live="polite">
@@ -128,7 +132,7 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
       ) : (
         nothing && (
           <p className="ideas-none" role="status">
-            {demo ? `אין באפליקציה מתכון של "${asked.trim()}". אפשר לחפש אותו בגוגל.` : `לא מצאתי מתכון של "${asked.trim()}". אפשר לנסות מילה אחרת.`}
+            {demo ? `אין באפליקציה מתכון של "${searched.trim()}". אפשר לחפש אותו בגוגל.` : `לא מצאתי מתכון של "${searched.trim()}". אפשר לנסות מילה אחרת.`}
           </p>
         )
       )}
