@@ -4,6 +4,7 @@ import Icon from '../../components/Icon';
 import Sheet from '../../components/Sheet';
 import { useToast } from '../../components/Toast';
 import WhatsAppIcon from '../../components/WhatsAppIcon';
+import { share } from '../../lib/away';
 import { isOnlyPhoto } from '../../lib/recipe';
 import { photoToSend, recipeLinkText, recipeToShareText, whatsappUrl } from '../../lib/share';
 import { canShareLink, shareLink } from '../../lib/shareLink';
@@ -29,14 +30,14 @@ export default function ShareSheet({ recipe, servings, onClose }: { recipe: Reci
   const photo = useMemo(() => photoToSend(recipe), [recipe]);
   const onlyPhoto = isOnlyPhoto(recipe);
   const sendPhoto = photo && (
-    <button className={`btn btn-block${onlyPhoto ? ' btn-primary btn-xl' : ''}`} onClick={() => navigator.share(photo).then(onClose, () => undefined)}>
+    <button className={`btn btn-block${onlyPhoto ? ' btn-primary btn-xl' : ''}`} onClick={() => share(photo).then(onClose, () => undefined)}>
       <Icon name="camera" /> לשלוח את התמונה
     </button>
   );
 
   const other = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: recipe.title, text });
+      if (typeof navigator.share === 'function') await share({ title: recipe.title, text });
       else {
         await navigator.clipboard.writeText(text);
         toast('המתכון הועתק. אפשר להדביק אותו בכל מקום.');

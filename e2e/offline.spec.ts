@@ -159,6 +159,68 @@ test('גרסה חדשה מחכה שהיא תסיים: לא באמצע כתיבה
   await expect(page.getByRole('button', { name: /התחלת לכתוב. להמשיך\?/ })).toContainText('באמצע המילה');
 });
 
+test.describe('גרסה חדשה לא נכנסת כשמשהו פתוח מעל הספר', () => {
+  const mark = (page: Page) => page.evaluate(() => void ((window as unknown as { same: boolean }).same = true));
+  const same = (page: Page) => page.evaluate(() => (window as unknown as { same?: boolean }).same === true);
+  /** יצאה וחזרה: בכל יציאה האפליקציה בודקת אם אפשר להתחלף. ההחלפה עצמה לוקחת רגע, ולכן גם מחכים */
+  const stays = async (page: Page) => {
+    await setVisible(page, 'hidden');
+    await page.waitForTimeout(1500);
+    expect(await same(page)).toBe(true);
+    expect(await version(page)).toBe('1');
+    await setVisible(page, 'visible');
+  };
+  const swaps = async (page: Page) => {
+    await setVisible(page, 'hidden');
+    await expect.poll(() => version(page).catch(() => 'טוען')).toBe('2');
+  };
+
+  test('חלון של הספר. וכשהוא נסגר ברגע היציאה, הגרסה נכנסת ביציאה הבאה', async ({ phone: { page, publishNewVersion } }) => {
+    await go(page, '/recipe/seed-shakshuka');
+    await page.getByRole('button', { name: 'לשלוח', exact: true }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await mark(page);
+    await publishNewVersion();
+    await stays(page);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: 'סגירה' }).click();
+    await sheetGone(page);
+    await swaps(page);
+  });
+
+  test('בחירת תמונה: האפליקציה מוסתרת, והתמונה שבחרה נכנסת', async ({ phone: { page, publishNewVersion } }) => {
+    // סוף הבישול: מסך שבו כן מותר להתחלף אחרי שיצאו מהבישול, ולכן בודקים כאן את הבורר עצמו
+    await page.evaluate(() => {
+      const input = Object.assign(document.createElement('input'), { type: 'file', id: 'picker' });
+      document.body.append(input);
+    });
+    await mark(page);
+    await publishNewVersion();
+    const choosing = page.waitForEvent('filechooser');
+    await page.locator('#picker').click();
+    const chooser = await choosing;
+    await stays(page);
+    await chooser.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('x') });
+    await swaps(page);
+  });
+
+  test('שליחה: עד שהיא בחרה למי, ואז אפשר', async ({ phone: { page, publishNewVersion } }) => {
+    await page.evaluate(() => {
+      navigator.canShare = () => true;
+      navigator.share = () => new Promise<void>((done) => void ((window as unknown as { finish: () => void }).finish = done));
+    });
+    await go(page, '/settings');
+    await mark(page);
+    await publishNewVersion();
+    await page.getByRole('button', { name: 'לשלוח עותק' }).click();
+    await page.waitForFunction(() => 'finish' in window);
+    await stays(page);
+    await page.evaluate(() => (window as unknown as { finish: () => void }).finish());
+    await expect(page.getByText('עותק אחרון: היום')).toBeVisible();
+    await swaps(page);
+  });
+});
+
 test('חלון אחר החליף גרסה: החלון שהיא כותבת בו לא נטען מחדש עד שהיא מסיימת', async ({ phone: { page, publishNewVersion }, context }) => {
   const other = await context.newPage();
   await other.goto(new URL('/', page.url()).href);

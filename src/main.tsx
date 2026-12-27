@@ -20,10 +20,14 @@ import './styles/effects.css';
 import './styles/print.css';
 import './lib/install';
 import { keepUpdated } from './lib/appUpdate';
+import { watchAway } from './lib/away';
+import { keepLogbook } from './lib/logbook';
 import { applyTextSize } from './lib/prefs';
 import { receiveShare } from './lib/shareTarget';
 import App from './App';
 
+keepLogbook();
+watchAway();
 applyTextSize();
 receiveShare();
 

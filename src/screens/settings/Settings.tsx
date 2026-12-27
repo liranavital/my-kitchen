@@ -3,6 +3,7 @@ import BackHeader from '../../components/BackHeader';
 import type { BookApi } from '../../hooks/useRecipes';
 import CopyPanel from './CopyPanel';
 import DeletedPanel from './DeletedPanel';
+import HelperPanel from './HelperPanel';
 import InstallPanel from './InstallPanel';
 import TextSizeChoice from './TextSizeChoice';
 import './settings.css';
@@ -24,6 +25,7 @@ export default function Settings({ recipes, damaged, onMerge, onRestore }: Props
       <CopyPanel recipes={recipes} damaged={damaged} onMerge={onMerge} />
       <DeletedPanel recipes={recipes} onRestore={onRestore} />
       <InstallPanel recipes={recipes} />
+      <HelperPanel />
     </div>
   );
 }

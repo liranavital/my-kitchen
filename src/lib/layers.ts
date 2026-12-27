@@ -19,6 +19,9 @@ const state = () => (history.state ?? {}) as { d?: number; layers?: number };
 const stops = () => state().layers ?? 0;
 const addStop = () => history.pushState({ d: (state().d ?? 0) + 1, layers: stops() + 1 }, '');
 
+/** יש חלון פתוח, או כזה שנסגר עכשיו והתחנה שלו עוד לא ירדה. טעינה מחדש באמצע החזרה פשוט מתבטלת */
+export const hasLayers = () => layers.length > 0 || returning || stops() > 0;
+
 function drop(count: number) {
   returning = true;
   history.go(-count);

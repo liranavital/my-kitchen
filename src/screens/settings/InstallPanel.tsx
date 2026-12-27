@@ -63,7 +63,7 @@ export default function InstallPanel({ recipes }: { recipes: Recipe[] }) {
           <Icon name="plus" /> להוסיף למסך הבית
         </button>
       ) : (
-        <details className="install-how">
+        <details className="settings-more">
           <summary>
             איך עושים את זה? <Icon name="chevron" size={22} />
           </summary>

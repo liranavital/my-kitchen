@@ -3,6 +3,7 @@
  * וחוזר לספר בלי למחוק שום דבר.
  */
 import type { Recipe } from '../types';
+import { share } from './away';
 import { PROFILE } from '../data/profile';
 import { timeAgo } from './cooked';
 import { getMeta, setMeta } from './db';
@@ -103,7 +104,7 @@ export async function sendCopy(recipes: Recipe[], now = Date.now(), unfinished: 
   let result: SendResult = 'downloaded';
   try {
     if (parcel) {
-      await navigator.share(parcel);
+      await share(parcel);
       result = 'sent';
     }
   } catch (e) {

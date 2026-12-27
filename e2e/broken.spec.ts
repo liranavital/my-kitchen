@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import { FIXTURES } from '../src/test/fixtures';
-import { expect, go, test } from './app';
-import { fillBook, inBook, leaveApp, stored } from './phone';
+import { expect, go, sheetGone, test } from './app';
+import { auditScreen } from './audit';
+import { draftSaved, fillBook, inBook, leaveApp, stored } from './phone';
 
 /** מנסים לשבור: זיכרון פגום, אחסון חסום, סגירה באמצע, שני חלונות ושעון שזז. הספר חייב להיפתח תמיד */
 
-const LOCAL = ['mk:welcomed', 'mk:textSize', 'mk:shopping', 'mk:timers', 'mk:cooking', 'mk:fridge', 'mk:familyCode', 'mk:drafts', 'my-kitchen:seeded', 'my-kitchen:seedVersion', 'my-kitchen:recipes'];
+const LOCAL = ['mk:welcomed', 'mk:textSize', 'mk:shopping', 'mk:timers', 'mk:cooking', 'mk:fridge', 'mk:familyCode', 'mk:logbook', 'mk:drafts', 'my-kitchen:seeded', 'my-kitchen:seedVersion', 'my-kitchen:recipes'];
 const SESSION = ['mk:query', 'mk:ideaQuery', 'mk:whatView', 'mk:whatPage', 'mk:surprise', 'mk:shared', 'mk:scanStatus', 'mk:paste', 'mk:pasteFailure'];
 const GARBAGE = ['{', 'null', '5', '-1', '"שלום"', '[null]', '[5,"x"]', '{"a":1}', '[{}]', '[{"id":"a","name":5,"qty":"x","from":5,"recipeId":"seed-shakshuka","step":1e9,"at":1e15,"total":1,"endAt":1}]', 'x'.repeat(5000)];
 const SCREENS = ['/', '/what', '/add', '/shopping', '/settings', '/recipe/seed-shakshuka', '/recipe/seed-shakshuka/cook', '/recipe/seed-shakshuka/edit', '/new/x'];
@@ -47,6 +48,92 @@ for (const [store, keys, screens] of [['localStorage', LOCAL, SCREENS], ['sessio
     await go(app, '/');
     await expect(app.locator('.recipe-card', { hasText: 'שקשוקה' })).toHaveCount(1);
   });
+
+test.describe('מסך הבית נופל בכל פתיחה', () => {
+  /** תקלה בקוד של מסך הבית, כאילו יצאה גרסה עם באג. בשם שבתקלה יש מתכון, כמו שקורה באמת */
+  const breakHome = (page: Page) =>
+    page.route('**/assets/*.js', async (route) => {
+      const code = await (await route.fetch()).text();
+      const broken = code.replace(/(className:[`"']section-title[`"'],children:)[`"']כל המתכונים[`"']/, '$1(()=>{throw new TypeError("הקציצות של סבתא")})()');
+      await route.fulfill({ contentType: 'text/javascript', body: broken });
+    });
+  type Sent = { text: string; names: string[]; letter?: string };
+  /** השיתוף של הטלפון. הוא מרשה רק מיד אחרי לחיצה, ולכן גם זה נבדק */
+  const giveShare = (page: Page) =>
+    page.addInitScript(() => {
+      navigator.canShare = () => true;
+      navigator.share = async (data) => {
+        if (!navigator.userActivation.isActive) throw new DOMException('too late', 'NotAllowedError');
+        (window as unknown as { sent: Promise<Sent> }).sent = data!.files![0].text().then((text) => ({ text, names: data!.files!.map((f) => f.name), letter: data!.text }));
+      };
+    });
+  const mine = { ...FIXTURES[0], id: 'mine', title: 'הקציצות של סבתא', notes: 'הסוד: סודה', image: 'data:image/png;base64,iVBORw0KGgo=', favorite: true };
+  /** מתכון שהאפליקציה לא יודעת לקרוא. אולי הוא זה שמפיל אותה, וגם הוא צריך להגיע */
+  const unreadable = { id: 'odd', title: { broken: true }, ingredients: 'קמח' };
+
+  test('העותק נשלח משם, עם כל המתכונים, גם אלה שאי אפשר לקרוא', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();
+    await go(page, '/new/half');
+    await page.getByLabel('איך קוראים למתכון?').fill('עוגה באמצע');
+    await draftSaved(page, 'עוגה באמצע');
+    await fillBook(page, [mine, ...FIXTURES.slice(1), unreadable as never]);
+    await breakHome(page);
+    await giveShare(page);
+    // "לפתוח את הספר" לא עוזר: המסך נופל שוב
+    await page.goto('/');
+    await page.reload();
+    for (let i = 0; i < 2; i++) {
+      await expect(page.getByRole('heading', { name: 'משהו השתבש לי' })).toBeVisible();
+      await page.getByRole('button', { name: 'לפתוח את הספר' }).click();
+    }
+    expect(await auditScreen(page)).toEqual([]);
+    await page.getByRole('button', { name: 'לשלוח עותק' }).click();
+    await expect(page.getByRole('status')).toHaveText('העותק נשלח.');
+    const { text, names } = await page.evaluate(() => (window as unknown as { sent: Promise<Sent> }).sent);
+    expect(names[0]).toMatch(/^המטבח של אמא - עותק של הספר .+\.json$/);
+    const copy = JSON.parse(text) as { recipes: { id: string }[]; unfinished: { draft: { title: string } }[] };
+    expect(copy.recipes.map((r) => r.id).sort()).toEqual(['mine', 'odd', ...FIXTURES.slice(1).map((r) => r.id)].sort());
+    expect(copy.recipes.find((r) => r.id === 'mine')).toEqual(mine);
+    expect(copy.recipes.find((r) => r.id === 'odd')).toEqual(unreadable);
+    expect(copy.unfinished.map((d) => d.draft.title)).toEqual(['עוגה באמצע']);
+
+    // ובטלפון תקין העותק הזה באמת חוזר
+    await page.unrouteAll();
+    await fillBook(page, []);
+    await page.goto('/#/settings');
+    await page.reload();
+    await page.getByRole('button', { name: 'להחזיר מתוך עותק' }).click();
+    await page.getByLabel('בחירת עותק').setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await page.getByRole('button', { name: 'להחזיר לספר' }).click();
+    await sheetGone(page);
+    expect(await inBook(page, 'mine')).toMatchObject({ title: mine.title, notes: mine.notes, image: mine.image, favorite: true });
+  });
+
+  test('התקלה נרשמת ביומן, בלי שם של מתכון, ורק היא שולחת אותו', async ({ page, baseURL }) => {
+    const outside: string[] = [];
+    page.on('request', (r) => !r.url().startsWith(baseURL!) && !/^(data|blob):/.test(r.url()) && outside.push(r.url()));
+    await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
+    await breakHome(page);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'משהו השתבש לי' })).toBeVisible();
+    await page.unrouteAll();
+    await page.goto('/#/settings');
+    await page.reload();
+    const shown = page.locator('.logbook-text');
+    await expect(shown).toBeHidden();
+    await page.getByText('לראות מה נשלח').click();
+    await expect(shown).toContainText('פתחתי את הספר ב-יום אחד');
+    await expect(shown).toContainText(/home \| TypeError/);
+    await expect(shown).not.toContainText('סבתא');
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('סבתא');
+    // מה שהיא רואה הוא בדיוק מה שנשלח
+    const link = page.getByRole('link', { name: 'לשלוח ללירן' });
+    expect(new URL((await link.getAttribute('href'))!).searchParams.get('text')).toBe(await shown.evaluate((e) => e.textContent));
+    expect(outside).toEqual([]);
+  });
+});
 
 test('הטלפון לא נותן לשמור כלום בזיכרון הקטן: נכנסים לספר, מבשלים וקונים כרגיל', async ({ page }) => {
   const errors: string[] = [];
