@@ -8,12 +8,12 @@ export { demoSearch };
 /** התשובה של השרת נשמרת עד שסוגרים את האפליקציה. תקלה לא נשמרת, כדי שננסה שוב בפעם הבאה */
 let webEnabled: boolean | undefined;
 
-/** איזה חיפוש זמין עכשיו: ברשת אם יש מפתח בשרת ויש אינטרנט, ואחרת הרעיונות שבאפליקציה */
-export async function pickSearch(): Promise<RecipeSearch> {
+/** איזה חיפוש זמין עכשיו: ברשת אם יש מפתח בשרת ויש אינטרנט, ואחרת הרעיונות שבאפליקציה. בקליטה חלשה לא מחכים לתשובה עד בלי סוף */
+export async function pickSearch(timeoutMs = 4_000): Promise<RecipeSearch> {
   if (navigator.onLine === false) return demoSearch;
   if (webEnabled === undefined) {
     try {
-      const res = await fetch('/api/search');
+      const res = await fetch('/api/search', { signal: AbortSignal.timeout(timeoutMs) });
       if (res.ok) webEnabled = ((await res.json()) as { enabled?: boolean }).enabled === true;
     } catch {
       /* אין תשובה: נשארים עם הרעיונות של האפליקציה */
