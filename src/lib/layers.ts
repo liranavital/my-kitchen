@@ -68,9 +68,11 @@ export function withoutLayers(run: () => void) {
   if (!returning) drop(stops());
 }
 
-/** נקרא פעם אחת בפתיחה. אחרי רענון הדף התחנות נשארות, אבל החלונות כבר סגורים */
-export function watchLayers(): () => void {
+/**
+ * נקרא בפתיחה. אחרי רענון הדף התחנות נשארות, אבל החלונות כבר סגורים.
+ * אין איך להפסיק להקשיב: כשמסך נופל עם חלון פתוח, החזרה שלו מגיעה אחרי שהכול ירד מהמסך.
+ */
+export function watchLayers() {
   window.addEventListener('popstate', onPop);
   settle();
-  return () => window.removeEventListener('popstate', onPop);
 }

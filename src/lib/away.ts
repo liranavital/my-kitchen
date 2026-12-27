@@ -3,14 +3,17 @@
  * וטעינה מחדש הייתה זורקת את מה שהיא בוחרת או שולחת.
  */
 let picking = false;
-const sharing = new Set<symbol>();
+/** כל שליחה פתוחה, ומתי התחילה */
+const sharing = new Map<symbol, number>();
+/** עד שחלון השליחה עולה היא עוד יכולה לגעת בספר, וזה לא אומר שחזרה */
+const SHEET_OPENS_MS = 1500;
 
 export const isAway = () => picking || sharing.size > 0;
 
 /** במקום navigator.share. נקרא מיד בתוך הלחיצה: הטלפון לא מרשה לשתף אחרי המתנה */
 export async function share(data: ShareData): Promise<void> {
   const id = Symbol('share');
-  sharing.add(id);
+  sharing.set(id, Date.now());
   try {
     await navigator.share(data);
   } finally {
@@ -34,7 +37,7 @@ export function watchAway(): () => void {
   // אייפון ישן לא מודיע שהיא התחרטה, ויש שיתוף שלא מודיע שנגמר. אם היא שוב נוגעת בספר, היא חזרה
   on('pointerdown', () => {
     picking = false;
-    sharing.clear();
+    for (const [id, since] of sharing) if (Date.now() - since > SHEET_OPENS_MS) sharing.delete(id);
   });
   return () => listening.abort();
 }
