@@ -3,12 +3,14 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { devApi } from './server/devApi';
+import { pagesHeaders } from './server/pagesHeaders';
 import { SHARE_PARAMS } from './src/lib/shareTarget';
 
 export default defineConfig({
   plugins: [
     react(),
     devApi(),
+    pagesHeaders(),
     VitePWA({
       // appUpdate.ts מחליט מתי להחליף גרסה, כדי שהמסך לא יקפוץ באמצע כתיבה או בישול
       registerType: 'prompt',
@@ -47,6 +49,6 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'server/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'server/**/*.test.ts', '.claude/hooks/*.test.mjs'],
   },
 });
