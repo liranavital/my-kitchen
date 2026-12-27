@@ -77,6 +77,18 @@ export interface Verdict {
   foreign: string[];
 }
 
+/** "5 קילו בשר" כשבדף כתוב "קילו בשר מספר 5": המספר שבתחילת השורה חייב להיות הכמות שכתובה בדף */
+const opensWrong = (line: string, name: string, amount: string) => {
+  const [first] = numbersIn(line);
+  return /^[^א-ת]*[\d½¼¾⅓⅔]/.test(clean(line)) && ![...numbersIn(amount), ...numbersIn(name)].some((n) => Math.abs(n - first) < 0.01);
+};
+
+/** מה שאינו הוראה: שם של שדה, עיצוב, שורה שחוזרת, או סיפור שלם שנכנס לשלבים */
+export function oddSteps(steps: string[]): string[] {
+  const odd = steps.filter((s, i) => !/[א-ת]/.test(s) || /\{[^}]*:|field_?[\da-f]{6}|https?:/.test(s) || steps.indexOf(s) !== i);
+  return steps.length > 35 ? [...odd, `${steps.length} שלבים`] : odd;
+}
+
 export function compare(page: SitePage, got: string[]): Verdict {
   const left = got.filter((line) => !line.trim().endsWith(':'));
   const verdict: Verdict = { missing: [], wrong: [], foreign: [] };
@@ -85,7 +97,7 @@ export function compare(page: SitePage, got: string[]): Verdict {
     return i < 0 ? null : left.splice(i, 1)[0];
   };
   // קודם מה שמתאים גם בשם וגם בכמות, כדי ש"סוכר" של הקרם לא ייקח את הסוכר של הבצק
-  const later = page.ingredients.filter(([name, amount]) => take((line) => hasName(line, name) && hasAmount(line, amount)) === null);
+  const later = page.ingredients.filter(([name, amount]) => take((line) => hasName(line, name) && hasAmount(line, amount) && !opensWrong(line, name, amount)) === null);
   for (const [name, amount] of later) {
     const line = take((l) => hasName(l, name));
     if (line === null) verdict.missing.push(`${amount} ${name}`.trim());

@@ -45,6 +45,8 @@ const END =
 const NOISE =
   /^(?:פרסומת|מודעה|advertisement|ad|view this post on \w+|a post shared by .*|תוכן שיווקי|\(?צילו(?:ם|מי|מים)(?:[\s:].*)?|קרדיט.*|תמונה[\s:].*|הדפסה?|הדפיסו?.*|להדפסה.*|שמירה|שמרו.*|למועדפים|הוספה למועדפים|לחצו? כאן.*|קפצו ל.*|(?:קראו?|ראו|צפו) (?:עוד|גם).*|(?:זה |אולי )?(?:יכול|עשוי) לעניין .*|לעוד .*|למתכון (?:המלא|של|ל).*|לקריאה.*|רוצים (?:עוד|לקבל|ללמוד).*|אולי יעניין.*|(?:(?:ה?מצרך|ה?רכיב|ה?מרכיב|ה?פריט|ה?כמות|ה?יחידות?|ה?מידה|ה?משקל|ה?נפח|שם)(?: ה?הערות)?\s*)+|הוס(?:ף|יפו) .*לסל|.{0,12}(?:₪|ש"ח).{0,12})$/i;
 const INVITE = /https?:|www\.|ניוזלטר|הירשמו|הרשמה|עקבו|(?:השאירו|הכניסו|הזינו).*(?:מייל|אימייל|פרטים)|(?:פייסבוק|אינסטגרם|וואטסאפ|ווטסאפ|טלגרם|יוטיוב)|הודפס מ|לסרטון/i;
+/** מכאן זה כבר לא רשימת המצרכים: טיפים, ציוד, תזונה ומה שאחרי המתכון */
+export const isPastList = (text: string) => ASIDE.test(text) || NOTES.test(text) || END.test(text);
 export const isNoise = ({ text, link }: Line) => NOISE.test(text) || (text.length < 160 && INVITE.test(text)) || (link && /מתכו|כתב/.test(text));
 
 const MOST_LINES = 80;
@@ -53,15 +55,15 @@ const isList = (l: Line) => LIST.test(l.text);
 export const isSteps = (l: Line) => STEPS.test(l.text) || STEPS_OF.test(l.text);
 const isStep = (l?: Line) => !!l && (l.numbered || VERB_START.test(l.text) || (!l.level && hasVerb(l.text) && /[.!]$/.test(l.text)));
 /** הערה בסוגריים לא נספרת: "200 מ\"ל יוגורט (ר' הערות לגרסה פרווה)" */
-const isItem = (l?: Line) => !!l && l.level < 7 && words(l.text.replace(/\s*\([^()]*\)/g, '')) <= 12 && !VERB_START.test(l.text) && quantityIn(l.text) !== null;
+export const isItem = (l?: Line) => !!l && l.level < 7 && words(l.text.replace(/\s*\([^()]*\)/g, '')) <= 12 && !VERB_START.test(l.text) && quantityIn(l.text) !== null;
 
 /** "3 כוסות דלעת, פרוסה גס": כאן זה תיאור, ולא פרוסה אחת */
 const SLICED = /^פרוס(?:ה|ים|ות)? (?:גס|דק|לעיגול|לרצוע|לטבעות)/;
 /** כמה מצרכים עם כמות יש כאן. "2 ביצים, כוס סוכר" הם שניים */
 const amounts = (lines: Line[]) => lines.flatMap(({ text }) => text.split(/,\s+/)).filter((t) => words(t) <= 10 && quantityIn(t) !== null && !SLICED.test(t)).length;
 
-/** "2 תבניות אינגליש קייק" כתוב לפעמים בראש הרשימה. "תבנית ביצים" קונים */
-export const isPan = (text: string) => /^(?:\d+ )?תבני(?:ת|ות) (?!ביצים)[א-ת]/.test(text) && !text.endsWith(':');
+/** "2 תבניות אינגליש קייק" כתוב לפעמים בראש הרשימה. "תבנית ביצים" ו"תבנית בצק פריך" קונים */
+export const isPan = (text: string) => /^(?:\d+ )?תבני(?:ת|ות) (?:\d|ב?קוטר|ב?גודל|באורך|אינגליש|(?:מלבני|עגול|ריבועי|מרובע|קפיצי|סטנדרטי)(?:ת|ה|ות)(?![א-ת]))/.test(text) && !text.endsWith(':');
 
 /** "למילוי", "הבצק", "לקראמבל": חלק של אותו מתכון, ולא מתכון נוסף */
 const FOR_PART = /^ל[א-ת]{3,}(?: [א-ת"']+){0,3}\s*:?$/;
@@ -81,10 +83,10 @@ function listHeading(text: string): { part: string; detail: string } {
   return inside || /\d|מנות|סועדים|^ל(?:תבנית|צנצנת|מגש|סיר|כיכר|קערה)/.test(more) ? { part: '', detail: more } : { part: more, detail: '' };
 }
 
-/** "תבלינים: כף מלח, כפית כמון": שם של חלק, והמצרכים שלו באותה שורה */
+/** "תבלינים: כף מלח, כפית כמון": שם של חלק, והמצרכים שלו באותה שורה. "קמח: 500 גרם, 4 כוסות" הוא מצרך אחד */
 function inlinePart(text: string): string[] | null {
   const [, name, rest] = text.match(/^([א-ת ]{2,20}):\s+(.+?)\.?$/) ?? [];
-  return rest && quantityIn(name) === null && amounts([{ text: rest, level: 0, link: false, numbered: false }]) > 1 ? [`${name}:`, ...itemsOf(rest)] : null;
+  return rest && (isPart(name) || /^ה?תבלינים$/.test(name)) && amounts([{ text: rest, level: 0, link: false, numbered: false }]) > 1 ? [`${name}:`, ...itemsOf(rest)] : null;
 }
 
 /** שורה אחת ברשימה, או כמה מצרכים שנכתבו בה יחד */
@@ -100,6 +102,9 @@ export function readList(all: Line[]): { ingredients: string[]; notes: string[] 
   const lines = all.filter((l) => !isList(l) || listHeading(l.text).part);
   const ingredients: string[] = [];
   const notes: string[] = [];
+  // חלונית עם שם המוצר, מיד אחרי השורה שכבר כתוב בה השם הזה. פעם אחת ובלי קישור זה יכול להיות מצרך, כמו "2 כפות אבקת סוכר" ואז "אבקת סוכר"
+  const repeats = lines.map((l, i) => quantityIn(l.text) === null && words(l.text) > 1 && !!lines[i - 1]?.text.endsWith(` ${l.text}`));
+  const isLabels = repeats.filter(Boolean).length > 1;
   lines.forEach((line, i) => {
     const { text, level } = line;
     const next = lines[i + 1];
@@ -107,8 +112,7 @@ export function readList(all: Line[]): { ingredients: string[]; notes: string[] 
     if (isPan(text)) return void notes.push(text);
     const part = isList(line) ? null : inlinePart(text);
     if (part) return void ingredients.push(...part);
-    // חלונית עם שם המוצר, מיד אחרי השורה שכבר כתוב בה השם הזה
-    if (!quantity && words(text) > 1 && lines[i - 1]?.text.endsWith(` ${text}`)) return;
+    if (repeats[i] && (line.link || isLabels)) return;
     const named = isList(line) ? listHeading(text).part : text;
     const opens = !!next && !quantity && words(named) <= 7;
     if (isList(line) || (opens && (/:$/.test(text) || (level > 0 && next.level === 0) || (isPlainPart(text) && isItem(next))))) ingredients.push(header(named));

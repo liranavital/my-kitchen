@@ -5,7 +5,8 @@
 import { quantityIn } from '../src/lib/paragraph';
 import type { Line } from './pageLines';
 import { isDetail } from './details';
-import { isNoise, isPart, isSteps, readList } from './recipeFromText';
+import { PART_WORDS } from '../src/lib/smartPaste';
+import { isItem, isNoise, isPart, isPastList, isSteps, readList } from './recipeFromText';
 
 const key = (s: string) => s.replace(/[^\p{L}\p{N}½¼¾⅓⅔⅛]+/gu, '');
 const GENERAL = /^(?:(?:רשימת )?ה?(?:מצרכים|מרכיבים|רכיבים|חומרים)|מה (?:ש?צריך|צריכים)|ingredients)(?![א-ת])/i;
@@ -19,18 +20,27 @@ const looksLikeName = ({ text, level }: Line) =>
  * יש אתרים שבנתונים שלהם רשום רק החלק הראשון. מה שכתוב בדף מיד אחריו, תחת שם של חלק ("לציפוי:", "להגשה:")
  * ועד "אופן ההכנה", הוא המשך של אותה רשימה. בלי זה המצרכים של הציפוי נעלמים, ואין שום סימן שחסר משהו.
  */
-function laterParts(lines: Line[], last: number, known: string[]): string[] {
+function laterParts(lines: Line[], last: number, known: string[]): { more: string[]; unsure: boolean } {
+  const nothing = { more: [], unsure: false };
   const end = lines.findIndex((l, i) => i > last && isSteps(l));
-  const rest = lines.slice(last + 1, Math.max(last + 1, end)).filter((l) => !isNoise(l) && !isDetail(l.text));
-  if (rest.length < 2 || rest.length > 60 || !isPart(rest[0].text) || rest.some((l) => l.link)) return [];
-  const { ingredients } = readList(rest);
+  const between = lines.slice(last + 1, Math.max(last + 1, end)).filter((l) => !isNoise(l) && !isDetail(l.text));
+  const past = between.findIndex((l) => isPastList(l.text));
+  const rest = past < 0 ? between : between.slice(0, past);
+  if (rest.length < 2 || rest.length > 60 || rest[0].link || !(isPart(rest[0].text) || LATER_PART.test(rest[0].text))) return nothing;
   // אותה רשימה פעם שנייה, לטלפון או להדפסה
-  const again = ingredients.filter((l) => known.includes(key(l))).length;
-  return again * 2 >= ingredients.filter((l) => !l.endsWith(':')).length ? [] : ingredients;
+  const items = rest.filter((l) => !l.text.endsWith(':'));
+  if (items.filter((l) => known.includes(key(l.text))).length * 2 >= items.length) return nothing;
+  // שם שלא מכירים: לא מוסיפים כלום, אבל אם יש תחתיו כמויות אולי חסר משהו
+  if (!LATER_PART.test(rest[0].text)) return { more: [], unsure: rest.slice(1, 3).some(isItem) };
+  // קישור עם כמות הוא מצרך שהאתר מוכר. בלי כמות אי אפשר לדעת, ולכן הוא לא נכנס
+  return { more: readList(rest.filter((l) => !l.link || isItem(l))).ingredients, unsure: true };
 }
+/** רק שמות מוכרים. "לתשומת לבכם:", "לפני שמתחילים" ו"לתבנית כפולה:" נראים אותו דבר, ומתחתיהם אין עוד מצרכים */
+const LATER_PART = new RegExp(`^[לה]?(?:${PART_WORDS}|מלית|הגשה|עיטור|פיזור|טיגון|הברשה)(?![א-ת])(?: [א-ת"']+){0,3}\\s*(?:\\([^()]{1,30}\\))?\\s*:?$`);
 
-export function withGroups(ingredients: string[], lines: Line[]): string[] {
-  if (ingredients.length < 2) return ingredients;
+/** unsure: משהו הושלם מהדף או לא היה ברור, וכדאי שהיא תבדוק */
+export function withGroups(ingredients: string[], lines: Line[]): { ingredients: string[]; unsure: boolean } {
+  if (ingredients.length < 2) return { ingredients, unsure: false };
   const grouped = ingredients.some((l) => /[:：]$/.test(l));
   const keys = ingredients.map(key);
   let tries = 20;
@@ -49,17 +59,17 @@ export function withGroups(ingredients: string[], lines: Line[]): string[] {
       found++;
     }
     if (found < keys.length) continue;
-    const more = laterParts(lines, at, keys);
+    const { more, unsure } = laterParts(lines, at, keys);
     if (grouped || (names.size === 0 && more.length === 0)) {
-      if (more.length > 0) return [...ingredients, ...more];
+      if (unsure) return { ingredients: [...ingredients, ...more], unsure };
       continue;
     }
     // מעל המצרך הראשון עומד שם של חלק, או סתם "מצרכים"
     const first = lines[start - 1];
     if (first && isName(first) && !GENERAL.test(first.text)) names.set(0, first.text);
     // כותרת לכל שורה היא לא חלוקה לחלקים
-    if (names.size * 1.5 > keys.length) return [...ingredients, ...more];
-    return [...ingredients.flatMap((l, i) => (names.has(i) ? [`${names.get(i)!.replace(/[\s:–-]+$/, '')}:`, l] : [l])), ...more];
+    if (names.size * 1.5 > keys.length) return { ingredients: [...ingredients, ...more], unsure };
+    return { ingredients: [...ingredients.flatMap((l, i) => (names.has(i) ? [`${names.get(i)!.replace(/[\s:–-]+$/, '')}:`, l] : [l])), ...more], unsure };
   }
-  return ingredients;
+  return { ingredients, unsure: false };
 }

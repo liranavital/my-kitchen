@@ -78,6 +78,13 @@ export function readData(roots: unknown[]): PageData {
   const html: string[] = [];
   let nodes = MOST_NODES;
   let room = MOST_TEXT;
+  const whole: string[] = [];
+  /** אותה כתבה מגיעה לפעמים כמה פעמים באותם נתונים: כולה, ואז שוב כל קטע ממנה */
+  const writeWhole = (s: string) => {
+    if (whole.some((w) => w.includes(s))) return;
+    whole.push(s);
+    write(`<div>${s}</div>`);
+  };
   const write = (s: string) => {
     if ((room -= s.length) >= 0) html.push(s);
   };
@@ -90,7 +97,7 @@ export function readData(roots: unknown[]): PageData {
   const visit = (v: unknown, depth: number) => {
     if (depth > 30 || nodes-- <= 0) return;
     if (typeof v === 'string') {
-      if (/<(?:p|br|li|h[1-6]|div)\b/i.test(v) && HEBREW.test(v)) write(`<div>${v}</div>`);
+      if (/<(?:p|br|li|h[1-6]|div)\b/i.test(v) && HEBREW.test(v)) writeWhole(v);
       return;
     }
     if (Array.isArray(v)) return v.forEach((x) => visit(x, depth + 1));
