@@ -4,8 +4,10 @@ import { expect, isBlocked, opened } from './app';
 plain('אתר אחר לא יכול להציג את הספר בתוכו', async ({ page, baseURL }) => {
   const blocked: string[] = [];
   page.on('console', (m) => isBlocked(m.text()) && blocked.push(m.text()));
-  await page.route('http://other-site.test/', (r) => r.fulfill({ contentType: 'text/html', body: `<h1>אתר אחר</h1><iframe src="${baseURL}/"></iframe>` }));
-  await page.goto('http://other-site.test/');
+  // הדף העוטף נמצא באותה כתובת, ואסור גם לו. אתר מהאינטרנט Chromium לא נותן להציג דף מהמחשב, מסיבה אחרת, והכותרת לא הייתה נבדקת
+  const other = `${baseURL}/other-site`;
+  await page.route(other, (r) => r.fulfill({ contentType: 'text/html', body: `<h1>אתר אחר</h1><iframe src="${baseURL}/"></iframe>` }));
+  await page.goto(other);
   await expect.poll(() => blocked.join()).toContain('frame-ancestors');
   await expect(page.frameLocator('iframe').locator('main.app')).toHaveCount(0);
 });

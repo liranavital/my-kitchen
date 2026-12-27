@@ -15,8 +15,8 @@ test('עוברים בין כל המסכים עם האנימציות, והאפל�
     await test.step(path, async () => {
       await go(app, path);
       await expect(app.locator('main.app').locator('h1').first()).toBeVisible();
-      // עד סוף התנועה, כולל זו של המסך הישן
-      await app.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
+      // עד סוף התנועה, כולל זו של המסך הישן. לכוכבים ולעננים שבמסך הבית אין סוף, ולהם לא מחכים
+      await app.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => undefined))));
       expect(crashed, `נפל במעבר אל ${path}`).toBe(false);
     });
 });
