@@ -237,6 +237,17 @@ const GROUPS: Record<string, State[]> = {
       await app.getByLabel('בחירת עותק').setInputFiles({ name: 'a.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF') });
       await expect(app.getByRole('alert')).toBeVisible();
     }],
+    ['מה נשלח ללירן', async (app) => {
+      await app.evaluate(() => {
+        const where = Array.from({ length: 3 }, (_, i) => `index-${'x'.repeat(40)}${i}.js:123456:123456`).join(' < ');
+        const days = Array.from({ length: 28 }, (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`);
+        localStorage.setItem('mk:logbook', JSON.stringify({ days, faults: [{ day: days[0], screen: 'recipe', kind: 'TypeError', where, times: 3 }] }));
+      });
+      await go(app, '/');
+      await go(app, '/settings');
+      await app.getByText('לראות מה נשלח').click();
+      await expect(app.locator('.logbook-text')).toContainText('3 פעמים');
+    }],
   ],
   'מתכונים קיצוניים': [
     ['שם ארוך בבית', async (app) => {

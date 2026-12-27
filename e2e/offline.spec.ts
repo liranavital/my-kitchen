@@ -189,10 +189,12 @@ test.describe('גרסה חדשה לא נכנסת כשמשהו פתוח מעל ה
   });
 
   test('בחירת תמונה: האפליקציה מוסתרת, והתמונה שבחרה נכנסת', async ({ phone: { page, publishNewVersion } }) => {
-    // סוף הבישול: מסך שבו כן מותר להתחלף אחרי שיצאו מהבישול, ולכן בודקים כאן את הבורר עצמו
+    // בכל מקום שיש בו היום בורר ההחלפה עצורה גם מסיבה אחרת (חלון, טופס). לכן בורר במסך הבית, נסתר ומאחורי כפתור כמו באפליקציה
     await page.evaluate(() => {
-      const input = Object.assign(document.createElement('input'), { type: 'file', id: 'picker' });
-      document.body.append(input);
+      const input = Object.assign(document.createElement('input'), { type: 'file', hidden: true });
+      const button = Object.assign(document.createElement('button'), { id: 'picker', onclick: () => input.click() });
+      button.textContent = 'תמונה';
+      document.body.prepend(button, input);
     });
     await mark(page);
     await publishNewVersion();

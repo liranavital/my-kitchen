@@ -89,6 +89,13 @@ test.describe('מסך הבית נופל בכל פתיחה', () => {
       await page.getByRole('button', { name: 'לפתוח את הספר' }).click();
     }
     expect(await auditScreen(page)).toEqual([]);
+    // גם באותיות הכי גדולות, במסך הכי צר ובכהה
+    await page.setViewportSize({ width: 320, height: 780 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.evaluate(() => localStorage.setItem('mk:textSize', 'xlarge'));
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'לשלוח עותק' })).toBeVisible();
+    expect(await auditScreen(page)).toEqual([]);
     await page.getByRole('button', { name: 'לשלוח עותק' }).click();
     await expect(page.getByRole('status')).toHaveText('העותק נשלח.');
     const { text, names } = await page.evaluate(() => (window as unknown as { sent: Promise<Sent> }).sent);
