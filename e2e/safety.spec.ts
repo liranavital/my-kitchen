@@ -164,6 +164,28 @@ test('רשימת הקניות פתוחה בשני חלונות: שום דבר ל
   for (const page of [app, other]) await expect(page.getByRole('checkbox')).toHaveCount(2);
 });
 
+test('חלון שנפתח רואה מצרך שנוסף בחלון אחר בדיוק באותו רגע, ולא דורס אותו', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mk:welcomed', '2');
+    // החלון הזה כבר קרא את הרשימה, ועוד לא סיים להיפתח. ואז החלון השני מוסיף חלב
+    const read = Storage.prototype.getItem;
+    let added = false;
+    Storage.prototype.getItem = function (key) {
+      const value = read.call(this, key);
+      if (key === 'mk:shopping' && !added) {
+        added = true;
+        localStorage.setItem(key, JSON.stringify([{ name: 'חלב' }]));
+      }
+      return value;
+    };
+  });
+  await page.goto('/#/shopping');
+  await expect(page.getByRole('checkbox', { name: 'חלב' })).toBeVisible();
+  await page.getByLabel('מה להוסיף לרשימה?').fill('לחם');
+  await page.getByLabel('מה להוסיף לרשימה?').press('Enter');
+  await expect(page.getByRole('checkbox')).toHaveCount(2);
+});
+
 test('תקלה במסך אחד: הסבר רגוע ודרך חזרה, ולא דף ריק', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
   await page.goto('/#/shopping');
