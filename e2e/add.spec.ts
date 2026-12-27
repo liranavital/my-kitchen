@@ -340,6 +340,48 @@ test.describe('לחפש רעיון', () => {
     await expect(button(app, 'עוגה')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('שרת איטי עם חיפוש ברשת: מה שהקלידה בזמן ההמתנה נחפש ברשת, ולא המילה מהפעם הקודמת', async ({ app }) => {
+    let answer = () => {};
+    const waiting = new Promise<void>((resolve) => (answer = resolve));
+    const asked: string[] = [];
+    await app.route('**/api/search*', async (r) => {
+      const q = new URL(r.request().url()).searchParams.get('q');
+      if (q === null) {
+        await waiting;
+        return r.fulfill({ json: { enabled: true } });
+      }
+      asked.push(q);
+      await r.fulfill({ json: { results: [{ id: q, title: `מתכון של ${q}`, site: 'מתכונים לדוגמה', summary: '', url: LINK }] } });
+    });
+    await app.evaluate(() => sessionStorage.setItem('mk:ideaQuery', JSON.stringify('עוגה')));
+    await app.reload();
+    await go(app, '/add');
+    await button(app, 'לחפש רעיון').click();
+    await app.getByRole('searchbox').fill('פשטידה');
+    answer();
+    await expect(button(app, /מתכון של פשטידה/)).toBeVisible();
+    // מכאן כל חיפוש עולה מכסה, ולכן מחכים ל"לחפש"
+    await app.getByRole('searchbox').fill('מרק');
+    await button(app, 'לחפש').last().click();
+    await expect(button(app, /מתכון של מרק/)).toBeVisible();
+    expect(asked).toEqual(['פשטידה', 'מרק']);
+  });
+
+  test('"אין מתכון כזה" נאמר רק על מילה שכבר נבדקה', async ({ app }) => {
+    await app.route('**/api/search*', (r) => r.fulfill({ json: { enabled: false } }));
+    await go(app, '/add');
+    await button(app, 'לחפש רעיון').click();
+    await app.getByRole('searchbox').fill('זזזזז');
+    await expect(app.getByText('אין באפליקציה מתכון של "זזזזז"')).toBeVisible();
+    await app.evaluate(() => {
+      const said = ((window as unknown as { said: string[] }).said = []) as string[];
+      new MutationObserver(() => said.push(document.querySelector('.ideas-none')?.textContent ?? '')).observe(document.body, { subtree: true, childList: true, characterData: true });
+    });
+    await app.getByRole('searchbox').fill('עוגה');
+    await expect(app.getByRole('dialog').getByRole('listitem').first()).toBeVisible();
+    expect(await app.evaluate(() => (window as unknown as { said: string[] }).said.filter((t) => t.includes('עוגה')))).toEqual([]);
+  });
+
   test('החיפוש ברשת נפל אחרי שהמשיכה להקליד: מחפשים את מה שכתוב עכשיו', async ({ app }) => {
     let fail = () => {};
     const waiting = new Promise<void>((resolve) => (fail = resolve));
