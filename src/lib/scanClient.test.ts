@@ -61,6 +61,23 @@ describe('כשהצילום לא מגיע לשרת', () => {
   });
 });
 
+describe('שרת שלא עונה', () => {
+  /** כמו fetch אמיתי: מחכה לתמיד, עד שמבטלים */
+  const stuck = vi.fn((_: string, init: RequestInit) => new Promise<Response>((_ok, no) => init.signal!.addEventListener('abort', () => no(init.signal!.reason as Error))));
+
+  it('הצילום לא מחכה לנצח, והיא יכולה לנסות שוב', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubGlobal('fetch', stuck);
+    expect(await scanImages(image, 20).catch((e: ScanError) => e)).toMatchObject({ code: 'failed', message: SCAN_ERRORS.failed });
+  });
+  it('מסך ההוספה נשאר בלי כפתור הצילום, ובפעם הבאה שואלים שוב', async () => {
+    vi.stubGlobal('fetch', stuck);
+    expect(await scanStatus(20)).toEqual({ enabled: false, needsCode: false });
+    vi.stubGlobal('fetch', reply({ enabled: true, needsCode: true }));
+    expect(await scanStatus()).toMatchObject({ enabled: true });
+  });
+});
+
 describe('scanStatus', () => {
   it('is off when the server does not answer', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError())));

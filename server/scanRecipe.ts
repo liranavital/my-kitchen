@@ -5,11 +5,14 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import * as z from 'zod/v4';
+import { answerIn } from './claude';
 
-export const MODEL = 'claude-opus-5-5';
+export const MODEL = 'claude-opus-5-6';
 export const MAX_IMAGES = 4;
 /** סך כל ה-base64 – מעט מתחת למגבלת הבקשה של ה-API */
 const MAX_TOTAL_BASE64 = 20 * 1024 * 1024;
+/** כתב יד לוקח בערך חצי דקה. פחות ממה שהטלפון מחכה (scanClient.ts), כדי שהתשובה תגיע ממנו ולא משעון שנגמר */
+const LONGEST_MS = 100_000;
 const MEDIA_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
 type MediaType = (typeof MEDIA_TYPES)[number];
 
@@ -49,9 +52,11 @@ interface ScanImage {
 
 export interface ScanEnv {
   ANTHROPIC_API_KEY?: string;
-  /** קוד משפחתי אופציונלי – אם מוגדר, רק מי שיודע אותו יכול לסרוק (שומר על המפתח מניצול) */
+  /** מילת הקוד של המשפחה. האתר ציבורי והמפתח בתשלום, ולכן בלעדיה הצילום סגור גם כשיש מפתח */
   SCAN_CODE?: string;
 }
+
+export const scanIsOn = (env: ScanEnv): boolean => !!env.ANTHROPIC_API_KEY && !!env.SCAN_CODE?.trim();
 
 type ScanResult =
   | { ok: true; recipe: ScannedRecipe }
@@ -92,15 +97,15 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 export async function scanRecipe(body: unknown, familyCode: string | null, env: ScanEnv, client?: Anthropic): Promise<ScanResult> {
-  if (!env.ANTHROPIC_API_KEY && !client) return { ok: false, status: 503, error: 'not_configured' };
-  if (env.SCAN_CODE && !safeEqual(familyCode ?? '', env.SCAN_CODE)) return { ok: false, status: 401, error: 'bad_code' };
+  if (!scanIsOn(env)) return { ok: false, status: 503, error: 'not_configured' };
+  if (!safeEqual((familyCode ?? '').trim(), env.SCAN_CODE!.trim())) return { ok: false, status: 401, error: 'bad_code' };
 
   const checked = validateImages(body);
   if ('error' in checked) return { ok: false, status: checked.error === 'too_large' ? 413 : 400, error: checked.error };
 
   const anthropic = client ?? new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   try {
-    const response = await anthropic.beta.messages.parse({
+    const response = await anthropic.beta.messages.create({
       model: MODEL,
       max_tokens: 16000,
       // אם המודל מסרב (מסנני בטיחות) – הבקשה רצה שוב על המודל המומלץ, באותה קריאה
@@ -117,9 +122,9 @@ export async function scanRecipe(body: unknown, familyCode: string | null, env: 
           ],
         },
       ],
-    });
-    if (response.stop_reason === 'refusal') return { ok: false, status: 422, error: 'refused' };
-    const recipe = response.parsed_output;
+    }, { signal: AbortSignal.timeout(LONGEST_MS) });
+    const recipe = answerIn(ScannedRecipeSchema, response);
+    if (recipe === 'refused') return { ok: false, status: 422, error: 'refused' };
     if (!recipe) return { ok: false, status: 502, error: 'failed' };
     if (!recipe.readable || (recipe.ingredients.length === 0 && recipe.steps.length === 0)) return { ok: false, status: 422, error: 'unreadable' };
     return { ok: true, recipe };

@@ -14,7 +14,7 @@ import { isPan, recipeFromText, splitNumbered } from './recipeFromText';
 
 export { minutesOf, servingsOf } from './fields';
 
-interface PageContent {
+export interface PageContent {
   /** null: אין בדף מתכון מסודר */
   recipe: Omit<ImportedRecipe, 'image' | 'source'> | null;
   /** שם הדף, גם כשאין מתכון */

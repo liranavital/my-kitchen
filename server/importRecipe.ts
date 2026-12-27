@@ -1,6 +1,7 @@
 /** מביא מתכון מכתובת של אתר: הדף, המתכון שבתוכו, והתמונה. נבדק עם fetch מדומה */
 import type { ImportedRecipe, ImportErrorCode, ImportReply } from '../src/lib/importTypes';
 import { decodeHtml, textLine } from './html';
+import { secondLook, type AskPage } from './pageWithClaude';
 import { extractPage } from './recipeFromHtml';
 import { FetchFailure, publicUrl, safeFetch, type FetchFn } from './safeFetch';
 
@@ -22,6 +23,8 @@ export interface ImportOptions {
   selfHost?: string;
   pageTimeoutMs?: number;
   imageTimeoutMs?: number;
+  /** מי ששואלים כשהקוד לא בטוח. בדרך כלל אין (pageWithClaude.ts) */
+  askPage?: AskPage;
 }
 
 export async function importRecipe(rawUrl: string | null, opts: ImportOptions = {}): Promise<ImportResult> {
@@ -46,11 +49,15 @@ export async function importRecipe(rawUrl: string | null, opts: ImportOptions = 
     return fail(code === 'wrong_type' || code === 'too_large' ? 'no_recipe' : code);
   }
 
-  const { recipe, title, site, images } = extractPage(html, url);
+  const { recipe: found, title, site, images } = extractPage(html, url);
   // דף ריק שיש בו רק קוד: במקום לסרב, האתר שלח בדיקה אם פונה אליו אדם
-  if (!recipe && !title && !textLine(html)) return fail('blocked');
+  if (!found && !title && !textLine(html)) return fail('blocked');
   const source = { url: url.href, site };
-  const image = await firstImage(images, url, { fetchFn, selfHost, imageTimeoutMs });
+  const { askPage } = opts;
+  const [recipe, image] = await Promise.all([
+    askPage && (!found || found.guessed) ? secondLook(found, title, html, askPage) : found,
+    firstImage(images, url, { fetchFn, selfHost, imageTimeoutMs }),
+  ]);
   if (!recipe) return fail('no_recipe', title ? { title, image, source } : undefined);
   return { status: 200, body: { recipe: { ...recipe, image, source } } };
 }

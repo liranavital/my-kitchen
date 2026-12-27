@@ -72,17 +72,23 @@ export async function prepareImage(file: File): Promise<{ dataUrl: string; media
   return { dataUrl, media_type: 'image/jpeg', data: dataUrl.slice(dataUrl.indexOf(',') + 1) };
 }
 
-export async function scanImages(images: { media_type: string; data: string }[]): Promise<ScannedRecipe> {
+/** חיבור תקוע לא מחזיר אף פעם תשובה, והחלון של הצילום נעול עד שמגיעה אחת */
+const SCAN_MS = 120_000;
+const STATUS_MS = 8_000;
+
+export async function scanImages(images: { media_type: string; data: string }[], timeoutMs = SCAN_MS): Promise<ScannedRecipe> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new ScanError('offline');
+  const signal = AbortSignal.timeout(timeoutMs);
   let res: Response;
   try {
     res = await fetch('/api/scan', {
       method: 'POST',
+      signal,
       headers: { 'content-type': 'application/json', 'x-family-code': encodeURIComponent(getFamilyCode()) },
       body: JSON.stringify({ images }),
     });
   } catch {
-    throw new ScanError('offline');
+    throw new ScanError(signal.aborted ? 'failed' : 'offline');
   }
   // האתר עלה בלי הפונקציות שלו (functions/api)
   if (res.status === 404 || res.status === 405) throw new ScanError('not_configured');
@@ -99,8 +105,8 @@ function remember(status: { enabled: boolean; needsCode: boolean }) {
   }
 }
 
-/** האם הסריקה הופעלה באתר (יש מפתח בשרת)? נשמר לזמן הביקור */
-export async function scanStatus(): Promise<{ enabled: boolean; needsCode: boolean }> {
+/** האם הסריקה הופעלה באתר (יש בשרת מפתח ומילת קוד)? נשמר לזמן הביקור */
+export async function scanStatus(timeoutMs = STATUS_MS): Promise<{ enabled: boolean; needsCode: boolean }> {
   try {
     const cached = JSON.parse(sessionStorage.getItem('mk:scanStatus') ?? 'null');
     if (typeof cached?.enabled === 'boolean') return { enabled: cached.enabled, needsCode: !!cached.needsCode };
@@ -108,7 +114,7 @@ export async function scanStatus(): Promise<{ enabled: boolean; needsCode: boole
     /* שואלים את השרת מחדש */
   }
   try {
-    const res = await fetch('/api/scan', { method: 'GET' });
+    const res = await fetch('/api/scan', { method: 'GET', signal: AbortSignal.timeout(timeoutMs) });
     const data = res.ok ? ((await res.json()) as { enabled?: boolean; needsCode?: boolean }) : {};
     const status = { enabled: !!data.enabled, needsCode: !!data.needsCode };
     remember(status);
