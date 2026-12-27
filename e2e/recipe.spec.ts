@@ -1,4 +1,5 @@
 import { expect, go, test } from './app';
+import { inBook } from './phone';
 
 const SHAKSHUKA = '/recipe/seed-shakshuka';
 
@@ -20,6 +21,8 @@ test('הערה אישית נשמרת, גם כשיוצאים מהמסך באמצ�
   await app.getByRole('textbox', { name: 'ההערות שלי' }).fill('בפעם הבאה בלי סוכר');
   await app.getByRole('button', { name: 'חזרה' }).click();
   await expect(app.getByRole('searchbox')).toBeVisible();
+  // היציאה לבדה שמרה. רענון לפני שהכתיבה הגיעה לדיסק היה קוטע אותה
+  await expect.poll(() => inBook(app, 'seed-shakshuka').then((r) => r.notes)).toBe('בפעם הבאה בלי סוכר');
   await app.reload();
   await go(app, SHAKSHUKA);
   await expect(app.getByText('בפעם הבאה בלי סוכר')).toBeVisible();
