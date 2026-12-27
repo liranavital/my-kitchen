@@ -11,11 +11,22 @@ interface Row extends Verdict {
   warned: boolean;
 }
 
+/**
+ * SITES_API=https://...pages.dev/api/import בודק את אותם דפים דרך השרת שעלה: אתרים חוסמים שרתים, ולא מחשב בבית.
+ * כאן אין מטמון, ולכן מריצים את זה רק בסוף.
+ */
+const API = process.env.SITES_API;
+const load = async (url: string): ReturnType<typeof importRecipe> => {
+  if (!API) return importRecipe(url, { fetch: cachedFetch });
+  const res = await fetch(`${API}?url=${encodeURIComponent(url)}`);
+  return { status: res.status, body: await res.json() } as Awaited<ReturnType<typeof importRecipe>>;
+};
+
 async function check(page: SitePage): Promise<Row> {
-  const { status, body } = await importRecipe(page.url, { fetch: cachedFetch });
+  const { status, body } = await load(page.url);
   const name = decodeURI(page.url).replace(/^https?:\/\/(?:www\.)?/, '').slice(0, 58);
   const none = { missing: [], wrong: [], foreign: [], warned: false };
-  if ('error' in body) return { ...none, name, state: body.error === 'blocked' ? 'blocked' : 'unread' };
+  if ('error' in body) return { ...none, name: `${name} ${body.error}`, state: body.error === 'blocked' ? 'blocked' : 'unread' };
   expect(status).toBe(200);
   const verdict = compare(page, body.recipe.ingredients);
   const clean = !verdict.missing.length && !verdict.wrong.length && !verdict.foreign.length && body.recipe.steps.length > 0;

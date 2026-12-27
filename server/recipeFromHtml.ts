@@ -44,7 +44,21 @@ export function extractPage(html: string, url: URL): PageContent {
     tidy && isFull(best)
       ? { ...tidy, ingredients: withGroups(tidy.ingredients, pageLines(openPage(html), { strict: false })) }
       : (withText(html, title, names, tidy) ?? fromData(html, title, names) ?? tidy ?? null);
-  return { recipe, title, site, images: [...new Set(images.filter(Boolean))] };
+  return { recipe: recipe && { ...recipe, ingredients: oneByOne(recipe.ingredients) }, title, site, images: [...new Set(images.filter(Boolean))] };
+}
+
+/** רק שמות שאינם יכולים להיות מצרך: "ליקר" שהופך לכותרת נעלם מרשימת הקניות */
+const BARE_PART = /^ל(?:הגשה|קישוט|עיטור|ציפוי|מילוי|מלית|רוטב|בצק|קרם|קצפת|זיגוג|סירופ|תיבול|מרינדה|בסיס|טיגון|פיזור)$/;
+/** מצרך אחד בכל שורה. "חצי כפית כורכום, כפית פפריקה, רבע כפית פלפל" בשורה אחת לא משתנה נכון עם מספר המנות */
+function oneByOne(ingredients: string[]): string[] {
+  const lines = ingredients.flatMap((line, i) => {
+    const parts = line.replace(/\.$/, '').split(/,\s+/);
+    if (parts.length > 2 && parts.every((t) => quantityIn(t) !== null)) return parts;
+    return [i + 1 < ingredients.length && BARE_PART.test(line) ? `${line}:` : line];
+  });
+  // כותרת שאין תחתיה כלום: "לפני שמתחילים:"
+  while (lines.length > 1 && lines.at(-1)!.endsWith(':')) lines.pop();
+  return lines;
 }
 
 type Recipe = NonNullable<PageContent['recipe']>;
@@ -342,18 +356,20 @@ function ingredientText(v: unknown): string {
   return count && !hasAmount(name) ? [count, count.includes(unit) ? '' : unit, name].filter(Boolean).join(' ') : name;
 }
 
+const HOLDER = /^(?:מיכל|גביע|חבורה|זר|צרור|חבילה|קופסה|קופסא|שקית|פחית|צנצנת)$/;
 /** שדות שהאתר חיבר לשורה אחת בסדר לא נכון. רק בנתונים: אדם לא כותב ככה */
 const inOrder = (line: string): string =>
   line
     // "0.5 יחידות 1 כוסות עדשים": המספר השלם הוקלד בשם, והשבר בשדה של הכמות
     .replace(/^0?(\.\d+) יחידות (\d+) (?=[א-ת]+ )/, '$2$1 ')
     .replace(/^0 (?:יחידות |יחידה )?(?=[א-ת])/, '')
-    // "כפות סוכר 2", "זכוכית מים 1 1/2"
-    .replace(/^([א-ת]+) ([^\d].*?) (\d+(?:[./]\d+)?(?: \d\/\d)?)$/, (all, unit: string, name: string, n: string) => (unit === 'זכוכית' || isUnit(unit) ? `${n} ${unit === 'זכוכית' ? 'כוס' : unit} ${name}` : all));
+    // "כפות סוכר 2", "זכוכית מים 1 1/2", "מיכל שמנת 1"
+    .replace(/^([א-ת]+) ([^\d].*?) (\d+(?:[./]\d+)?(?: \d\/\d)?)$/, (all, unit: string, name: string, n: string) => (unit === 'זכוכית' || isUnit(unit) || HOLDER.test(unit) ? `${n} ${unit === 'זכוכית' ? 'כוס' : unit} ${name}` : all));
 
 function ingredientsOf(r: Node): string[] {
   const lines = list(r.recipeIngredient ?? r.ingredients).flatMap((v) => textLines(ingredientText(v)).map((l) => inOrder(cleanText(l))));
-  return cleanLines(lines.length === 1 && lines[0].split(', ').length > 2 ? lines[0].split(', ') : lines, LIST_HEADING, hasAmount);
+  // "1" לבד בשורה הוא שארית של טבלה
+  return cleanLines(lines.length === 1 && lines[0].split(', ').length > 2 ? lines[0].split(', ') : lines.filter((l) => !/^\d{1,3}$/.test(l)), LIST_HEADING, hasAmount);
 }
 
 /** "הוראות ההכנה המלאות בגוף הכתבה" הוא לא שלב */

@@ -46,6 +46,18 @@ const SPLIT_AMOUNT: PageCase = {
   want: { title: 'תבשיל שעועית', ingredients: ['2.5 כוסות (400 גרם) שעועית לבנה', '1.5 כפיות כמון', '1 יחידות בצל גדול', '0.5 כפית מלח', 'פלפל שחור', '1 ק"ג עגבניות'], steps: ['מבשלים שעתיים.', 'מתבלים ומגישים.'] },
 };
 
+const LOOSE_LINES: PageCase = {
+  name: 'בנתונים: מספרים בודדים, שם של חלק בלי נקודתיים, כמה תבלינים בשורה אחת, ושם של חלק שאין אחריו כלום',
+  html: doc('דג אפוי', '<h1>דג אפוי</h1>', recipe('דג אפוי', ['1', '4 נתחי דג', 'חבורה שמיר 1', 'מיכל שמנת 1', 'תיבול :', '1/2 כפית כורכום, 1 כפית פפריקה, 1/4 כפית פלפל שחור.', '2 עגבניות, קלופות, חתוכות', 'להגשה', 'לחם לבן', 'לפני שמתחילים:', '6'], ['מתבלים את הדג.', 'אופים 20 דקות.'])),
+  want: { title: 'דג אפוי', ingredients: ['4 נתחי דג', '1 חבורה שמיר', '1 מיכל שמנת', 'תיבול:', '1/2 כפית כורכום', '1 כפית פפריקה', '1/4 כפית פלפל שחור', '2 עגבניות, קלופות, חתוכות', 'להגשה:', 'לחם לבן'], steps: ['מתבלים את הדג.', 'אופים 20 דקות.'] },
+};
+
+const EMBED: PageCase = {
+  name: 'סרטון מאינסטגרם מוטמע בסוף הרשימה, ובסוף ההכנה',
+  html: doc('עוגת שיש', `<h1>עוגת שיש</h1><h2>המרכיבים</h2>${p(['3 ביצים', 'כוס סוכר', '2 כוסות קמח'])}<blockquote class="instagram-media" data-instgrm-permalink="https://insta.example/p/1/"><div><a href="https://insta.example/p/1/"><div></div><div>View this post on Instagram</div></a><p><a href="https://insta.example/p/1/">A post shared by נועה לב (@noa_example)</a></p></div></blockquote><h2>אופן ההכנה</h2>${p(['מערבבים את הכול.', 'אופים 40 דקות.'])}<p>View this post on Instagram</p><p>A post shared by נועה לב (@noa_example)</p>`),
+  want: { title: 'עוגת שיש', ingredients: ['3 ביצים', 'כוס סוכר', '2 כוסות קמח'], steps: ['מערבבים את הכול.', 'אופים 40 דקות.'], guessed: true },
+};
+
 const NOT_FOOD: PageCase = {
   name: 'ברשימת המצרכים שבנתונים יש גם תבנית, והסבר על הכוס',
   html: doc('עוגת גזר', '<h1>עוגת גזר</h1>', recipe('עוגת גזר', ['תבנית מלבנית בגודל 20X30 או 2 תבניות אינגליש קייק', '3 גזרים מגוררים', '2 כוסות קמח', 'כוס שמן', 'יש להשתמש בכוס של 200 מ"ל'], ['מערבבים את הכול.', 'אופים 40 דקות.'])),
@@ -82,4 +94,4 @@ const STREAMED: PageCase = {
   want: { title: 'עוגיות שיבולת שועל', ingredients: ['כוס שיבולת שועל', 'שני שליש כוס קמח', '2 כפות דבש'], steps: ['מערבבים את הכול.', 'יוצרים כדורים ואופים 12 דקות.'], guessed: true },
 };
 
-export const SEEN_PAGES: PageCase[] = [LATER_PARTS, LAST_ONE, AFTER_LIST, TWICE, FRACTION_FIRST, SPLIT_AMOUNT, NOT_FOOD, LONG_FIRST, BOX_INSIDE, WORDS_IN_ITEM, STREAMED];
+export const SEEN_PAGES: PageCase[] = [LATER_PARTS, LAST_ONE, AFTER_LIST, TWICE, LOOSE_LINES, EMBED, FRACTION_FIRST, SPLIT_AMOUNT, NOT_FOOD, LONG_FIRST, BOX_INSIDE, WORDS_IN_ITEM, STREAMED];
