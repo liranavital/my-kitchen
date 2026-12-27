@@ -3,7 +3,8 @@
  * כבוי, עד שמגדירים בשרת IMPORT_WITH_CLAUDE=on לצד המפתח.
  *
  * המודל רק מצביע על מה שכתוב בדף. כל שורה שלו נבדקת מול הדף, ולכן לא ייכנס לספר מצרך או כמות שלא כתובים שם,
- * גם אם המודל המציא וגם אם מישהו כתב בדף הוראות בשבילו. ומצרך שהקוד כבר מצא הוא לא יכול להוריד.
+ * גם אם המודל המציא וגם אם מישהו כתב בדף הוראות בשבילו.
+ * מה שהקוד כבר קרא נשאר כמו שהוא. המודל יכול רק להוסיף מצרך שחסר. בהכנה הוא לא נוגע: שלב אחד שנעלם גרוע מסיפור שנשאר.
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
@@ -14,8 +15,8 @@ import { openPage, pageLines } from './pageLines';
 import type { PageContent } from './recipeFromHtml';
 
 export const PAGE_MODEL = 'claude-haiku-5-5';
-/** הטלפון מחכה 30 שניות לכל הייבוא (webImport.ts), והדף עצמו לוקח מהן עד 12 */
-const LONGEST_MS = 14_000;
+/** הטלפון מחכה 30 שניות לכל הייבוא (webImport.ts). הדף עצמו לוקח מהן עד 12, וגם התשובה עם התמונה צריכה להספיק לרדת */
+const LONGEST_MS = 10_000;
 /** הרבה מעל כל מתכון. שומר על המחיר כשיש בדף מאות תגובות */
 const MOST_TEXT = 40_000;
 const MOST = { ingredients: 200, steps: 100 };
@@ -72,43 +73,82 @@ export function claudeForPages(env: PageEnv, client?: Anthropic): AskPage | unde
 
 /* ---------- מה מותר לקבל מהתשובה ---------- */
 
-/** אותו טקסט, גם כשהמודל החליף מירכאות או מקף */
-const flat = (text: string) => text.normalize('NFC').replace(/[־–—]/g, '-').replace(/[\u0591-\u05C7]/g, '').replace(/[“”״]/g, '"').replace(/[‘’׳`]/g, "'").replace(/\s+/g, ' ').trim();
-
-/** מצרך הוא שורה שלמה, או חלק שלם מתוך רשימה בשורה אחת. "5 כוסות" מתוך "1.5 כוסות", ו"קמח" מתוך "2 כוסות קמח", הם לא מה שכתוב */
-const BEFORE = /(?:^|^\d{1,2}[.)]|^[-*]|[,;:.|](?=\s)|[•·])\s*$/;
-const AFTER = /^\s*(?:$|:\s*$|[,;.|](?:\s|$)|[•·])/;
-function isWritten(text: string, rows: string[]): boolean {
-  const line = flat(text).replace(/\s*:$/, '');
-  if (!line) return false;
-  return rows.some((row) => {
-    for (let at = row.indexOf(line); at >= 0; at = row.indexOf(line, at + 1)) if (BEFORE.test(row.slice(0, at)) && AFTER.test(row.slice(at + line.length))) return true;
-    return false;
-  });
-}
-
-/** שלב יכול להימשך על פני כמה שורות, ולכן מולו עומד הדף כולו. רק לא באמצע מילה או מספר */
-function isInPage(text: string, page: string): boolean {
-  const line = flat(text);
-  const at = line ? page.indexOf(line) : -1;
-  return at >= 0 && !/[\p{L}\p{N}]$|\d[.,/]$/u.test(page.slice(0, at)) && !/^[\p{L}\p{N}]|^[.,/]\d/u.test(page.slice(at + line.length));
-}
+/** אותו טקסט, גם כשהמודל כתב 1/2 במקום ½, או החליף מירכאות או מקף */
+const flat = (text: string) =>
+  text
+    .replace(/(\d)?([¼-¾⅐-⅞])/g, (_, whole = '', part: string) => `${whole && `${whole} `}${part.normalize('NFKC').replace('⁄', '/')}`)
+    .normalize('NFC')
+    .replace(/[־–—]/g, '-')
+    .replace(/[\u0591-\u05C7]/g, '')
+    .replace(/[‘’׳`]/g, "'")
+    .replace(/[“”״]|''/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const isGroup = (line: string) => /:\s*$/.test(line);
 const has = (whole: string, part: string) => ` ${whole} `.includes(` ${normalize(part)} `);
 
-/** כל מצרך שהקוד מצא נמצא גם כאן, ולא התחבר לאחר */
-function keepsAll(before: string[], after: string[]): boolean {
-  const mine = before.filter((l) => !isGroup(l));
-  const theirs = after.filter((l) => !isGroup(l)).map(normalize);
-  return theirs.length >= mine.length && mine.every((line) => [[line], line.split(/,\s+/)].some((parts) => parts.every((part) => theirs.some((t) => has(t, part)))));
+/** האם מותר שהשורה תתחיל אחרי before ותיגמר לפני after. שניהם מתוך אותה שורה בדף */
+type Fits = (before: string, after: string) => boolean;
+
+/** איפה זה נגמר בדף, או ‎-1. שורה חדשה בדף היא \n */
+function endOf(text: string, page: string, from: number, fits: Fits): number {
+  for (let at = text ? page.indexOf(text, from) : -1; at >= 0; at = page.indexOf(text, at + 1)) {
+    const end = at + text.length;
+    if (fits(page.slice(page.lastIndexOf('\n', at - 1) + 1, at), page.slice(end).split('\n', 1)[0])) return end;
+  }
+  return -1;
 }
 
-/** מותר לו לחתוך סיפור שלפני ההכנה או אחריה. שלב שחסר באמצע הוא טעות שלו */
-function keepsMiddle(before: string[], after: string[]): boolean {
-  const all = normalize(after.join(' '));
-  const kept = before.map((step) => has(all, step));
-  return before.length === 0 || (kept.includes(true) && kept.slice(kept.indexOf(true), kept.lastIndexOf(true) + 1).every(Boolean));
+/** לא באמצע מילה או מספר */
+const wholeWords: Fits = (before, after) => !/[\p{L}\p{N}]$|\d[.,/]$/u.test(before) && !/^[\p{L}\p{N}]|^[.,/]\d/u.test(after);
+/** משפטים שלמים. "פותחים את התנור" מתוך "לא פותחים את התנור" הוא ההפך ממה שכתוב */
+const wholeSentences = (step: string): Fits => (before, after) => /(?:^|[.!?:;]\s+|^\d{1,2}[.)]\s*)$/.test(before) && (/^\s*$|^[.!?;](?:\s|$)/.test(after) || (/[.!?;]$/.test(step) && /^\s/.test(after)));
+
+/** מצרך הוא שורה שלמה, או חלק שלם מתוך רשימה. "5 כוסות" מתוך "1.5 כוסות", ו"קמח" מתוך "2 כוסות קמח", הם לא מה שכתוב */
+const wholeItem = (item: string): Fits => (before, after) => {
+  if (!/^\s*(?:$|:\s*$|[,;.|](?:\s|$)|[•·]|ו-?\d)/.test(after)) return false;
+  if (/(?:^|^[-*]|[,;:.|](?=\s)|[•·])\s*$/.test(before)) return true;
+  if (!/^\d/.test(item)) return /^\d{1,2}[.)]$/.test(before);
+  // "נכנסים 3 גזרים": הכמות מתחילה כאן. "2 או 3 גזרים" ו"קופסה של 400 גרם" מתחילות קודם
+  const word = /(\S+)\s$/.exec(before)?.[1];
+  return /\sו-?$/.test(before) || (!!word && !/\d|^(?:או|עד|בין|של|ועוד|פי)$/.test(word));
+};
+
+/* ---------- הקוד כבר מצא מתכון ---------- */
+
+/** המצרכים של הקוד, כולם ובסדר שלהם, ומה שהמודל מצא ביניהם. null: התשובה לא מסתדרת איתם */
+function withMissing(found: string[], theirs: string[], page: string, stepsAt: number): string[] | null {
+  const same = (a: string, b: string) => isGroup(a) === isGroup(b) && (normalize(a) === normalize(b) || (isGroup(a) && has(normalize(a), b)));
+  const all: string[] = [];
+  let done = 0;
+  for (const line of theirs) {
+    let next = done;
+    // כותרת שהמודל שכח נשארת במקומה
+    while (next < found.length && isGroup(found[next]) && !same(line, found[next])) next++;
+    if (next < found.length && same(line, found[next])) {
+      all.push(...found.slice(done, next + 1));
+      done = next + 1;
+    } else if (!isGroup(line)) {
+      // אחרי תחילת ההכנה באות גם תגובות. ומצרך שכבר יש הוא רשימה שהודפסה פעמיים
+      const end = endOf(flat(line), page, 0, wholeItem(flat(line)));
+      if (end < 0 || end > stepsAt || found.some((f) => same(f, line))) return null;
+      all.push(line);
+    }
+  }
+  return found.slice(done).every(isGroup) ? [...all, ...found.slice(done)] : null;
+}
+
+/* ---------- הקוד לא מצא כלום ---------- */
+
+/** כל השורות כתובות בדף, ובאותו סדר. אחת שלא: אין לדעת מה עוד לא נכון, ומה חסר */
+function allWritten(lines: string[], page: string, fits: (line: string) => Fits): boolean {
+  let from = 0;
+  return lines.every((line) => {
+    const text = flat(line).replace(/\s*:$/, '');
+    from = endOf(text, page, from, isGroup(line) ? wholeWords : fits(text));
+    return from >= 0;
+  });
 }
 
 type Found = NonNullable<PageContent['recipe']>;
@@ -125,21 +165,23 @@ export async function secondLook(found: Found | null, title: string, html: strin
   const answer = await ask(rows, title);
   if (!answer?.isRecipe) return found;
 
-  const page = rows.map(flat);
-  const ingredients = answer.ingredients.map((l) => l.trim()).filter((l) => isWritten(l, page)).slice(0, MOST.ingredients);
-  const all = page.join(' ');
-  const written = answer.steps.map((l) => l.trim()).filter(Boolean).slice(0, MOST.steps);
-  // שלב אחד שלא כתוב בדף אומר שההכנה נכתבה מחדש, ואי אפשר לסמוך על השאר
-  const steps = written.length > 0 && written.every((s) => isInPage(s, all)) && keepsMiddle(found?.steps ?? [], written) ? written : (found?.steps ?? []);
-  if (steps.length === 0 || ingredients.filter((l) => !isGroup(l)).length < 2 || !keepsAll(found?.ingredients ?? [], ingredients)) return found;
-  return {
-    servings: null,
-    prepMinutes: null,
-    cookMinutes: null,
-    ...found,
-    title: found?.title || (isInPage(answer.title, all) ? answer.title.trim() : '') || title,
-    ingredients,
-    steps,
-    guessed: true,
-  };
+  const page = rows.map(flat).join('\n');
+  const named = (endOf(flat(answer.title), page, 0, wholeWords) >= 0 && answer.title.trim()) || title;
+  const clean = (lines: string[]) => lines.map((l) => l.trim()).filter(Boolean);
+  const [ingredients, steps] = [clean(answer.ingredients), clean(answer.steps)];
+  if (ingredients.length > MOST.ingredients || steps.length > MOST.steps) return found;
+
+  if (found) {
+    const first = flat(found.steps[0] ?? '');
+    const stepsAt = endOf(first, page.replaceAll('\n', ' '), 0, wholeWords) - first.length;
+    return {
+      ...found,
+      title: found.title || named,
+      ingredients: withMissing(found.ingredients, ingredients, page, stepsAt) ?? found.ingredients,
+      guessed: true,
+    };
+  }
+  if (steps.length === 0 || ingredients.filter((l) => !isGroup(l)).length < 2) return null;
+  if (!allWritten(ingredients, page, wholeItem) || !allWritten(steps, page, wholeSentences)) return null;
+  return { title: named, servings: null, prepMinutes: null, cookMinutes: null, ingredients, steps, guessed: true };
 }
