@@ -141,7 +141,7 @@ test.describe('האפליקציה נסגרת באמצע', () => {
       await app.getByRole('button', { name: 'לשמור בספר' }).click({ noWaitAfter: true });
       await app.evaluate((ms) => new Promise((r) => setTimeout(r, ms)), wait);
       await app.reload();
-      await expect(app.locator('h1, input').first()).toBeVisible();
+      await expect(app.locator('main.app').locator('h1, input').first()).toBeVisible();
       const inForm = await app.getByLabel('איך קוראים למתכון?').inputValue({ timeout: 1000 }).catch(() => '');
       await go(app, '/');
       await expect(app.getByRole('heading', { name: 'כל המתכונים' })).toBeVisible();

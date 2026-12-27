@@ -105,6 +105,12 @@ test('"להקריא" מקריא בלחיצה אחת, וממשיך בשלב הב�
     localStorage.setItem('mk:welcomed', '2');
     const said: string[] = [];
     Object.assign(window, { said });
+    // ל-WebKit של Playwright אין קול בכלל. בספארי יש, ולכן נותנים לו אחד שרק רושם מה הוקרא
+    if (!('speechSynthesis' in window))
+      Object.assign(window, {
+        speechSynthesis: { cancel: () => undefined, getVoices: () => [], speaking: false },
+        SpeechSynthesisUtterance: class { constructor(public text: string) {} },
+      });
     speechSynthesis.speak = (u) => void said.push(u.text);
   });
   const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);

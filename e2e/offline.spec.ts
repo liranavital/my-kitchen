@@ -19,7 +19,7 @@ interface Phone {
 
 const test = base.extend<{ phone: Phone }>({
   serviceWorkers: 'allow',
-  phone: async ({ page, context }, use) => {
+  phone: async ({ page, context, browserName }, use) => {
     let version = 1;
     const server: Server = createServer(async (req, res) => {
       const path = new URL(req.url!, 'http://x').pathname;
@@ -53,7 +53,11 @@ const test = base.extend<{ phone: Phone }>({
       page,
       goOffline: async () => {
         await close();
-        await context.setOffline(true);
+        if (browserName !== 'webkit') return context.setOffline(true);
+        // ב-WebKit הכלי חוסם גם את מה ש-service worker מגיש, ואז שום דף לא נפתח. השרת סגור באמת, ורק הסימן של הטלפון חסר
+        const offline = () => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+        await page.addInitScript(offline);
+        await page.evaluate(offline);
       },
       publishNewVersion: async () => {
         version = 2;

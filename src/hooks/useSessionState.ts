@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 /** ערך שנשאר כשעוברים מסך וחוזרים, ונשכח כשסוגרים את האפליקציה (למשל מה שהוקלד בחיפוש) */
 export function useSessionState<T>(key: string, initial: T) {
@@ -12,7 +12,8 @@ export function useSessionState<T>(key: string, initial: T) {
       return initial;
     }
   });
-  useEffect(() => {
+  // לפני שהמסך מצויר: מה שהיא כבר רואה תמיד גם זכור, אפילו אם האפליקציה נטענת מחדש באותו רגע
+  useLayoutEffect(() => {
     try {
       sessionStorage.setItem(key, JSON.stringify(value));
     } catch {

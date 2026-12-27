@@ -74,12 +74,15 @@ test('כתוב למעלה כמה זמן מחכים, ומתי צריך להתחי
   await expect(app.getByText('מתחילים ערב קודם')).toBeVisible();
 });
 
-test('מתכון מודפס על דף אחד, שחור על לבן גם כשהטלפון במצב כהה', async ({ app }) => {
+test('מתכון מודפס על דף אחד, שחור על לבן גם כשהטלפון במצב כהה', async ({ app, browserName }) => {
   await app.emulateMedia({ colorScheme: 'dark' });
   await go(app, SHAKSHUKA);
   await expect(app.getByRole('button', { name: 'מתחילים לבשל' })).toBeVisible();
-  const pdf = await app.pdf({ preferCSSPageSize: true });
-  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  // רק Chromium יודע להפוך דף ל-PDF, ולכן רק שם סופרים דפים. המראה נבדק בשני הדפדפנים
+  if (browserName === 'chromium') {
+    const pdf = await app.pdf({ preferCSSPageSize: true });
+    expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  }
 
   await app.emulateMedia({ media: 'print', colorScheme: 'dark' });
   await expect(app.getByRole('button')).toHaveCount(0);

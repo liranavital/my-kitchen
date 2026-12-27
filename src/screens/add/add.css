@@ -73,6 +73,7 @@ section + .choices {
 /* ---------- מתכונים שהתחילה ---------- */
 .unfinished {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* בספארי שם ארוך בלי רווחים היה מרחיב את הדף מעבר למסך */
   gap: 10px;
 }
 .unfinished li {
