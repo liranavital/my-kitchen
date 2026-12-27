@@ -5,7 +5,7 @@
 import { pathToFileURL } from 'node:url';
 
 /** תחילת פקודה: תחילת שורה, אחרי ; | & או סוגר, או אחרי פקודה שמריצה פקודה אחרת */
-const START = String.raw`(?:^|[\n;|&({\`]|\b(?:sudo|xargs|start|exec|nohup|env|time)\s+(?:-\S+\s+)*|\b(?:cmd|powershell|pwsh|bash|sh|wsl)(?:\.exe)?\b[^\n]*?[\s"'])\s*["']?(?:[\w.:~$%{}-]*[\\/])*`;
+const START = String.raw`(?:^|[\n;|&({\`]|\b(?:do|then|else|sudo|xargs|start|exec|nohup|env|time)\s+(?:-\S+\s+)*|\b(?:cmd|powershell|pwsh|bash|sh|wsl)(?:\.exe)?\b[^\n]*?[\s"'])\s*["']?(?:[\w.:~$%{}-]*[\\/])*`;
 const command = (name) => new RegExp(START + name, 'i');
 
 const FORBIDDEN = [
@@ -20,13 +20,24 @@ const FORBIDDEN = [
   /\bkill\b[^\n;|&]*(?:\$\(|`)\s*(?:pgrep|pidof|ps)\b/i,
 ];
 
+/** מספר שנמצא לפי שם הוא עדיין עצירה לפי שם: קודם "כל ה-node", ואז עצירה של כל מה שנמצא */
+const LOOKUP = /\b(?:Get-Process|gps|pgrep|pidof|Get-CimInstance|Get-WmiObject|tasklist)\b|\bps\s[^\n;]*\|/i;
+const KILL_FOUND = [
+  command(String.raw`(?:Stop-Process|spps|kill)\b[^\n;|&]*(?:\$(?!!)|\(|\`)`),
+  /\|\s*(?:Stop-Process|spps|kill)\b/i,
+  /\.(?:Kill|Terminate)\(/i,
+];
+
 /** טקסט שנכתב לקובץ או להודעה (heredoc) הוא לא פקודה, אלא אם הוא מוזן ל-shell */
 const withoutTexts = (text) =>
   text.replace(/^([^\n]*)<<-?\s*(['"]?)(\w+)\2([^\n]*)\n[\s\S]*?\n\s*\3(?=\n|$)/gm, (all, before, _quote, _tag, after) =>
     /\b(?:bash|sh|zsh|pwsh|powershell|cmd)(?:\.exe)?\s+(?:-\S*\s+)*$/i.test(before) || /\|\s*(?:bash|sh|zsh|pwsh)\b/.test(after) ? all : `${before}${after}`,
   );
 
-export const isForbidden = (text) => FORBIDDEN.some((rule) => rule.test(withoutTexts(text)));
+export const isForbidden = (raw) => {
+  const text = withoutTexts(raw);
+  return FORBIDDEN.some((rule) => rule.test(text)) || (LOOKUP.test(text) && KILL_FOUND.some((rule) => rule.test(text)));
+};
 
 const WHY = `נחסם: אסור לעצור תהליכים בשם, או עם taskkill. המחשב משותף, ותהליך באותו שם יכול להיות של הפרויקט האחר.
 עוצרים רק תהליך שהסשן הזה הפעיל: TaskStop למשימת רקע, או kill / Stop-Process -Id עם המספר שלו.`;

@@ -12,6 +12,10 @@ export const test = base.extend<{ app: Page }>({
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => isBlocked(m.text()) && errors.push(m.text()));
+    // לספארי במק יש שיתוף אמיתי, והוא פותח חלון שאין מי שיסגור. בדיקה שצריכה שיתוף נותנת לדף אחד משלה
+    await page.addInitScript(() => {
+      for (const name of ['share', 'canShare']) Object.defineProperty(navigator, name, { configurable: true, writable: true, value: undefined });
+    });
     // בדף ריק, אחרי "חזרה" אל מחוץ לאפליקציה, אין זיכרון לכתוב אליו
     await page.addInitScript(() => location.protocol !== 'about:' && localStorage.setItem('mk:welcomed', '2'));
     await page.goto('/');

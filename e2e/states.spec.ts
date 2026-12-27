@@ -123,7 +123,11 @@ const GROUPS: Record<string, State[]> = {
     ['סוף הבישול', async (app) => {
       await app.keyboard.press('Escape');
       await expect(app.getByRole('dialog')).toHaveCount(0);
-      while (await app.getByRole('button', { name: 'הבא' }).isVisible()) await app.getByRole('button', { name: 'הבא' }).click();
+      const steps = Number((await app.getByText(/שלב 1 מתוך \d+/).innerText()).match(/\d+$/)![0]);
+      for (let step = 2; step <= steps; step++) {
+        await app.getByRole('button', { name: 'הבא' }).click();
+        await expect(app.getByText(`שלב ${step} מתוך`)).toBeVisible();
+      }
       await button(app, 'סיימתי!').click();
       await expect(app.getByRole('heading', { name: /בתיאבון/ })).toBeVisible();
     }],

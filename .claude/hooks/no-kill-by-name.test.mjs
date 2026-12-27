@@ -33,6 +33,16 @@ describe('עצירת תהליכים לפי שם נחסמת', () => {
     'pgrep node | xargs kill',
     'ps aux | grep node | awk "{print $2}" | xargs kill -9',
     'wmic process where name="node.exe" delete',
+    // קודם מחפשים לפי שם, ואז עוצרים את כל מה שנמצא
+    'Stop-Process -Id (Get-Process node).Id',
+    '$ids=(Get-Process node).Id; Stop-Process -Id $ids -Force',
+    '$p = Get-Process node; $p | Stop-Process',
+    '$p = Get-Process node\nStop-Process -InputObject $p',
+    '$p = Get-Process node; $p.Kill()',
+    'Get-Process node | ForEach-Object { Stop-Process -Id $_.Id }',
+    'for p in $(pgrep node); do kill $p; done',
+    'for p in $(ps aux | grep node | cut -c1-9); do kill -9 "$p"; done',
+    'while true; do pkill node; done',
   ])('%s', (command) => expect(isForbidden(command)).toBe(true));
 });
 
@@ -47,6 +57,10 @@ describe('פקודות רגילות עוברות', () => {
     'Get-Process node',
     'tasklist',
     'pgrep node',
+    'Get-Process node; Stop-Process -Id 1234',
+    'pgrep node; kill 1234',
+    'npm run preview & pid=$!; ps -p $pid; kill $pid',
+    'pgrep node; kill $!',
     'ps aux | grep node',
     'grep -rn taskkill docs',
     'git log --grep=pkill',
