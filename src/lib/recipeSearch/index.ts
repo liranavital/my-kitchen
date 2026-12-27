@@ -9,7 +9,7 @@ export { demoSearch };
 let webEnabled: boolean | undefined;
 
 /** איזה חיפוש זמין עכשיו: ברשת אם יש מפתח בשרת ויש אינטרנט, ואחרת הרעיונות שבאפליקציה. בקליטה חלשה לא מחכים לתשובה עד בלי סוף */
-export async function pickSearch(timeoutMs = 4_000): Promise<RecipeSearch> {
+export async function pickSearch(timeoutMs = 8_000): Promise<RecipeSearch> {
   if (navigator.onLine === false) return demoSearch;
   if (webEnabled === undefined) {
     try {

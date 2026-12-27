@@ -29,23 +29,22 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
   const [asked, setAsked] = useState(query);
   const [engine, setEngine] = useState<RecipeSearch | null>(null);
   const [webFailed, setWebFailed] = useState(false);
-  const [results, setResults] = useState<FoundRecipe[] | null>(null);
+  /** התוצאות והמילה שלהן. בלי המילה, "אין מתכון של עוגה" היה נאמר לרגע לפני שחיפשנו עוגה */
+  const [found, setFound] = useState<{ query: string; list: FoundRecipe[] } | null>(null);
   const [chosen, setChosen] = useState<RecipeDraft | null>(null);
 
   useEffect(() => void pickSearch().then(setEngine), []);
 
   const demo = engine?.kind === 'demo';
-  // המתכונים של האפליקציה נמצאים בטלפון, ולכן מחפשים תוך כדי כתיבה, גם את מה שהוקלד לפני שהחיפוש היה מוכן.
-  // ברשת מחכים ל"לחפש"
+  // המתכונים של האפליקציה נמצאים בטלפון, ולכן מחפשים בהם תוך כדי כתיבה. ברשת מחכים ל"לחפש"
   const searched = demo ? query : asked;
 
   useEffect(() => {
     if (!engine) return;
     let alive = true;
-    setResults(null);
     if (engine.kind === 'web' && !searched.trim()) return;
     engine.search(searched).then(
-      (r) => alive && setResults(r),
+      (list) => alive && setFound({ query: searched, list }),
       (err) => {
         if (!alive) return;
         // הפרט הטכני למפתח. היא רואה את המתכונים של האפליקציה והסבר קצר
@@ -82,7 +81,7 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
     );
 
   // בלי מילת חיפוש מציעים רק מה שעוד לא נמצא אצלה
-  const shown = results?.filter((f) => searched.trim() || !inBook.has(normalize(f.title)));
+  const shown = found?.query !== searched ? undefined : found.list.filter((f) => searched.trim() || !inBook.has(normalize(f.title)));
   const nothing = shown?.length === 0 && searched.trim() !== '';
   return (
     <Sheet title="לחפש רעיון" onClose={onClose} tall>
@@ -100,7 +99,8 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
           enterKeyHint="search"
           autoComplete="off"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          // עוד לא יודעים איזה חיפוש יש, ועל המסך כתוב "מחפשים": מה שכתוב עכשיו ייחפש ברגע שהוא מוכן
+          onChange={(e) => (engine ? setQuery : ask)(e.target.value)}
           placeholder="למשל: פשטידה"
           aria-label="מה בא לך לבשל?"
         />
