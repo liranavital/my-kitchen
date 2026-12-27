@@ -30,6 +30,8 @@ const HIDDEN = new Set(['script', 'style', 'noscript', 'template', 'svg', 'ifram
 const ASIDE = /^(?:nav|footer|aside|amp-(?:ad|sidebar|embed|consent|social-share|sticky-ad|auto-ads|user-notification))$/;
 const JUNK =
   /(?:^|\s)(?:comments?|comments?-(?:area|list|section|wrapper|form)|comment-?respond|respond|disqus_thread|(?:primary-|main-)?sidebar(?:-\w+)?|widget-area|(?:yarpp-)?related(?:-?(?:posts?|recipes?|articles?|items?))?|jp-relatedposts|[\w-]*newsletter[\w-]*|mc4wp[\w-]*|subscribe[\w-]*|share|sharing|sharedaddy|(?:post-?)?share-?(?:buttons?|bar|box|links?)|social(?:-?(?:share|icons|links|buttons|bar))?|breadcrumbs?|cookies?-[\w-]+|popup|modal|ads?|ads?-[\w-]+|advert[\w-]*|taboola[\w-]*|outbrain[\w-]*|post-(?:tags|labels|meta|footer|navigation)|tag-?(?:s|links|cloud)|author-(?:box|bio)|(?:site|page)-(?:header|footer)|(?:main-|sub-)?menu|navbar|footer|sr-only|screen-reader-text|visually-hidden|rating|star-rating|[\w-]*adjustable-servings[\w-]*)(?=\s|$)/i;
+/** כך אתר אומר לגוגל "זה לא חלק מהכתבה": פרסומות ותיבות של כתבות אחרות */
+const NO_SNIPPET = /(?:^|\s)data-nosnippet(?=[\s=/]|$)/i;
 /** אלה עוטפים את הדף כולו, ושם לא קובע לגביהם כלום */
 const WRAPPERS = new Set(['html', 'body', 'main', 'article', 'form']);
 const HEAD_CLASS = /(?:^|[\s_-])(?:head(?:er|ing|line)?|title|group-?name|label)(?=\s|$)|[a-z](?:Head(?:er|ing)?|Title)(?=\s|$)/;
@@ -87,11 +89,24 @@ function pairs(all: Tag[]): Map<number, number> {
   return closeOf;
 }
 
-/** גרשיים מסולסלים ב-מ"ל, וסוגריים כפולים שהתוספים מייצרים מהערה שכבר הייתה בסוגריים */
-export const cleanText = (line: string): string => cleanLine(line).replace(/(?<=[א-ת])[”״“](?=[א-ת])/g, '"').replace(/\(\(([^()]*)\)\)/g, '($1)');
+/** "1/2 1 כפות": מי שהקליד מימין לשמאל ראה 1½, והשבר נשמר לפני המספר */
+const FRACTION_FIRST = /(?<![\d/.,–-])(\d\/\d|[½¼¾⅓⅔⅛]) (\d{1,2})(?=$| (?:כוס|כף|כפ|מיכל|חביל|קופס|ק"ג|קילו|ליטר))/;
+/** גרשיים מסולסלים ב-מ"ל, או כאלה שהאתר איבד ("1 קג"), וסוגריים כפולים שהתוספים מייצרים מהערה שכבר הייתה בסוגריים */
+export const cleanText = (line: string): string =>
+  cleanLine(line)
+    .replace(/(?<=[א-ת])[”״“](?=[א-ת])/g, '"')
+    .replace(/\(\(([^()]*)\)\)/g, '($1)')
+    .replace(FRACTION_FIRST, '$2 $1')
+    .replace(/(?<=\d )קג(?![א-ת])/, 'ק"ג');
 
 /** קטע שהוקלד עם ירידות שורה, בלי אף תגית */
-const isTyped = (text: string) => text.includes('\n') && text.length < 20_000 && text.split('\n').filter((l) => /^\s*[\d½¼¾•*-]/.test(l)).length >= 3;
+const isTyped = (text: string) => {
+  if (!text.includes('\n') || text.length > 20_000) return false;
+  const rows = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const listed = rows.filter((l) => /^[\d½¼¾•*-]/.test(l)).length;
+  // "להגשה:" ומתחתיו שני מצרכים בלבד
+  return listed >= 3 || (listed > 0 && rows.length > 1 && /^[^\d:]{2,25}:$/.test(rows[0]) && rows.every((l) => l.length < 60));
+};
 
 function read({ html, all, closeOf }: Page, { strict, headings }: PageOptions): RawLine[] {
   const lines: RawLine[] = [];
@@ -160,7 +175,7 @@ function read({ html, all, closeOf }: Page, { strict, headings }: PageOptions): 
     }
     const close = closeOf.get(i);
     const names = /(?:class|id)\s*=/i.test(tag.attrs) ? `${attr(tag.attrs, 'class') ?? ''} ${attr(tag.attrs, 'id') ?? ''}` : '';
-    if (close !== undefined && (HIDDEN.has(tag.name) || (tag.name === 'button' && !headings) || (strict && !WRAPPERS.has(tag.name) && (ASIDE.test(tag.name) || (names && JUNK.test(names)))))) {
+    if (close !== undefined && (HIDDEN.has(tag.name) || (tag.name === 'button' && !headings) || (strict && !WRAPPERS.has(tag.name) && (ASIDE.test(tag.name) || (names && JUNK.test(names)) || NO_SNIPPET.test(tag.attrs))))) {
       if (tag.name !== 'span') flush();
       i = close;
       at = all[close].end;

@@ -9,3 +9,6 @@ dev-dist
 # בדיקות מסך
 test-results
 playwright-report
+
+# דפים של אתרי מתכונים, מ-npm run test:sites. התוכן שלהם לא נכנס לריפו
+sites/.cache

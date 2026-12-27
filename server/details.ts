@@ -35,8 +35,8 @@ function inLine(text: string): [Kind, string][] {
   const found = [...text.matchAll(LABEL)].map((m) => ({ kind: (Object.entries(m.groups!).find(([, v]) => v)![0]) as Kind, at: m.index, end: m.index + m[0].length }));
   if (found.length === 0) return [];
   const before = text.slice(0, found[0].at).trim();
-  // "15 דק׳ זמן עבודה": הערך לפני התווית
-  if (fits(found[0].kind, before) && before) return found.map(({ kind, at }, i) => [kind, text.slice(i ? found[i - 1].end : 0, at).trim()]);
+  // "15 דק׳ זמן עבודה": הערך לפני התווית. "6 ביצים (לפי מספר הסועדים)" הוא מצרך, ולכן לפני "סועדים" עומד רק מספר
+  if (before && fits(found[0].kind, before) && (found[0].kind !== 'servings' || /^[^א-ת]*(?:ל-?|כ-?)?[\d\s–-]+$/.test(before))) return found.map(({ kind, at }, i) => [kind, text.slice(i ? found[i - 1].end : 0, at).trim()]);
   return found.map(({ kind, end }, i) => [kind, text.slice(end, found[i + 1]?.at).replace(/^[\s:–-]+/, '')]);
 }
 

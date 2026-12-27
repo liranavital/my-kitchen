@@ -43,19 +43,25 @@ const END =
   /^(?:\d*\s*תגובות|תגובה|ה?(?:שאר|שארת|שאירו|וסף|וסיפו|וספת)\s+תגובה|כתיבת תגובה|כתבו תגובה|לתגובות|(?:עוד |ה?)?מתכונים\s*(?:נוספים|קשורים|דומים|אחרונים|מומלצים|שאולי|שיעניינו)?.{0,30}$|אולי (?:יעניין|תאהבו|תרצו)|אהבתם|נהניתם|ו?ב?תי?אבון|שתפו|שתף|שיתוף|לשיתוף|תגיות|תגים|תוויות|קטגוריות|קטגוריה|נושאים|פורסם|כל הזכויות|©|פוסטים|ה?פוסט ה?(?:קודם|בא)|לפוסט|כתבות|על הכותבת?|אודות|דירוג|דרגו|הנצפים|\d+\s*(?:צפיות|לייקים|דירוגים|המלצות)|שאלות (?:נפוצות|ותשובות)|מה (?:חשבתם|דעתכם)|הכנתם|ניסיתם|עוד (?:באתר|בנושא|ב))/;
 /** שורות שנדחפות באמצע מתכון. הן יורדות, והמתכון ממשיך */
 const NOISE =
-  /^(?:פרסומת|מודעה|advertisement|ad|תוכן שיווקי|צילומי?(?:\s*:.*)?|צילום .*|קרדיט.*|תמונה[\s:].*|הדפסה?|הדפיסו?.*|להדפסה.*|שמירה|שמרו.*|למועדפים|הוספה למועדפים|לחצו? כאן.*|קפצו ל.*|(?:קראו?|ראו|צפו) (?:עוד|גם).*|לעוד .*|למתכון (?:המלא|של|ל).*|לקריאה.*|רוצים (?:עוד|לקבל|ללמוד).*|אולי יעניין.*|(?:(?:ה?מצרך|ה?רכיב|ה?מרכיב|ה?פריט|ה?כמות|ה?יחידות?|ה?מידה|ה?משקל|ה?נפח|שם)(?: ה?הערות)?\s*)+|הוס(?:ף|יפו) .*לסל|.{0,12}(?:₪|ש"ח).{0,12})$/i;
+  /^(?:פרסומת|מודעה|advertisement|ad|תוכן שיווקי|\(?צילו(?:ם|מי|מים)(?:[\s:].*)?|קרדיט.*|תמונה[\s:].*|הדפסה?|הדפיסו?.*|להדפסה.*|שמירה|שמרו.*|למועדפים|הוספה למועדפים|לחצו? כאן.*|קפצו ל.*|(?:קראו?|ראו|צפו) (?:עוד|גם).*|(?:זה |אולי )?(?:יכול|עשוי) לעניין .*|לעוד .*|למתכון (?:המלא|של|ל).*|לקריאה.*|רוצים (?:עוד|לקבל|ללמוד).*|אולי יעניין.*|(?:(?:ה?מצרך|ה?רכיב|ה?מרכיב|ה?פריט|ה?כמות|ה?יחידות?|ה?מידה|ה?משקל|ה?נפח|שם)(?: ה?הערות)?\s*)+|הוס(?:ף|יפו) .*לסל|.{0,12}(?:₪|ש"ח).{0,12})$/i;
 const INVITE = /https?:|www\.|ניוזלטר|הירשמו|הרשמה|עקבו|(?:השאירו|הכניסו|הזינו).*(?:מייל|אימייל|פרטים)|(?:פייסבוק|אינסטגרם|וואטסאפ|ווטסאפ|טלגרם|יוטיוב)|הודפס מ|לסרטון/i;
 export const isNoise = ({ text, link }: Line) => NOISE.test(text) || (text.length < 160 && INVITE.test(text)) || (link && /מתכו|כתב/.test(text));
 
 const MOST_LINES = 80;
 const words = (text: string) => text.split(' ').length;
 const isList = (l: Line) => LIST.test(l.text);
-const isSteps = (l: Line) => STEPS.test(l.text) || STEPS_OF.test(l.text);
+export const isSteps = (l: Line) => STEPS.test(l.text) || STEPS_OF.test(l.text);
 const isStep = (l?: Line) => !!l && (l.numbered || VERB_START.test(l.text) || (!l.level && hasVerb(l.text) && /[.!]$/.test(l.text)));
-const isItem = (l?: Line) => !!l && l.level < 7 && words(l.text) <= 12 && !VERB_START.test(l.text) && quantityIn(l.text) !== null;
+/** הערה בסוגריים לא נספרת: "200 מ\"ל יוגורט (ר' הערות לגרסה פרווה)" */
+const isItem = (l?: Line) => !!l && l.level < 7 && words(l.text.replace(/\s*\([^()]*\)/g, '')) <= 12 && !VERB_START.test(l.text) && quantityIn(l.text) !== null;
 
+/** "3 כוסות דלעת, פרוסה גס": כאן זה תיאור, ולא פרוסה אחת */
+const SLICED = /^פרוס(?:ה|ים|ות)? (?:גס|דק|לעיגול|לרצוע|לטבעות)/;
 /** כמה מצרכים עם כמות יש כאן. "2 ביצים, כוס סוכר" הם שניים */
-const amounts = (lines: Line[]) => lines.flatMap(({ text }) => text.split(/,\s+/)).filter((t) => words(t) <= 10 && quantityIn(t) !== null).length;
+const amounts = (lines: Line[]) => lines.flatMap(({ text }) => text.split(/,\s+/)).filter((t) => words(t) <= 10 && quantityIn(t) !== null && !SLICED.test(t)).length;
+
+/** "2 תבניות אינגליש קייק" כתוב לפעמים בראש הרשימה. "תבנית ביצים" קונים */
+export const isPan = (text: string) => /^(?:\d+ )?תבני(?:ת|ות) (?!ביצים)[א-ת]/.test(text) && !text.endsWith(':');
 
 /** "למילוי", "הבצק", "לקראמבל": חלק של אותו מתכון, ולא מתכון נוסף */
 const FOR_PART = /^ל[א-ת]{3,}(?: [א-ת"']+){0,3}\s*:?$/;
@@ -75,6 +81,12 @@ function listHeading(text: string): { part: string; detail: string } {
   return inside || /\d|מנות|סועדים|^ל(?:תבנית|צנצנת|מגש|סיר|כיכר|קערה)/.test(more) ? { part: '', detail: more } : { part: more, detail: '' };
 }
 
+/** "תבלינים: כף מלח, כפית כמון": שם של חלק, והמצרכים שלו באותה שורה */
+function inlinePart(text: string): string[] | null {
+  const [, name, rest] = text.match(/^([א-ת ]{2,20}):\s+(.+?)\.?$/) ?? [];
+  return rest && quantityIn(name) === null && amounts([{ text: rest, level: 0, link: false, numbered: false }]) > 1 ? [`${name}:`, ...itemsOf(rest)] : null;
+}
+
 /** שורה אחת ברשימה, או כמה מצרכים שנכתבו בה יחד */
 function itemsOf(text: string): string[] {
   // "1 כוס + 2 כפות סוכר" הוא מצרך אחד
@@ -83,7 +95,7 @@ function itemsOf(text: string): string[] {
   return ingredients.length > 0 && steps.length === 0 && !notes ? ingredients : [text];
 }
 
-function readList(all: Line[]): { ingredients: string[]; notes: string[] } {
+export function readList(all: Line[]): { ingredients: string[]; notes: string[] } {
   // "מצרכים" בלי שם של חלק לא אומר כלום על מה שמתחתיו
   const lines = all.filter((l) => !isList(l) || listHeading(l.text).part);
   const ingredients: string[] = [];
@@ -92,6 +104,11 @@ function readList(all: Line[]): { ingredients: string[]; notes: string[] } {
     const { text, level } = line;
     const next = lines[i + 1];
     const quantity = quantityIn(text) !== null;
+    if (isPan(text)) return void notes.push(text);
+    const part = isList(line) ? null : inlinePart(text);
+    if (part) return void ingredients.push(...part);
+    // חלונית עם שם המוצר, מיד אחרי השורה שכבר כתוב בה השם הזה
+    if (!quantity && words(text) > 1 && lines[i - 1]?.text.endsWith(` ${text}`)) return;
     const named = isList(line) ? listHeading(text).part : text;
     const opens = !!next && !quantity && words(named) <= 7;
     if (isList(line) || (opens && (/:$/.test(text) || (level > 0 && next.level === 0) || (isPlainPart(text) && isItem(next))))) ingredients.push(header(named));
@@ -285,7 +302,7 @@ function withListHeading(lines: Line[]): Line[] {
   const listed = (l: Line) => !l.link && !isStep(l) && (isItem(l) || (words(l.text) <= 6 && l.level !== 1 && !/[.!?]$/.test(l.text)));
   let from = at;
   while (from > 0 && at - from < MOST_LINES && listed(lines[from - 1])) from--;
-  const items = lines.slice(from, at).map((l) => isItem(l) && !isDetail(l.text));
+  const items = lines.slice(from, at).map((l) => isItem(l) && !isDetail(l.text) && !isPan(l.text));
   const first = items.indexOf(true);
   if (items.filter(Boolean).length < 3 || items.filter(Boolean).length * 2 < items.length - first) return [];
   from += first;
@@ -313,7 +330,7 @@ function listBeforeSteps(lines: Line[]): Line[] {
 const withInline = (lines: Line[]): Line[] =>
   lines.flatMap((line) => {
     const inline = line.text.match(INLINE);
-    return inline ? [{ ...line, text: inline[1], level: 7 }, { ...line, text: inline[2], level: 0 }] : [line];
+    return inline ? [{ ...line, text: inline[1], level: 7 }, { ...line, text: cleanLine(inline[2]), level: 0 }] : [line];
   });
 
 export function recipeFromText(html: string): FoundRecipe | null {

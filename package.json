@@ -18,7 +18,8 @@
     "preview:functions": "npm run build && wrangler pages dev dist",
     "lint": "eslint .",
     "check": "npm run lint && npm test && npm run build && tsc -p tsconfig.e2e.json",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:sites": "vitest run --config sites/vitest.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.23.0",

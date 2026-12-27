@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { quickest } from '../src/test/quickest';
 import { FRESH_PAGES, PAGES, THIRD_PAGES, type PageCase } from './pages.fixtures';
+import { SEEN_PAGES } from './pagesSeen.fixtures';
 import { extractPage } from './recipeFromHtml';
 
 const read = (html: string) => extractPage(html, new URL('https://www.x.example/recipe/12')).recipe;
-const all = [...PAGES, ...FRESH_PAGES, ...THIRD_PAGES];
+const all = [...PAGES, ...FRESH_PAGES, ...THIRD_PAGES, ...SEEN_PAGES];
 
 describe('מתכונים מתוך דפים שבנויים כמו באתרים אמיתיים', () => {
   it.each(all.map((page) => [page.name, page] as [string, PageCase]))('%s', (_name, { html, want }) => {

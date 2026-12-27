@@ -3,14 +3,14 @@
  * לוגיקה טהורה: מקבלת HTML ומחזירה טקסט נקי בלבד. שום HTML של האתר לא יוצא מכאן.
  */
 import type { ImportedRecipe } from '../src/lib/importTypes';
-import { hasVerb, quantityIn } from '../src/lib/paragraph';
+import { hasVerb, isUnit, quantityIn } from '../src/lib/paragraph';
 import { cleanLine, mergeStepHeaders, tidyTitle } from '../src/lib/smartPaste';
 import { isNode, list, servingsOf, textOf, timesOf, type Node } from './fields';
 import { withGroups } from './groups';
 import { attr, metaContent, tags, textLine, textLines, upToLastTag } from './html';
-import { readData } from './pageData';
+import { readData, streamed } from './pageData';
 import { cleanText, openPage, pageLines } from './pageLines';
-import { recipeFromText, splitNumbered } from './recipeFromText';
+import { isPan, recipeFromText, splitNumbered } from './recipeFromText';
 
 export { minutesOf, servingsOf } from './fields';
 
@@ -84,7 +84,7 @@ function withText(html: string, title: string, names: string[], partial?: Recipe
 
 /** הדף ריק, והמתכון נמצא רק בנתונים שהדפדפן מצייר ממנו */
 function fromData(html: string, title: string, names: string[]): Recipe | null {
-  const roots = scripts(html).flatMap(({ attrs, body }) => (/application\/json/i.test(attrs) ? [parseJson(body)] : []));
+  const roots = [...scripts(html).flatMap(({ attrs, body }) => (/application\/json/i.test(attrs) ? [parseJson(body)] : [])), ...streamed(html)];
   if (roots.length === 0) return null;
   const { recipes, html: post } = readData(roots);
   const best = bestOf(recipes, title);
@@ -120,13 +120,19 @@ function topHeadings(html: string): string[] {
   return found;
 }
 
+/** באתרים מסוימים גם "תבנית בקוטר 24" ו"יש להשתמש בכוס של 240 מ\"ל" רשומים כמצרך. זה חשוב, אבל לא ברשימת הקניות */
+const isAdvice = (line: string) => isPan(line) || (/^יש ל[א-ת]{3,} /.test(line) && !line.endsWith(':'));
+
 function toRecipe(r: Node, pageTitle: string, siteNames: string[]): Recipe {
+  const listed = ingredientsOf(r);
+  const notes = listed.filter(isAdvice);
   return {
     title: cleanTitle(textOf(list(r.name ?? r.headline)[0]), siteNames) || pageTitle,
-    ingredients: limit(ingredientsOf(r), LIMITS.ingredients, LIMITS.ingredient),
+    ingredients: limit(listed.filter((l) => !notes.includes(l)), LIMITS.ingredients, LIMITS.ingredient),
     steps: limit(stepsOf(r.recipeInstructions), LIMITS.steps, LIMITS.step),
     servings: servingsOf(r.recipeYield ?? r.yield),
     ...timesOf(r),
+    ...(notes.length > 0 && { notes: notes.join('\n').slice(0, LIMITS.step) }),
   };
 }
 
@@ -336,8 +342,17 @@ function ingredientText(v: unknown): string {
   return count && !hasAmount(name) ? [count, count.includes(unit) ? '' : unit, name].filter(Boolean).join(' ') : name;
 }
 
+/** שדות שהאתר חיבר לשורה אחת בסדר לא נכון. רק בנתונים: אדם לא כותב ככה */
+const inOrder = (line: string): string =>
+  line
+    // "0.5 יחידות 1 כוסות עדשים": המספר השלם הוקלד בשם, והשבר בשדה של הכמות
+    .replace(/^0?(\.\d+) יחידות (\d+) (?=[א-ת]+ )/, '$2$1 ')
+    .replace(/^0 (?:יחידות |יחידה )?(?=[א-ת])/, '')
+    // "כפות סוכר 2", "זכוכית מים 1 1/2"
+    .replace(/^([א-ת]+) ([^\d].*?) (\d+(?:[./]\d+)?(?: \d\/\d)?)$/, (all, unit: string, name: string, n: string) => (unit === 'זכוכית' || isUnit(unit) ? `${n} ${unit === 'זכוכית' ? 'כוס' : unit} ${name}` : all));
+
 function ingredientsOf(r: Node): string[] {
-  const lines = list(r.recipeIngredient ?? r.ingredients).flatMap((v) => textLines(ingredientText(v)));
+  const lines = list(r.recipeIngredient ?? r.ingredients).flatMap((v) => textLines(ingredientText(v)).map((l) => inOrder(cleanText(l))));
   return cleanLines(lines.length === 1 && lines[0].split(', ').length > 2 ? lines[0].split(', ') : lines, LIST_HEADING, hasAmount);
 }
 

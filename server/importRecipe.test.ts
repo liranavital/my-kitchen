@@ -106,6 +106,7 @@ describe('importRecipe', () => {
   it.each<[string, () => Response | Promise<Response>, number, string]>([
     ['a missing page', () => reply('<h1>Not found</h1>', 'text/html', 404), 404, 'not_found'],
     ['a site that refuses', () => reply('<h1>Forbidden</h1>', 'text/html', 403), 422, 'blocked'],
+    ['a page with nothing but a robot check', () => reply('<html><head><META NAME="robots" CONTENT="noindex"><script src="/_check?a=1"></script></head><body></body></html>', 'text/html'), 422, 'blocked'],
     ['a PDF', () => reply('%PDF', 'application/pdf'), 422, 'no_recipe'],
     ['a huge page', () => reply('x'.repeat(4 * 1024 * 1024 + 1), 'text/html'), 422, 'no_recipe'],
     ['a site that is down', () => Promise.reject(new TypeError('connect')), 502, 'failed'],
