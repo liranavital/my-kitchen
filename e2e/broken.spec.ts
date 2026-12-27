@@ -17,36 +17,40 @@ const SESSION_SCREENS = ['/', '/what', '/add', '/new/x'];
 const poison = (page: Page, store: 'localStorage' | 'sessionStorage', keys: string[], value: string) =>
   page.addInitScript(({ store, keys, value }) => keys.forEach((k) => window[store].setItem(k, value)), { store, keys, value });
 
+/** בשלושה חלקים: על המק של GitHub כולם יחד לקחו דקה שלמה, ונפלו רק בגלל הזמן */
+const PARTS = [GARBAGE.slice(0, 4), GARBAGE.slice(4, 8), GARBAGE.slice(8)];
+
 for (const [store, keys, screens] of [['localStorage', LOCAL, SCREENS], ['sessionStorage', SESSION, SESSION_SCREENS]] as const)
-  test(`${store} פגום: האפליקציה נפתחת, וכל המסכים עובדים`, async ({ app, context }) => {
-    test.setTimeout(60_000);
-    for (const value of GARBAGE) {
-      const page = await context.newPage();
-      const errors: string[] = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
-      await poison(page, store, keys, value);
-      await page.goto('/');
-      for (const path of screens) {
-        await go(page, path);
-        await expect.soft(page.locator('h1, .cook-text, .search-box').first(), `${value.slice(0, 40)} במסך ${path}`).toBeVisible({ timeout: 2500 });
-      }
-      // שני הגיליונות שזוכרים מה היה כתוב בהם
-      if (store === 'sessionStorage')
-        for (const sheet of [/שלחו לי מתכון/, /לחפש רעיון/]) {
-          await go(page, '/');
-          await go(page, '/add');
-          if (!(await page.getByRole('dialog').count())) await page.getByRole('button', { name: sheet }).press('Enter', { timeout: 2500 });
-          await expect.soft(page.getByRole('dialog').getByRole('heading').first(), `${value.slice(0, 40)}: ${sheet}`).toBeVisible({ timeout: 2500 });
+  for (const [part, values] of PARTS.entries())
+    test(`${store} פגום, חלק ${part + 1}: האפליקציה נפתחת, וכל המסכים עובדים`, async ({ app, context }) => {
+      test.setTimeout(60_000);
+      for (const value of values) {
+        const page = await context.newPage();
+        const errors: string[] = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
+        await poison(page, store, keys, value);
+        await page.goto('/');
+        for (const path of screens) {
+          await go(page, path);
+          await expect.soft(page.locator('h1, .cook-text, .search-box').first(), `${value.slice(0, 40)} במסך ${path}`).toBeVisible({ timeout: 2500 });
         }
-      expect.soft(errors, value.slice(0, 40)).toEqual([]);
-      await page.close();
-    }
-    // המתכונים עצמם לא נפגעו
-    await app.reload();
-    await go(app, '/');
-    await expect(app.locator('.recipe-card', { hasText: 'שקשוקה' })).toHaveCount(1);
-  });
+        // שני הגיליונות שזוכרים מה היה כתוב בהם
+        if (store === 'sessionStorage')
+          for (const sheet of [/שלחו לי מתכון/, /לחפש רעיון/]) {
+            await go(page, '/');
+            await go(page, '/add');
+            if (!(await page.getByRole('dialog').count())) await page.getByRole('button', { name: sheet }).press('Enter', { timeout: 2500 });
+            await expect.soft(page.getByRole('dialog').getByRole('heading').first(), `${value.slice(0, 40)}: ${sheet}`).toBeVisible({ timeout: 2500 });
+          }
+        expect.soft(errors, value.slice(0, 40)).toEqual([]);
+        await page.close();
+      }
+      // המתכונים עצמם לא נפגעו
+      await app.reload();
+      await go(app, '/');
+      await expect(app.locator('.recipe-card', { hasText: 'שקשוקה' })).toHaveCount(1);
+    });
 
 test('הטלפון לא נותן לשמור כלום בזיכרון הקטן: נכנסים לספר, מבשלים וקונים כרגיל', async ({ page }) => {
   const errors: string[] = [];
