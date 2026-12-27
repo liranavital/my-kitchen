@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 /**
  * "עכשיו" שמתעדכן: כל דקה, וגם כשחוזרים לאפליקציה אחרי שהייתה ברקע
@@ -19,4 +19,10 @@ export function useNow(): Date {
     };
   }, []);
   return now;
+}
+
+/** אותו "עכשיו" עד ש-key מתחלף, כדי שההצעות על המסך לא יתחלפו לה כל דקה */
+export function useNowPer(now: Date, key: string): Date {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- הזמן עצמו זז כל דקה, ורק key קובע
+  return useMemo(() => now, [key]);
 }

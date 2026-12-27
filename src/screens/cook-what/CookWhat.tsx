@@ -7,7 +7,7 @@ import KitchenHeader from '../../components/KitchenHeader';
 import RecipeRow from '../../components/RecipeRow';
 import { useToast } from '../../components/Toast';
 import { navigate } from '../../hooks/useHashRoute';
-import { useNow } from '../../hooks/useNow';
+import { useNow, useNowPer } from '../../hooks/useNow';
 import { useRemoved } from '../../hooks/useRemoved';
 import { useSessionState } from '../../hooks/useSessionState';
 import type { ShoppingApi } from '../../hooks/useShoppingList';
@@ -57,7 +57,7 @@ export default function CookWhat({ recipes, shopping, onAdd }: { recipes: Recipe
   const kippur = isYomKippur(now);
   const quiet = isQuietDay(now);
   // מתחלף רק כשמתחלף היום, או כששבת וחג נכנסים ויוצאים, ולא כל דקה
-  const today = useMemo(() => now, [now.toDateString(), cookingDay(now).toDateString(), shabbatCandlesTonight(now), kippur, quiet]);
+  const today = useNowPer(now, [now.toDateString(), cookingDay(now).toDateString(), shabbatCandlesTonight(now), kippur, quiet].join());
   const offered = useMemo(() => offerable(recipes, today), [recipes, today]);
   const removed = useRemoved(recipes);
   const items = useMemo(() => withIdeaItems(homeItems(offered), ideasNow([...recipes, ...removed], today)), [offered, recipes, removed, today]);

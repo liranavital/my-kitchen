@@ -56,6 +56,7 @@ export default function TimerDock({ route }: { route: Route }) {
 
   // מפנים מקום בתחתית המסך לפי הגובה האמיתי, גם עם כמה טיימרים וטקסט גדול
   const dock = useRef<HTMLDivElement>(null);
+  const showing = running.length > 0;
   useEffect(() => {
     const el = dock.current;
     const root = document.documentElement.style;
@@ -68,7 +69,7 @@ export default function TimerDock({ route }: { route: Route }) {
       watch.disconnect();
       root.setProperty('--dock-h', '0px');
     };
-  }, [running.length > 0]);
+  }, [showing]);
 
   return (
     <>

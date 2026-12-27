@@ -17,6 +17,7 @@ export default function EditRecipe({ recipe, draftId, recipes, onSave }: { recip
       (d) => begin(d?.draft),
       () => begin(),
     );
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- מתכון שהשתנה בינתיים (לב, הערה) לא מאפס את מה שהיא כותבת עכשיו
   }, [id]);
 
   /** מוותרים על התיקון, ומחזיקים אותו עוד רגע: לחיצה אחת בטעות לא מוחקת את מה שהיא כתבה */

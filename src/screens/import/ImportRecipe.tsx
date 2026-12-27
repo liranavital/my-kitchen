@@ -37,6 +37,7 @@ export default function ImportRecipe({ data, recipes, onAdd }: { data: string; r
     return () => {
       alive = false;
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- רק כשנפתח קישור. השמירה עצמה משנה את recipes, והמסך היה קופץ
   }, [data]);
 
   const save = async () => {

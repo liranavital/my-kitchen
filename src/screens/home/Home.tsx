@@ -9,7 +9,7 @@ import SearchBox from '../../components/SearchBox';
 import { contextLine, lineOfTheDay } from '../../data/dailyLines';
 import { PROFILE } from '../../data/profile';
 import { navigate } from '../../hooks/useHashRoute';
-import { useNow } from '../../hooks/useNow';
+import { useNow, useNowPer } from '../../hooks/useNow';
 import { useSessionState } from '../../hooks/useSessionState';
 import { categoryArt, sceneUrl } from '../../lib/art';
 import { openLayer } from '../../lib/layers';
@@ -53,13 +53,13 @@ export default function Home({ recipes, onToggleFavorite, onRestore, onAdd }: Pr
       if (!leaving) setQuery('');
       return true;
     });
-  }, [searching]);
+  }, [searching, setQuery]);
   const all = useMemo(() => searchRecipes(recipes), [recipes]);
 
   const now = useNow();
   // מתעדכן רק כשמתחלף היום או חלק היום, לא כל דקה
   const dayKey = `${now.toDateString()}-${skySlot(now)}-${greetingFor(now)}-${hanukkahCandlesTonight(now)}`;
-  const today = useMemo(() => now, [dayKey]);
+  const today = useNowPer(now, dayKey);
   const suggestion = useMemo(() => suggestForToday(recipes, { now: today, limit: 1 })[0], [recipes, today]);
   // בישול שנקטע: האפליקציה נסגרה או שיצאנו באמצע
   const cooking = cookingNow(now.getTime()).flatMap(({ recipeId, step }) => {

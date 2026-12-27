@@ -48,8 +48,8 @@
             "npm run check נכשל כשמוסיפים hook בתוך תנאי",
             "npm run check ירוק על הקוד הקיים, בלי לכבות כללים בלי הסבר"
           ],
-          "passes": false,
-          "note": ""
+          "passes": true,
+          "note": "שני כללים דולקים, עם Babel כי typescript-eslint לא תומך ב-TypeScript 7. 6 כיבויים, כל אחד עם הסבר. לא נמצא באג אמיתי. hook בתוך תנאי מפיל את הבדיקה."
         },
         {
           "id": "1.2",

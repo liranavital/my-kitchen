@@ -6,7 +6,7 @@ import Icon from '../../components/Icon';
 import IdeaRows from '../../components/IdeaRows';
 import { RecipeGrid } from '../../components/RecipeCard';
 import { navigate } from '../../hooks/useHashRoute';
-import { useNow } from '../../hooks/useNow';
+import { useNow, useNowPer } from '../../hooks/useNow';
 import { useRemoved } from '../../hooks/useRemoved';
 import { sceneUrl } from '../../lib/art';
 import { ideasFor } from '../../lib/recipeSearch/demo';
@@ -18,7 +18,8 @@ export default function CategoryPage({ category, recipes, onToggleFavorite, onAd
   const list = useMemo(() => searchRecipes(recipes, favorites ? { favoritesOnly: true } : { category }), [recipes, favorites, category]);
   const removed = useRemoved(recipes);
   const now = useNow();
-  const ideas = useMemo(() => (favorites ? [] : ideasFor(category, [...recipes, ...removed], now)), [recipes, removed, category, now.toDateString()]);
+  const today = useNowPer(now, now.toDateString());
+  const ideas = useMemo(() => (favorites ? [] : ideasFor(category, [...recipes, ...removed], today)), [recipes, removed, favorites, category, today]);
   return (
     <div className="page">
       <BackHeader title={favorites ? 'האהובים שלי' : categoryOf(category).label} />
