@@ -54,24 +54,30 @@ function SendBook() {
   /** נקרא מראש: אחרי הלחיצה הטלפון לא נותן לחכות לשום דבר לפני השליחה */
   const [book, setBook] = useState<Awaited<ReturnType<typeof bookAsStored>> | null>(null);
   const [said, setSaid] = useState('');
+  const [sending, setSending] = useState(false);
   useEffect(() => {
     bookAsStored().then(setBook, () => undefined);
   }, []);
-  if (!book?.recipes.length) return null;
+  if (!book || book.recipes.length + book.unfinished.length === 0) return null;
 
   const send = async () => {
+    // לחיצה שנייה כשחלון השליחה פתוח נדחית, והייתה נראית כמו טלפון שלא יודע לשלוח
+    setSending(true);
+    const missing = book.whole ? '' : ` חלק מהספר לא נכנס אליו. הוא עדיין בטלפון, וכדאי לספר על זה ל${PROFILE.helper}.`;
     try {
-      const result = await sendCopy(book.recipes, Date.now(), book.unfinished);
-      if (result === 'sent') setSaid('העותק נשלח.');
-      if (result === 'downloaded') setSaid('העותק ירד לטלפון, למקום שנקרא הורדות. כדאי לשלוח אותו משם.');
+      const result = await sendCopy(book.recipes, Date.now(), book.unfinished, book.whole);
+      if (result === 'sent') setSaid('העותק נשלח.' + missing);
+      if (result === 'downloaded') setSaid('העותק ירד לטלפון, למקום שנקרא הורדות. כדאי לשלוח אותו משם.' + missing);
     } catch {
       setSaid('לא הצלחתי להכין עותק. אפשר לנסות שוב.');
+    } finally {
+      setSending(false);
     }
   };
   return (
     <>
       <p>זה חוזר שוב ושוב? אפשר לשלוח מכאן עותק של הספר ל{PROFILE.helper}, ולבקש עזרה.</p>
-      <button className="btn btn-block" onClick={send}>
+      <button className="btn btn-block" onClick={send} disabled={sending}>
         לשלוח עותק
       </button>
       <p role="status">{said}</p>

@@ -65,6 +65,7 @@ test.describe('מסך הבית נופל בכל פתיחה', () => {
       navigator.share = async (data) => {
         if (!navigator.userActivation.isActive) throw new DOMException('too late', 'NotAllowedError');
         (window as unknown as { sent: Promise<Sent> }).sent = data!.files![0].text().then((text) => ({ text, names: data!.files!.map((f) => f.name), letter: data!.text }));
+        await new Promise<void>((done) => ((window as unknown as { finishShare: () => void }).finishShare = done));
       };
     });
   const mine = { ...FIXTURES[0], id: 'mine', title: 'הקציצות של סבתא', notes: 'הסוד: סודה', image: 'data:image/png;base64,iVBORw0KGgo=', favorite: true };
@@ -97,7 +98,11 @@ test.describe('מסך הבית נופל בכל פתיחה', () => {
     await expect(page.getByRole('button', { name: 'לשלוח עותק' })).toBeVisible();
     expect(await auditScreen(page)).toEqual([]);
     await page.getByRole('button', { name: 'לשלוח עותק' }).click();
+    // חלון השליחה פתוח: לחיצה שנייה הייתה נדחית, והמסך היה אומר שהעותק ירד לטלפון
+    await expect(page.getByRole('button', { name: 'לשלוח עותק' })).toBeDisabled();
+    await page.evaluate(() => (window as unknown as { finishShare: () => void }).finishShare());
     await expect(page.getByRole('status')).toHaveText('העותק נשלח.');
+    await expect(page.getByRole('button', { name: 'לשלוח עותק' })).toBeEnabled();
     const { text, names } = await page.evaluate(() => (window as unknown as { sent: Promise<Sent> }).sent);
     expect(names[0]).toMatch(/^המטבח של אמא - עותק של הספר .+\.json$/);
     const copy = JSON.parse(text) as { recipes: { id: string }[]; unfinished: { draft: { title: string } }[] };
@@ -116,6 +121,8 @@ test.describe('מסך הבית נופל בכל פתיחה', () => {
     await page.getByRole('button', { name: 'להחזיר לספר' }).click();
     await sheetGone(page);
     expect(await inBook(page, 'mine')).toMatchObject({ title: mine.title, notes: mine.notes, image: mine.image, favorite: true });
+    // גם מה שבספר הוצג בלי שם, ולא נעלם בדרך
+    expect(await inBook(page, 'odd')).toMatchObject({ title: 'מתכון בלי שם' });
   });
 
   test('התקלה נרשמת ביומן, בלי שם של מתכון, ורק היא שולחת אותו', async ({ page, baseURL }) => {

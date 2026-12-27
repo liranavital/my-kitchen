@@ -40,6 +40,18 @@ describe('חלון של הטלפון פתוח מעל הספר', () => {
     fire('pointerdown');
     expect(may()).toBe(true);
   });
+  it('נגיעה לפני שחלון השליחה עלה לא מבטלת אותו, ונגיעה אחרי שחזרה כן', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('navigator', { share: () => new Promise<void>(() => undefined) });
+    void share({ text: 'א' });
+    vi.advanceTimersByTime(300);
+    fire('pointerdown');
+    expect(may()).toBe(false);
+    vi.advanceTimersByTime(5000);
+    fire('pointerdown');
+    expect(may()).toBe(true);
+    vi.useRealTimers();
+  });
   it('שליחה: אין רענון עד שהיא נגמרת, גם כשהיא מתחרטת', async () => {
     let end = { ok: () => undefined as void, no: (_: Error) => undefined as void };
     const sent: ShareData[] = [];

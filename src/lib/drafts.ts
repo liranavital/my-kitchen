@@ -107,11 +107,14 @@ export async function peekDraft(id: string): Promise<StoredDraft | null> {
   return waiting.get(id) ?? stored ?? null;
 }
 
-/** כל הטיוטות, מהחדשה לישנה */
-export async function listDrafts(): Promise<StoredDraft[]> {
-  const all = await inOrder(() => extraDb.run(STORE, 'readonly', (t) => ask<StoredDraft[]>(t.objectStore(STORE).getAll()))).catch(() => []);
+/** כל הטיוטות, מהחדשה לישנה. נכשל אם אי אפשר לקרוא אותן: מי שמכין עותק חייב לדעת שהן חסרות בו */
+export async function readDrafts(): Promise<StoredDraft[]> {
+  const all = await inOrder(() => extraDb.run(STORE, 'readonly', (t) => ask<StoredDraft[]>(t.objectStore(STORE).getAll())));
   return all.sort((a, b) => b.updatedAt - a.updatedAt);
 }
+
+/** בשביל המסכים: בלי טיוטות הספר עדיין עובד */
+export const listDrafts = (): Promise<StoredDraft[]> => readDrafts().catch(() => []);
 
 /** מתכונים חדשים שהתחילה לכתוב ועוד לא שמרה בספר */
 export const unfinishedRecipes = async (): Promise<StoredDraft[]> => (await listDrafts()).filter((d) => !d.recipeId && draftHasContent(d.draft));

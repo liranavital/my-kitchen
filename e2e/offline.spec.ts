@@ -188,6 +188,20 @@ test.describe('גרסה חדשה לא נכנסת כשמשהו פתוח מעל ה
     await swaps(page);
   });
 
+  test('מילה שהוקלדה ועוד לא נוספה, גם כשהמקלדת כבר סגורה', async ({ phone: { page, publishNewVersion } }) => {
+    await go(page, '/shopping');
+    const field = page.getByLabel('מה להוסיף לרשימה?');
+    await field.fill('חלב 3%');
+    await field.blur();
+    await mark(page);
+    await publishNewVersion();
+    await stays(page);
+    await expect(field).toHaveValue('חלב 3%');
+    await page.getByRole('button', { name: 'להוסיף', exact: true }).click();
+    await page.getByRole('heading', { level: 1 }).click();
+    await swaps(page);
+  });
+
   test('בחירת תמונה: האפליקציה מוסתרת, והתמונה שבחרה נכנסת', async ({ phone: { page, publishNewVersion } }) => {
     // בכל מקום שיש בו היום בורר ההחלפה עצורה גם מסיבה אחרת (חלון, טופס). לכן בורר במסך הבית, נסתר ומאחורי כפתור כמו באפליקציה
     await page.evaluate(() => {

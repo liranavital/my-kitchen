@@ -113,6 +113,17 @@ describe('חלון פתוח הוא תחנה בהיסטוריה', () => {
     expect(from).toBe(0);
   });
 
+  it('מסך שנפל כשהיה מעליו חלון: אחרי שהתחנה ירדה שום דבר לא נחשב פתוח', async () => {
+    const sheet = open();
+    expect(layers.hasLayers()).toBe(true);
+    // המסך נופל בבת אחת: החלון נסגר, ואין מי שיפסיק להקשיב לפני שהחזרה שלו מגיעה
+    expect(layers.watchLayers()).toBeUndefined();
+    sheet.close();
+    await settled();
+    expect(stops()).toBe(0);
+    expect(layers.hasLayers()).toBe(false);
+  });
+
   it('בלי חלון פתוח עוברים מיד', () => {
     const run = vi.fn();
     layers.withoutLayers(run);
