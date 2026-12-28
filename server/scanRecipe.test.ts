@@ -3,7 +3,8 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Anthropic from '@anthropic-ai/sdk';
 import { CATEGORIES } from '../src/types';
-import { MAX_IMAGES, MODEL, scanRecipe, ScannedRecipeSchema, validateImages } from './scanRecipe';
+import { onRequestGet } from '../functions/api/scan';
+import { MAX_IMAGES, MODEL, scanRecipe, ScannedRecipeSchema, validateImages, type ScanEnv } from './scanRecipe';
 
 // שרת מקומי שמחקה את /v1/messages – בודקים את הבקשה האמיתית שה-SDK שולח
 let server: Server;
@@ -57,6 +58,8 @@ beforeEach(() => {
 
 const client = () => new Anthropic({ apiKey: 'test-key', baseURL, maxRetries: 0 });
 const img = { media_type: 'image/jpeg', data: 'aGVsbG8=' };
+const CODE = 'קציצות של שישי';
+const ENV = { ANTHROPIC_API_KEY: 'test-key', SCAN_CODE: CODE };
 
 describe('validateImages', () => {
   it('accepts 1-4 valid images and rejects the rest', () => {
@@ -84,6 +87,30 @@ describe('scanRecipe', () => {
     expect(await scanRecipe({ images: [img] }, null, {})).toEqual({ ok: false, status: 503, error: 'not_configured' });
   });
 
+  it('מפתח בלי מילת קוד, או מילת קוד בלי מפתח: סגור, ושום דבר לא נשלח', async () => {
+    for (const env of [{ ANTHROPIC_API_KEY: 'k' }, { ANTHROPIC_API_KEY: 'k', SCAN_CODE: '' }, { ANTHROPIC_API_KEY: 'k', SCAN_CODE: '  ' }, { SCAN_CODE: CODE }])
+      for (const code of [null, '', '  ', CODE]) expect(await scanRecipe({ images: [img] }, code, env, client()), JSON.stringify([env, code])).toEqual({ ok: false, status: 503, error: 'not_configured' });
+    expect(lastRequest).toBeNull();
+  });
+
+  it('הטלפון מציג את הצילום רק כשיש גם מפתח וגם מילת קוד', async () => {
+    const status = async (env: ScanEnv) => (await onRequestGet({ env } as Parameters<typeof onRequestGet>[0])).json();
+    expect(await status(ENV)).toEqual({ enabled: true, needsCode: true });
+    for (const env of [{}, { ANTHROPIC_API_KEY: 'k' }, { SCAN_CODE: CODE }, { ANTHROPIC_API_KEY: 'k', SCAN_CODE: ' ' }]) expect(await status(env)).toMatchObject({ enabled: false });
+  });
+
+  it('תשובה שנקטעה או שלא במבנה שביקשנו היא תקלה רגילה, ולא מתכון חלקי', async () => {
+    const cut = (text: string, stop_reason: string) => ({ ...message(null), content: [{ type: 'text', text }], stop_reason });
+    const whole = JSON.stringify(recipe);
+    for (const body of [cut(whole.slice(0, 90), 'max_tokens'), cut(whole.slice(0, 90), 'end_turn'), cut(whole, 'schema_enforcement_failed'), cut('{"readable":true}', 'end_turn'), { ...message(null), content: [] }]) {
+      reply = { status: 200, body };
+      expect(await scanRecipe({ images: [img] }, CODE, ENV, client()), body.stop_reason).toEqual({ ok: false, status: 502, error: 'failed' });
+    }
+    // סירוב באמצע: מה שכבר נכתב לא נחשב
+    reply = { status: 200, body: cut(whole.slice(0, 90), 'refusal') };
+    expect(await scanRecipe({ images: [img] }, CODE, ENV, client())).toEqual({ ok: false, status: 422, error: 'refused' });
+  });
+
   it('requires the family code when one is set', async () => {
     const env = { ANTHROPIC_API_KEY: 'k', SCAN_CODE: 'חלה123' };
     expect(await scanRecipe({ images: [img] }, 'wrong', env)).toEqual({ ok: false, status: 401, error: 'bad_code' });
@@ -92,10 +119,10 @@ describe('scanRecipe', () => {
   });
 
   it('sends the images to Claude with structured output and fallbacks, and returns the recipe', async () => {
-    const result = await scanRecipe({ images: [img, { media_type: 'image/png', data: 'd29ybGQ=' }] }, 'code', { SCAN_CODE: 'code' }, client());
+    const result = await scanRecipe({ images: [img, { media_type: 'image/png', data: 'd29ybGQ=' }] }, CODE, ENV, client());
     expect(result).toEqual({ ok: true, recipe });
     const body = lastRequest!.body;
-    expect(body.model).toBe('claude-opus-5-5');
+    expect(body.model).toBe('claude-opus-5-6');
     expect(body.fallbacks).toBe('default');
     expect(String(lastRequest!.headers['anthropic-beta'])).toContain('server-side-fallback-2026-07-01');
     expect(body.output_config.effort).toBe('medium');
@@ -108,31 +135,31 @@ describe('scanRecipe', () => {
   it('מכיר את כל הקטגוריות שבספר, גם בהסבר, כדי שתוספת לא תיכנס כמנה עיקרית', async () => {
     const ids = CATEGORIES.map((c) => c.id);
     expect([...ScannedRecipeSchema.shape.category.options].sort()).toEqual([...ids].sort());
-    await scanRecipe({ images: [img] }, null, {}, client());
+    await scanRecipe({ images: [img] }, CODE, ENV, client());
     const sent = JSON.stringify(lastRequest!.body.system);
     for (const id of ids) expect(sent).toMatch(new RegExp(`category: .*\\b${id}\\b`));
   });
 
   it('reports a refusal and an unreadable photo', async () => {
     reply = { status: 200, body: message(null, 'refusal') };
-    expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ ok: false, error: 'refused' });
+    expect(await scanRecipe({ images: [img] }, CODE, ENV, client())).toMatchObject({ ok: false, error: 'refused' });
     reply = { status: 200, body: message({ ...recipe, readable: false, ingredients: [], steps: [] }) };
-    expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ ok: false, status: 422, error: 'unreadable' });
+    expect(await scanRecipe({ images: [img] }, CODE, ENV, client())).toMatchObject({ ok: false, status: 422, error: 'unreadable' });
   });
 
   it('maps API errors to friendly codes', async () => {
     reply = { status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } } };
-    expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ error: 'bad_key' });
+    expect(await scanRecipe({ images: [img] }, CODE, ENV, client())).toMatchObject({ error: 'bad_key' });
     reply = { status: 429, body: { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } } };
-    expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ status: 429, error: 'busy' });
+    expect(await scanRecipe({ images: [img] }, CODE, ENV, client())).toMatchObject({ status: 429, error: 'busy' });
     reply = { status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low to access the Anthropic API.' } } };
-    expect(await scanRecipe({ images: [img] }, null, {}, client())).toMatchObject({ status: 402, error: 'no_credit' });
+    expect(await scanRecipe({ images: [img] }, CODE, ENV, client())).toMatchObject({ status: 402, error: 'no_credit' });
   });
 
   it('כרטיס עם מצרכים בלבד, או עם הכנה בלבד, הוא מתכון. כרטיס ריק לא', async () => {
     const scan = async (over: object) => {
       reply = { status: 200, body: message({ ...recipe, ...over }) };
-      return scanRecipe({ images: [img] }, null, {}, client());
+      return scanRecipe({ images: [img] }, CODE, ENV, client());
     };
     expect(await scan({ steps: [] })).toEqual({ ok: true, recipe: { ...recipe, steps: [] } });
     expect(await scan({ ingredients: [] })).toEqual({ ok: true, recipe: { ...recipe, ingredients: [] } });
@@ -141,8 +168,8 @@ describe('scanRecipe', () => {
   });
 
   it('תמונות שלא מתאימות נעצרות כאן, ולא נשלחות', async () => {
-    expect(await scanRecipe({ images: [] }, null, {}, client())).toEqual({ ok: false, status: 400, error: 'bad_request' });
-    expect(await scanRecipe({ images: [{ ...img, data: 'A'.repeat(21 * 1024 * 1024) }] }, null, {}, client())).toEqual({ ok: false, status: 413, error: 'too_large' });
+    expect(await scanRecipe({ images: [] }, CODE, ENV, client())).toEqual({ ok: false, status: 400, error: 'bad_request' });
+    expect(await scanRecipe({ images: [{ ...img, data: 'A'.repeat(21 * 1024 * 1024) }] }, CODE, ENV, client())).toEqual({ ok: false, status: 413, error: 'too_large' });
     expect(lastRequest).toBeNull();
   });
 
@@ -156,6 +183,6 @@ describe('scanRecipe', () => {
     [404, 'not_found_error', 'model', 502, 'failed'],
   ])('תקלה %i (%s: %s)', async (from, type, text, status, error) => {
     reply = { status: from, body: { type: 'error', error: { type, message: text } } };
-    expect(await scanRecipe({ images: [img] }, null, {}, client())).toEqual({ ok: false, status, error });
+    expect(await scanRecipe({ images: [img] }, CODE, ENV, client())).toEqual({ ok: false, status, error });
   });
 });

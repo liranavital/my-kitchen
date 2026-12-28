@@ -55,7 +55,8 @@ server/               לוגיקת שרת טהורה, נבדקת ב-Vitest
   recipeFromHtml.ts   קורא מתכון מסודר (schema.org). fields.ts זמנים ומנות מהשדות שלו, groups.ts שמות של חלקים
   recipeFromText.ts   דף בלי סימון, לפי הכותרות שלו. details.ts מנות וזמנים שכתובים בטקסט
   pageLines.ts        הופך דף לשורות, על בסיס html.ts. pageData.ts מתכון שמוחבא בנתונים של הדף
-  scanRecipe.ts       מתכון מצילום, עם Claude. searchRecipes.ts חיפוש ברשת, כשיש מפתח
+  scanRecipe.ts       מתכון מצילום, עם Claude. claude.ts מה מותר לקבל מתשובה של המודל. searchRecipes.ts חיפוש ברשת, כשיש מפתח
+  pageWithClaude.ts   דף שהקוד לא בטוח בו, עם Claude Haiku. כבוי עד IMPORT_WITH_CLAUDE=on. כל שורה נבדקת מול הדף
   http.ts             תשובות ובדיקת מקור לפונקציות. devApi.ts מריץ אותן גם ב-npm run dev
   pagesHeaders.ts     שולח את הכותרות מ-public/_headers גם ב-npm run preview ובבדיקות המסך
   pages.fixtures.ts, pagesSeen.fixtures.ts    דפים לדוגמה, במבנים של אתרים אמיתיים. הכול הומצא כאן

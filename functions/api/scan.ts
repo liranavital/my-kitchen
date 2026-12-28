@@ -1,10 +1,10 @@
 /// <reference types="@cloudflare/workers-types" />
 /**
  * Cloudflare Pages Function: POST /api/scan
- * מגדירים ב-Cloudflare (Settings → Variables and Secrets): ANTHROPIC_API_KEY, ואופציונלית SCAN_CODE.
+ * מגדירים ב-Cloudflare (Settings → Variables and Secrets): ANTHROPIC_API_KEY וגם SCAN_CODE. בלי אחד מהם הצילום סגור.
  */
 import { fromOurApp, json } from '../../server/http';
-import { scanRecipe, type ScanEnv } from '../../server/scanRecipe';
+import { scanIsOn, scanRecipe, type ScanEnv } from '../../server/scanRecipe';
 
 export const onRequestPost: PagesFunction<ScanEnv> = async ({ request, env }) => {
   // אותו מקור בלבד – כדי שאתרים אחרים לא ישתמשו במפתח
@@ -27,6 +27,6 @@ export const onRequestPost: PagesFunction<ScanEnv> = async ({ request, env }) =>
   return result.ok ? json({ recipe: result.recipe }) : json({ error: result.error }, result.status);
 };
 
-/** בדיקה קלה מהאפליקציה: האם הסריקה הופעלה ואם צריך קוד משפחתי */
+/** בדיקה קלה מהאפליקציה: האם הסריקה הופעלה */
 export const onRequestGet: PagesFunction<ScanEnv> = async ({ env }) =>
-  json({ enabled: !!env.ANTHROPIC_API_KEY, needsCode: !!env.SCAN_CODE });
+  json({ enabled: scanIsOn(env), needsCode: scanIsOn(env) });
