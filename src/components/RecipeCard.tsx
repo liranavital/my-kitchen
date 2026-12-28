@@ -22,7 +22,7 @@ export default function RecipeCard({ recipe, onToggleFavorite }: { recipe: Recip
   return (
     <article className="recipe-card">
       <button className="card-open" onClick={(e) => openRecipe(recipe, e.currentTarget)}>
-        <RecipeImage recipe={recipe} />
+        <RecipeImage recipe={recipe} lazy />
         <span className="card-text">
           <span className="card-title">{recipe.title}</span>
           {time && <span className="card-meta">{time}</span>}

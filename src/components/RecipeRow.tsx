@@ -19,7 +19,7 @@ export default function RecipeRow({ recipe, note, good = false, onOpen, children
   return (
     <li className="row-card">
       <button className="row-open" onClick={(e) => (onOpen ? onOpen() : openRecipe(recipe, e.currentTarget))}>
-        <RecipeImage recipe={recipe} />
+        <RecipeImage recipe={recipe} lazy />
         <span className="row-text">
           <strong>{recipe.title}</strong>
           {note && <span className={good ? 'row-note good' : 'row-note'}>{note}</span>}
