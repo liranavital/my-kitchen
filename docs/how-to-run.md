@@ -36,7 +36,7 @@ npm run test:e2e
 
 צעד אחר צעד ב-[RELEASE.md](RELEASE.md).
 
-הגדרות הבנייה ב-Cloudflare Pages: פקודה `npm run build`, תיקייה `dist`. התיקייה `functions/` מזוהה לבד.
+הגדרות הבנייה ב-Cloudflare Pages: ענף הייצור `main`, פקודה `npm run build`, תיקייה `dist`. התיקייה `functions/` מזוהה לבד.
 
 ## להתקין בטלפון של אמא
 
