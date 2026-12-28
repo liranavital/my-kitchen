@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# הרצה חדשה באותו ענף או באותו PR מבטלת את הקודמת: התוצאה הישנה כבר לא מעניינת, והיא תופסת את ה-Mac שהחדשה מחכה לו
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
