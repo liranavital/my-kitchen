@@ -1,4 +1,11 @@
-# Cloudflare Pages: לוודא שעדכונים מגיעים לטלפון מיד
+# Cloudflare Pages. אותן כותרות נשלחות גם ב-npm run preview ובבדיקות המסך (server/pagesHeaders.ts)
+
+# מה מותר לדף לטעון: רק מהאתר עצמו, ותמונות ששמורות בטלפון. אף אתר לא יכול להציג את הספר בתוכו.
+# style 'unsafe-inline': העיצוב של מסך ההמתנה יושב בתוך index.html, כדי שיופיע גם כשדבר לא נטען
+/*
+  Content-Security-Policy: default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
+# לוודא שעדכונים מגיעים לטלפון מיד
 /sw.js
   Cache-Control: no-cache
 /index.html

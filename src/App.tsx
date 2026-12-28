@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import type { Recipe, RecipeDraft } from './types';
 import { goBack, navigate, useHashRoute, type Route } from './hooks/useHashRoute';
 import { BookContext, useRecipes } from './hooks/useRecipes';
@@ -51,7 +51,8 @@ function Kitchen() {
   };
 
   const withTabs = TAB_ROUTES.has(route.name);
-  useEffect(() => {
+  // לפני הציור: אחרת לרגע הלשוניות מכסות את הטיימרים, והם קופצים
+  useLayoutEffect(() => {
     document.documentElement.classList.toggle('has-tabbar', withTabs);
   }, [withTabs]);
 

@@ -98,6 +98,7 @@ export default function PasteBox({ incoming, onDraft, onClose }: { incoming: str
   useEffect(() => {
     if (incoming) void work(incoming, null);
     return () => request.current?.abort();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- פעם אחת כשהתיבה נפתחת. ציור מחדש לא מביא את אותו קישור שוב
   }, []);
 
   const paste = async () => {

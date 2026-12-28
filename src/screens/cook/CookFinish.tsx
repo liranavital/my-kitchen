@@ -35,6 +35,7 @@ export default function CookFinish({ recipe, cookedTotal, onCooked, onSaveNotes,
       },
       () => undefined,
     );
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- הבישול נרשם פעם אחת, כשמגיעים לסוף
   }, []);
 
   return (

@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, go, sheetGone, test } from './app';
 import { auditScreen } from './audit';
+import { stored } from './phone';
 
 /** שום דבר שהיא כתבה לא נעלם בלי מילה, טעות שנשמרה אפשר להחזיר, וטלפון חדש מקבל בדיוק את הספר שלה */
 
@@ -92,6 +93,8 @@ test.describe('תיקון שהתחילה ולא שמרה', () => {
     await expect(first).toHaveValue('3 כפות שמן זית');
     await press(app, 'להחזיר');
     await expect(first).toHaveValue('9 כפות שמן זית');
+    // התיקון חזר גם לטלפון, ולא רק למסך. רענון באמצע הכתיבה היה קוטע אותה
+    await expect.poll(async () => (await stored<{ draft: { ingredients?: string[] } }>(app, 'drafts')).map((d) => d.draft.ingredients?.[0])).toEqual(['9 כפות שמן זית']);
     await app.reload();
     await expect(first).toHaveValue('9 כפות שמן זית');
   });

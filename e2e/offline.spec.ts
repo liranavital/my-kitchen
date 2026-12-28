@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { test as base, expect, type Page } from '@playwright/test';
-import { go } from './app';
+import { headersFor, readHeaders } from '../server/pagesHeaders';
+import { go, isBlocked, sheetGone } from './app';
 
 /**
  * האפליקציה המותקנת, עם service worker אמיתי ושרת משלה:
@@ -17,9 +19,12 @@ interface Phone {
   publishNewVersion: () => Promise<void>;
 }
 
+/** אותן כותרות כמו באתר: אסור שהן יחסמו את ה-service worker */
+const HEADERS = readHeaders(readFileSync('public/_headers', 'utf8'));
+
 const test = base.extend<{ phone: Phone }>({
   serviceWorkers: 'allow',
-  phone: async ({ page, context }, use) => {
+  phone: async ({ page, context, browserName }, use) => {
     let version = 1;
     const server: Server = createServer(async (req, res) => {
       const path = new URL(req.url!, 'http://x').pathname;
@@ -29,7 +34,7 @@ const test = base.extend<{ phone: Phone }>({
         let body: Buffer | string = await readFile(join('dist', file));
         if (version > 1 && file === '/index.html') body = body.toString().replace('<head>', '<head><meta name="version" content="2">');
         if (version > 1 && file === '/sw.js') body = body.toString().replace(/(url:"index\.html",revision:")\w+/, '$1version2').replace(/("url":"index\.html","revision":")\w+/, '$1version2');
-        res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(body);
+        res.writeHead(200, { ...headersFor(HEADERS, path), 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(body);
       } catch {
         res.writeHead(404).end();
       }
@@ -37,6 +42,7 @@ const test = base.extend<{ phone: Phone }>({
     await new Promise<void>((done) => server.listen(0, done));
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => isBlocked(m.text()) && errors.push(m.text()));
     await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
     await page.goto(`http://localhost:${(server.address() as AddressInfo).port}/`);
     // הכול ירד, וה-service worker כבר מגיש
@@ -53,7 +59,11 @@ const test = base.extend<{ phone: Phone }>({
       page,
       goOffline: async () => {
         await close();
-        await context.setOffline(true);
+        if (browserName !== 'webkit') return context.setOffline(true);
+        // ב-WebKit הכלי חוסם גם את מה ש-service worker מגיש, ואז שום דף לא נפתח. השרת סגור באמת, ורק הסימן של הטלפון חסר
+        const offline = () => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+        await page.addInitScript(offline);
+        await page.evaluate(offline);
       },
       publishNewVersion: async () => {
         version = 2;
@@ -140,7 +150,7 @@ test('גרסה חדשה מחכה שהיא תסיים: לא באמצע כתיבה
   expect(await same()).toBe(true);
   await page.getByRole('region', { name: 'טיימרים' }).getByRole('button').click();
   await page.getByRole('button', { name: 'לא צריך יותר את הטיימר' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await sheetGone(page);
 
   // בבית, והכול רגוע: כל עוד היא מסתכלת לא מחליפים
   expect(await version(page)).toBe('1');

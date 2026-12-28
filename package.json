@@ -4,6 +4,9 @@
   "version": "2.0.0",
   "description": "המטבח של אמא — ספר מתכונים דיגיטלי אישי (PWA)",
   "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && tsc -p tsconfig.functions.json && vite build",
@@ -13,7 +16,8 @@
     "icons": "node scripts/generate-icons.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "preview:functions": "npm run build && wrangler pages dev dist",
-    "check": "npm test && npm run build && tsc -p tsconfig.e2e.json",
+    "lint": "eslint .",
+    "check": "npm run lint && npm test && npm run build && tsc -p tsconfig.e2e.json",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -26,12 +30,16 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@babel/core": "8.1.9",
+    "@babel/eslint-parser": "8.1.8",
     "@cloudflare/workers-types": "5.20261217.1",
     "@playwright/test": "1.63.0",
-    "@types/node": "26.6.12",
+    "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "fake-indexeddb": "6.2.9",
     "typescript": "7.1.2",
     "vite": "8.4.4",

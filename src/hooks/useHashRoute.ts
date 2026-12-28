@@ -88,6 +88,8 @@ export function useHashRoute(): Route {
       if (location.hash === lastHash) return;
       scrolledTo.set(lastHash, window.scrollY);
       lastHash = location.hash;
+      // בספארי זה נקבע לכל תחנה בנפרד, ומסך שנפתח מקישור מתחיל בלי זה: סגירת חלון הייתה מקפיצה אותה לראש המסך
+      history.scrollRestoration = 'manual';
       const goingBack = dir === 'back' || dir === 'none';
       transition(() => {
         flushSync(() => setRoute(parseHash(location.hash)));

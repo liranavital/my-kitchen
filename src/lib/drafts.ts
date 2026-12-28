@@ -70,8 +70,10 @@ function write(entry: StoredDraft): Promise<void> {
     await makingRoom(() =>
       extraDb.run(STORE, 'readwrite', async (t) => {
         const store = t.objectStore(STORE);
-        if (worthKeeping(latest)) await ask(store.put(latest));
-        else await ask(store.delete(latest.id));
+        const done: Promise<unknown> = worthKeeping(latest) ? ask(store.put(latest)) : ask(store.delete(latest.id));
+        // סוגרים את הפעולה מיד. באייפון, פעולה פתוחה מתבטלת כשהאפליקציה נסגרת, ומה שכתבה היה הולך לאיבוד
+        t.commit();
+        await done;
       }),
     );
     // אם נכשל, או אם הגיעה בינתיים גרסה חדשה יותר, היא נשארת בהמתנה

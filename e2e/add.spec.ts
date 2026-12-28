@@ -52,8 +52,9 @@ const inBook = (page: Page) =>
   );
 
 test.describe('קישור או הודעה', () => {
-  test('קישור שהועתק נכנס בלחיצה אחת, עם המקור', async ({ app, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  test('קישור שהועתק נכנס בלחיצה אחת, עם המקור', async ({ app, context, browserName }) => {
+    // ב-WebKit אין הרשאה נפרדת לכתיבה
+    await context.grantPermissions(browserName === 'webkit' ? ['clipboard-read'] : ['clipboard-read', 'clipboard-write']);
     let asked = '';
     await app.route('**/api/import*', (r) => {
       asked = new URL(r.request().url()).searchParams.get('url')!;

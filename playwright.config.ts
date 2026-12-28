@@ -23,8 +23,12 @@ export default defineConfig({
     contextOptions: { reducedMotion: 'reduce' },
     // בלי service worker: כל בדיקה מקבלת את הקבצים שנבנו עכשיו
     serviceWorkers: 'block',
-    launchOptions: existsSync(preinstalled) ? { executablePath: preinstalled } : {},
   },
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium', launchOptions: existsSync(preinstalled) ? { executablePath: preinstalled } : {} } },
+    // המנוע של האייפון שלה. לא אייפון אמיתי: שיתוף, מצלמה והתקנה עדיין בודקים ביד
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
   webServer: {
     command: `npx vite preview --port ${PORT} --strictPort --bypass-lock`,
     port: PORT,

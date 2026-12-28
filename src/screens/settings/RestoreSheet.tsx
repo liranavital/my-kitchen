@@ -33,7 +33,7 @@ export default function RestoreSheet({ recipes, newPhone = false, onClose, onRes
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!newPhone) listSnapshots().then(setSnapshots, () => undefined);
-  }, []);
+  }, [newPhone]);
 
   /** wholeBook: אין בטלפון שום דבר שלה, והספר יהיה בדיוק מה שבעותק */
   const choose = async (content: CopyContent, wholeBook: boolean) =>

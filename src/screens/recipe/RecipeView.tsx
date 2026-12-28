@@ -51,6 +51,7 @@ export default function RecipeView({ recipe, servings, onServingsChange, onToggl
   const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     if (leaving) void onDelete().finally(() => setLeaving(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- onDelete נבנה מחדש בכל ציור, והמתכון היה יוצא פעמיים
   }, [leaving]);
   const factor = servingsFactor(recipe.servings, servings);
   const amount = amountText(recipe, servings);

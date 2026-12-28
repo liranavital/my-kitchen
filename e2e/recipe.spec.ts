@@ -1,4 +1,5 @@
 import { expect, go, test } from './app';
+import { inBook } from './phone';
 
 const SHAKSHUKA = '/recipe/seed-shakshuka';
 
@@ -20,6 +21,8 @@ test('הערה אישית נשמרת, גם כשיוצאים מהמסך באמצ�
   await app.getByRole('textbox', { name: 'ההערות שלי' }).fill('בפעם הבאה בלי סוכר');
   await app.getByRole('button', { name: 'חזרה' }).click();
   await expect(app.getByRole('searchbox')).toBeVisible();
+  // היציאה לבדה שמרה. רענון לפני שהכתיבה הגיעה לדיסק היה קוטע אותה
+  await expect.poll(() => inBook(app, 'seed-shakshuka').then((r) => r.notes)).toBe('בפעם הבאה בלי סוכר');
   await app.reload();
   await go(app, SHAKSHUKA);
   await expect(app.getByText('בפעם הבאה בלי סוכר')).toBeVisible();
@@ -71,12 +74,15 @@ test('כתוב למעלה כמה זמן מחכים, ומתי צריך להתחי
   await expect(app.getByText('מתחילים ערב קודם')).toBeVisible();
 });
 
-test('מתכון מודפס על דף אחד, שחור על לבן גם כשהטלפון במצב כהה', async ({ app }) => {
+test('מתכון מודפס על דף אחד, שחור על לבן גם כשהטלפון במצב כהה', async ({ app, browserName }) => {
   await app.emulateMedia({ colorScheme: 'dark' });
   await go(app, SHAKSHUKA);
   await expect(app.getByRole('button', { name: 'מתחילים לבשל' })).toBeVisible();
-  const pdf = await app.pdf({ preferCSSPageSize: true });
-  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  // רק Chromium יודע להפוך דף ל-PDF, ולכן רק שם סופרים דפים. המראה נבדק בשני הדפדפנים
+  if (browserName === 'chromium') {
+    const pdf = await app.pdf({ preferCSSPageSize: true });
+    expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+  }
 
   await app.emulateMedia({ media: 'print', colorScheme: 'dark' });
   await expect(app.getByRole('button')).toHaveCount(0);

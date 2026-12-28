@@ -16,7 +16,7 @@ export default function EditWaiting({ recipe }: { recipe: Recipe }) {
   const [waiting, setWaiting] = useState<StoredDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const id = editDraftId(recipe.id);
-  useEffect(() => void peekDraft(id).then(setWaiting), [recipe]);
+  useEffect(() => void peekDraft(id).then(setWaiting), [id, recipe]);
   const edits = waiting?.draft;
 
   if (!edits || Object.keys(changesFrom(recipe, { ...recipe, ...edits })).length === 0) return null;

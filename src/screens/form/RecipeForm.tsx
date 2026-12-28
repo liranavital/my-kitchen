@@ -68,6 +68,8 @@ export default function RecipeForm({ draftId, draft: initial, recipe, resumed = 
       return;
     }
     setSaving(true);
+    // הספר נכתב בכמה צעדים. אם האפליקציה נסגרת באמצע, מה שכתבה מחכה לה בטופס
+    void saver.flush();
     saver.stop();
     try {
       await onSave(ready);
