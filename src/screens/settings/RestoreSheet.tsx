@@ -35,9 +35,9 @@ export default function RestoreSheet({ recipes, newPhone = false, onClose, onRes
     if (!newPhone) listSnapshots().then(setSnapshots, () => undefined);
   }, [newPhone]);
 
-  /** wholeBook: אין בטלפון שום דבר שלה, והספר יהיה בדיוק מה שבעותק */
+  /** wholeBook: אין בטלפון שום דבר שלה, והספר יהיה בדיוק מה שבעותק. עותק שיש בו רק מתכון שהתחילה לא מרוקן את הספר */
   const choose = async (content: CopyContent, wholeBook: boolean) =>
-    setCopy({ ...content, wholeBook, unfinished: missingDrafts(content.unfinished, await listDrafts(), content.recipes, recipes) });
+    setCopy({ ...content, wholeBook: wholeBook && content.recipes.length > 0, unfinished: missingDrafts(content.unfinished, await listDrafts(), content.recipes, recipes) });
 
   /** פעולה אחת בכל פעם, עם הסבר אם היא לא הצליחה */
   const attempt = async (job: () => Promise<void>) => {

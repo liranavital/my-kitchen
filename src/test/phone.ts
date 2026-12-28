@@ -38,9 +38,10 @@ export function breakStore(store: string, method: Method, { name = 'QuotaExceede
   const real = IDBObjectStore.prototype[method] as (...args: unknown[]) => IDBRequest;
   let left = times;
   return vi.spyOn(IDBObjectStore.prototype, method).mockImplementation(function (this: IDBObjectStore, ...args: unknown[]) {
-    const req = real.apply(this, args);
-    if (this.name !== store || left <= 0 || !when(args[0])) return req as never;
+    if (this.name !== store || left <= 0 || !when(args[0])) return real.apply(this, args) as never;
     left--;
+    // פעולה שנכשלה לא כתבה כלום. לכן במקומה נשלחת בקשה אחרת, שרק חוזרת אחרי רגע
+    const req = this.count();
     return {
       error: new DOMException('test', name),
       set onerror(report: (e: unknown) => void) {

@@ -33,7 +33,8 @@ src/lib/              לוגיקה טהורה, בלי React. כמעט לכל ק�
   recipeSearch/       הממשק RecipeSearch והמימושים שלו. demo.ts גם מציע רעיונות שעוד לא בספר
   recommend.ts        "מה לבשל?". basics.ts לפי מה שיש בבית, season.ts עונות, hebcal.ts חגים, passover.ts חמץ, sky.ts זריחה ושקיעה
   timers.ts, waiting.ts    זמנים מתוך טקסט: טיימר לשלב, וכמה זמן המתכון מחכה. timerAbout.ts על מה הטיימר, ringing.ts מתי מצלצלים
-  canRefresh.ts       מתי מותר לעבור לגרסה חדשה (appUpdate.ts)
+  canRefresh.ts       מתי מותר לעבור לגרסה חדשה (appUpdate.ts). away.ts בורר תמונות או שליחה פתוחים מעל הספר
+  logbook.ts          יומן בטלפון: ימי שימוש ותקלות, בלי שום מילה מהספר. נשלח רק בלחיצה שלה, מההגדרות
   importTypes.ts      מה שעובר בין הטלפון ל-/api/import
   prefs.ts            גודל האותיות שבחרה. install.ts כפתור ההתקנה באנדרואיד
   art.ts              איזה איור מתאים למתכון. text.ts שמספר לא יישבר בין שורות
@@ -42,7 +43,7 @@ src/hooks/            useRecipes (הספר), useTimers, useShoppingList, useHash
   useSessionState.ts  ערך שנשאר כשעוברים מסך וחוזרים. useNow.ts "עכשיו" שמתעדכן
   useVoice.ts         הקשבה והקראה. useWakeLock.ts המסך לא נכבה בזמן הבישול
 src/screens/<מסך>/    כל מסך בתיקייה משלו, עם קובץ CSS משלו
-src/components/       רכיבים משותפים לכמה מסכים. Rescue הוא המסך שמוצג כשמשהו נשבר. כל טקסט עם כמויות עובר ב-Words
+src/components/       רכיבים משותפים לכמה מסכים. Rescue הוא המסך שמוצג כשמשהו נשבר, ואפשר לשלוח ממנו עותק של הספר. כל טקסט עם כמויות עובר ב-Words
 src/styles/           tokens (צבעים וגדלים), base, components, effects (הפרח והמעברים בין מסכים), print (מתכון על דף)
 src/data/             פרופיל, מתכוני האפליקציה, משפטי היום
 src/test/messages.ts  הודעות וואטסאפ לדוגמה, כמו שאנשים באמת כותבים

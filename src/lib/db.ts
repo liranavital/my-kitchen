@@ -3,6 +3,8 @@
  * חלון אחר יכול לבקש את המאגר, ולפעמים הפתיחה פשוט לא חוזרת.
  * הכלל: פעולה מצליחה רק אחרי שהכול באמת נכתב, וכל כישלון נזרק למי שביקש.
  */
+import { noteFault } from './logbook';
+
 interface Database {
   /** פעולה אחת שלמה: או שהכול נכתב, או שכלום. בתוך work מחכים רק ל-ask */
   run<T>(stores: string | string[], mode: IDBTransactionMode, work: (t: IDBTransaction) => Promise<T>): Promise<T>;
@@ -82,13 +84,16 @@ export function database(name: string, version: number, upgrade: (db: IDBDatabas
   return {
     async run(stores, mode, work) {
       try {
-        return await attempt(stores, mode, work);
+        return await attempt(stores, mode, work).catch((e) => {
+          if (!connectionLost(e)) throw e;
+          const old = connection;
+          connection = null;
+          old?.then((db) => db.close()).catch(() => undefined);
+          return attempt(stores, mode, work);
+        });
       } catch (e) {
-        if (!connectionLost(e)) throw e;
-        const old = connection;
-        connection = null;
-        old?.then((db) => db.close()).catch(() => undefined);
-        return attempt(stores, mode, work);
+        noteFault(e);
+        throw e;
       }
     },
   };

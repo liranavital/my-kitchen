@@ -140,9 +140,12 @@ test('ספר שלא נקרא אומר שהוא לא נפתח, ונפתח בני�
     };
   });
   await page.goto('/');
+  // בתוך index.html מחכה הסבר שקוף עם אותה כותרת, למקרה שהאפליקציה לא עולה. הכפתור קיים רק כשהיא עלתה וניסתה
+  const retry = page.getByRole('button', { name: 'לנסות שוב' });
+  await expect(retry).toBeVisible();
   await expect(page.getByRole('heading', { name: 'הספר לא נפתח' })).toBeVisible();
   await page.evaluate(() => void ((window as { healthy?: boolean }).healthy = true));
-  await page.getByRole('button', { name: 'לנסות שוב' }).click();
+  await retry.click();
   await expect(card(page, 'שקשוקה')).toHaveCount(1);
 });
 

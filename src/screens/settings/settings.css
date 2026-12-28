@@ -110,7 +110,7 @@
 .install-now {
   margin-top: 16px;
 }
-.install-how summary {
+.settings-more summary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -121,13 +121,13 @@
   list-style: none;
   cursor: pointer;
 }
-.install-how summary::-webkit-details-marker {
+.settings-more summary::-webkit-details-marker {
   display: none;
 }
-.install-how summary .icon {
+.settings-more summary .icon {
   transform: rotate(-90deg);
 }
-.install-how[open] summary .icon {
+.settings-more[open] summary .icon {
   transform: rotate(90deg);
 }
 .install-steps {
@@ -171,4 +171,15 @@
   color: var(--on-accent);
   font-size: var(--text-s);
   font-style: normal;
+}
+
+/* בדיוק מה שנשלח, שורה מתחת לשורה */
+.logbook-text {
+  margin-top: 8px;
+  font-size: var(--text-m);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.settings-more + .btn {
+  margin-top: 12px;
 }

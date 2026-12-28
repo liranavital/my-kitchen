@@ -3,13 +3,13 @@
  * וחוזר לספר בלי למחוק שום דבר.
  */
 import type { Recipe } from '../types';
+import { share } from './away';
 import { PROFILE } from '../data/profile';
 import { timeAgo } from './cooked';
 import { getMeta, setMeta } from './db';
 import { parseDrafts, type StoredDraft } from './drafts';
 import { isIOS } from './install';
-import { normalizeRecipe } from './recipe';
-import { addsMarks, compareToBook, isHers, isUntouched, type MergeResult } from './storage';
+import { addsMarks, compareToBook, fromRecord, isHers, isUntouched, type MergeResult } from './storage';
 import { sameContent } from './versions';
 
 export { isHers };
@@ -75,11 +75,12 @@ export function openCopy(text: string): CopyContent {
   if (!Array.isArray(list)) throw new CopyError('זה לא עותק של הספר. אפשר לבחור אחר.');
   const byId = new Map<string, Recipe>();
   for (const raw of list) {
-    const r = normalizeRecipe(raw);
+    const r = fromRecord(raw);
     if (r && compareToBook(r, byId.get(r.id)) !== 'kept') byId.set(r.id, r);
   }
-  if (byId.size === 0) throw new CopyError('לא מצאתי מתכונים בעותק הזה.');
-  return { recipes: [...byId.values()], unfinished: parseDrafts((data as Partial<BookCopy>).unfinished) };
+  const unfinished = parseDrafts((data as Partial<BookCopy>).unfinished);
+  if (byId.size === 0 && unfinished.length === 0) throw new CopyError('לא מצאתי מתכונים בעותק הזה.');
+  return { recipes: [...byId.values()], unfinished };
 }
 
 export async function readCopy(file: File): Promise<CopyContent> {
@@ -92,8 +93,9 @@ type SendResult = 'sent' | 'downloaded' | 'cancelled';
 /**
  * פותח את חלון השיתוף של הטלפון עם העותק. בלי await לפני השיתוף: הטלפון מרשה אותו רק מיד אחרי הלחיצה.
  * אין שיתוף? העותק יורד לטלפון, וזה לא נרשם כשליחה: אם הטלפון ילך לאיבוד, גם הוא ילך.
+ * עותק שחסר בו משהו (whole = false) לא נרשם בכלל, כדי שהתזכורת לשלוח עותק לא תשתתק.
  */
-export async function sendCopy(recipes: Recipe[], now = Date.now(), unfinished: StoredDraft[] = []): Promise<SendResult> {
+export async function sendCopy(recipes: Recipe[], now = Date.now(), unfinished: StoredDraft[] = [], whole = true): Promise<SendResult> {
   const content = buildCopy(recipes, now, unfinished);
   // כרום באנדרואיד לא מוכן לשתף json, אבל טקסט כן. התוכן זהה
   const files = [new File([content], `${copyName(now)}.json`, { type: 'application/json' }), new File([content], `${copyName(now)}.txt`, { type: 'text/plain' })];
@@ -103,14 +105,14 @@ export async function sendCopy(recipes: Recipe[], now = Date.now(), unfinished: 
   let result: SendResult = 'downloaded';
   try {
     if (parcel) {
-      await navigator.share(parcel);
+      await share(parcel);
       result = 'sent';
     }
   } catch (e) {
     if ((e as DOMException).name === 'AbortError') return 'cancelled';
   }
   if (result === 'downloaded') download(files[0]);
-  await setMeta(result === 'sent' ? 'lastCopyAt' : 'lastDownloadAt', now).catch(() => undefined);
+  if (whole) await setMeta(result === 'sent' ? 'lastCopyAt' : 'lastDownloadAt', now).catch(() => undefined);
   return result;
 }
 

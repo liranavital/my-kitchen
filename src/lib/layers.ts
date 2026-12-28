@@ -19,6 +19,9 @@ const state = () => (history.state ?? {}) as { d?: number; layers?: number };
 const stops = () => state().layers ?? 0;
 const addStop = () => history.pushState({ d: (state().d ?? 0) + 1, layers: stops() + 1 }, '');
 
+/** יש חלון פתוח, או כזה שנסגר עכשיו והתחנה שלו עוד לא ירדה. טעינה מחדש באמצע החזרה פשוט מתבטלת */
+export const hasLayers = () => layers.length > 0 || returning || stops() > 0;
+
 function drop(count: number) {
   returning = true;
   history.go(-count);
@@ -65,9 +68,11 @@ export function withoutLayers(run: () => void) {
   if (!returning) drop(stops());
 }
 
-/** נקרא פעם אחת בפתיחה. אחרי רענון הדף התחנות נשארות, אבל החלונות כבר סגורים */
-export function watchLayers(): () => void {
+/**
+ * נקרא בפתיחה. אחרי רענון הדף התחנות נשארות, אבל החלונות כבר סגורים.
+ * אין איך להפסיק להקשיב: כשמסך נופל עם חלון פתוח, החזרה שלו מגיעה אחרי שהכול ירד מהמסך.
+ */
+export function watchLayers() {
   window.addEventListener('popstate', onPop);
   settle();
-  return () => window.removeEventListener('popstate', onPop);
 }

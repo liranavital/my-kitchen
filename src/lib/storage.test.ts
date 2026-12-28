@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { upgradeSeeds } from './storage';
+import { IDBObjectStore, IDBTransaction } from 'fake-indexeddb';
 import { FIXTURES } from '../test/fixtures';
 import { breakStore, clearLocalStorage, DAY, newPhone, openApp, PHOTO, recipe } from '../test/phone';
 import type { Recipe } from '../types';
@@ -554,5 +555,84 @@ describe('טלפון מלא', () => {
     await app.createDraft({ title: 'באמצע' });
     expect(await app.listDrafts()).toHaveLength(1);
     expect(await app.listSnapshots()).toEqual([]);
+  });
+});
+
+describe('האייפון סוגר את האפליקציה מיד אחרי שכתבה', () => {
+  it('הפעולה נסגרת ברגע שהכתיבה נשלחה, ולא מחכה לתשובה: פעולה פתוחה הייתה מתבטלת', async () => {
+    const app = await openApp();
+    await app.openBook();
+    await app.saveRecipe(recipe());
+    const order: string[] = [];
+    const put = IDBObjectStore.prototype.put;
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(function (this: IDBObjectStore, ...args) {
+      const req = put.apply(this, args);
+      req.addEventListener('success', () => order.push('written'));
+      return req;
+    });
+    const commit = IDBTransaction.prototype.commit;
+    vi.spyOn(IDBTransaction.prototype, 'commit').mockImplementation(function (this: IDBTransaction) {
+      order.push('closed');
+      commit.call(this);
+    });
+    await app.updateRecipe('mine', (r) => ({ ...r, notes: 'בלי סוכר' }));
+    expect(order).toEqual(['closed', 'written']);
+    expect(find(await app.readBook(), 'mine')?.notes).toBe('בלי סוכר');
+  });
+});
+
+describe('עותק ממסך התקלה', () => {
+  beforeEach(() => void vi.stubGlobal('location', { origin: 'https://my-kitchen.example.com' }));
+  const put = (app: Awaited<ReturnType<typeof openApp>>, ...records: unknown[]) =>
+    app.bookDb.run('recipes', 'readwrite', async (t) => {
+      for (const r of records) await app.ask(t.objectStore('recipes').put(r));
+    });
+
+  it('מתכון בלי שם, שמופיע בספר, חוזר גם מהעותק', async () => {
+    const app = await openApp();
+    const { title: _, ...nameless } = recipe({ id: 'nameless', ingredients: ['2 ביצים'], steps: ['מערבבים'] });
+    await put(app, recipe({ id: 'ok' }), nameless);
+    const shown = (await app.readBook()).recipes;
+    expect(shown.map((r) => r.id)).toContain('nameless');
+    const { recipes, unfinished, whole } = await app.bookAsStored();
+    expect(whole).toBe(true);
+    expect(app.openCopy(app.buildCopy(recipes, 1, unfinished)).recipes).toEqual(shown);
+    // גם כשאין בעותק שום דבר אחר
+    expect(app.openCopy(app.buildCopy([nameless as Recipe])).recipes).toMatchObject([{ id: 'nameless', ingredients: ['2 ביצים'] }]);
+  });
+
+  it('מתכון שהטלפון לא מצליח לקרוא: השאר נשלחים, והעותק יודע שהוא לא שלם', async () => {
+    const app = await openApp();
+    await put(app, recipe({ id: 'a' }), recipe({ id: 'b' }));
+    breakStore('recipes', 'getAll', { name: 'DataError' });
+    breakStore('recipes', 'get', { name: 'DataError', when: (key) => key === 'b' });
+    const { recipes, whole } = await app.bookAsStored();
+    expect(recipes.map((r) => r.id)).toEqual(['a']);
+    expect(whole).toBe(false);
+  });
+
+  it('גם כשרק מה שהתחילה לכתוב לא נקרא', async () => {
+    const app = await openApp();
+    await put(app, recipe({ id: 'a' }));
+    breakStore('drafts', 'getAll', { name: 'DataError' });
+    expect(await app.bookAsStored()).toMatchObject({ recipes: [{ id: 'a' }], unfinished: [], whole: false });
+  });
+
+  it('עותק חסר לא נרשם כעותק האחרון, ועותק שלם כן', async () => {
+    const app = await openApp();
+    vi.stubGlobal('navigator', { userAgent: 'iPhone', canShare: () => true, share: () => Promise.resolve() });
+    expect(await app.sendCopy([recipe()], 500, [], false)).toBe('sent');
+    expect(await app.lastCopyAt()).toBeUndefined();
+    expect(await app.sendCopy([recipe()], 600)).toBe('sent');
+    expect(await app.lastCopyAt()).toBe(600);
+  });
+
+  it('ספר ריק עם מתכון שהתחילה: גם הוא חוזר', async () => {
+    const app = await openApp();
+    await app.createDraft({ title: 'עוגה באמצע' });
+    const { recipes, unfinished } = await app.bookAsStored();
+    const back = app.openCopy(app.buildCopy(recipes, 1, unfinished));
+    expect(back.recipes).toEqual([]);
+    expect(back.unfinished).toMatchObject([{ draft: { title: 'עוגה באמצע' } }]);
   });
 });

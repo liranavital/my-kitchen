@@ -108,7 +108,7 @@ export function useHashRoute(): Route {
       }
       apply((e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition ? 'none' : 'back');
     };
-    const unwatch = watchLayers();
+    watchLayers();
     window.addEventListener('hashchange', onPop);
     window.addEventListener('popstate', onPop);
     window.addEventListener(ROUTE_EVENT, onNav);
@@ -118,7 +118,6 @@ export function useHashRoute(): Route {
       setRoute(parseHash(lastHash));
     }
     return () => {
-      unwatch();
       window.removeEventListener('hashchange', onPop);
       window.removeEventListener('popstate', onPop);
       window.removeEventListener(ROUTE_EVENT, onNav);

@@ -7,7 +7,7 @@
 import type { Recipe } from '../types';
 import { STARTER_RECIPES } from '../data/recipes';
 import { ask, bookDb, extraDb, getMeta, setMeta } from './db';
-import { editDraftId } from './drafts';
+import { editDraftId, readDrafts, type StoredDraft } from './drafts';
 import { keepDiary, normalizeRecipe } from './recipe';
 import { isFull, makingRoom } from './snapshots';
 import { readPast, withPast, type PastVersion, type RecipeRecord } from './versions';
@@ -36,8 +36,8 @@ export interface DeletedRecipe {
 
 // ---- קריאה ----
 
-/** רשומה מהמאגר. מתכון עם תוכן אבל בלי שם מקבל שם זמני במקום להיעלם */
-const fromRecord = (raw: unknown): Recipe | null => {
+/** רשומה מהמאגר, או מעותק שלו. מתכון עם תוכן אבל בלי שם מקבל שם זמני במקום להיעלם */
+export const fromRecord = (raw: unknown): Recipe | null => {
   const r = raw as Partial<Recipe> | undefined;
   return normalizeRecipe(raw) ?? (r?.ingredients?.length || r?.steps?.length ? normalizeRecipe({ ...r, title: 'מתכון בלי שם' }) : null);
 };
@@ -47,19 +47,20 @@ const toBook = (records: unknown[]): Book => {
   return { recipes, damaged: records.length - recipes.length };
 };
 
-export async function readBook(): Promise<Book> {
+async function readRecords(isEnough: (records: unknown[]) => boolean): Promise<unknown[]> {
   try {
-    return toBook(await bookDb.run(STORE, 'readonly', (t) => ask<unknown[]>(t.objectStore(STORE).getAll())));
+    return await bookDb.run(STORE, 'readonly', (t) => ask<unknown[]>(t.objectStore(STORE).getAll()));
   } catch (e) {
     // רשומה פגומה אחת מכשילה את הקריאה של כולן יחד, ולכן מנסים אחת אחת
     const keys = await bookDb.run(STORE, 'readonly', (t) => ask(t.objectStore(STORE).getAllKeys()));
     const records: unknown[] = [];
     for (const key of keys) records.push(await bookDb.run(STORE, 'readonly', (t) => ask(t.objectStore(STORE).get(key))).catch(() => undefined));
-    const book = toBook(records);
-    if (book.recipes.length === 0) throw e;
-    return book;
+    if (!isEnough(records)) throw e;
+    return records;
   }
 }
+
+export const readBook = async (): Promise<Book> => toBook(await readRecords((records) => toBook(records).recipes.length > 0));
 
 // ---- פתיחה ----
 
@@ -69,6 +70,16 @@ const OLD_SEEDED_KEY = 'my-kitchen:seeded';
 const OLD_SEED_VERSION_KEY = 'my-kitchen:seedVersion';
 /** לכאן הגרסה הקודמת כתבה מתכונים כשהשמירה נכשלה, ומשם אף אחד לא קרא אותם */
 const STRANDED_KEY = 'my-kitchen:recipes';
+
+/**
+ * הספר בדיוק כמו שהוא שמור, בלי לפענח ובלי לתקן. למסך החירום: אם מה שהפיל את הספר נמצא במתכון עצמו,
+ * גם הוא חייב להגיע בעותק. מי שיחזיר את העותק כבר יבדוק אותו.
+ */
+export async function bookAsStored(): Promise<{ recipes: Recipe[]; unfinished: StoredDraft[]; /** שום דבר לא חסר */ whole: boolean }> {
+  const records = await readRecords((all) => all.some(Boolean));
+  const unfinished = await readDrafts().catch(() => null);
+  return { recipes: records.filter(Boolean) as Recipe[], unfinished: unfinished ?? [], whole: records.every(Boolean) && unfinished !== null };
+}
 
 export async function openBook(now = Date.now()): Promise<Book> {
   // בקשה לדפדפן לא לפנות את המתכונים כשנגמר המקום בטלפון
@@ -160,7 +171,10 @@ const change = (id: string, next: (current: Recipe | null) => Recipe): Promise<R
       const store = t.objectStore(STORE);
       const record: unknown = await ask(store.get(id));
       const recipe = next(fromRecord(record));
-      await replace(store, recipe, record, keepPast);
+      const written = replace(store, recipe, record, keepPast);
+      // סוגרים את הפעולה מיד. באייפון, פעולה פתוחה מתבטלת כשהאפליקציה נסגרת, והערה שהרגע כתבה הייתה הולכת לאיבוד
+      t.commit();
+      await written;
       return recipe;
     }),
   );
