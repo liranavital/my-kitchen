@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { DEFAULT_CATEGORY, type Recipe, type RecipeDraft } from '../../types';
 import AddToBook, { type AddToBookFn } from '../../components/AddToBook';
 import Icon from '../../components/Icon';
@@ -7,10 +7,8 @@ import RecipePreview from '../../components/RecipePreview';
 import Sheet from '../../components/Sheet';
 import { navigate } from '../../hooks/useHashRoute';
 import { useSessionState } from '../../hooks/useSessionState';
-import { guessCategories } from '../../lib/guessCategory';
-import { demoSearch, googleUrl, pickSearch, type FoundRecipe, type RecipeSearch } from '../../lib/recipeSearch';
+import { googleUrl, searchCollection, type FoundRecipe } from '../../lib/recipeSearch';
 import { normalize } from '../../lib/search';
-import Waiting from './Waiting';
 
 const IDEAS = ['עוגה', 'מרק', 'עוף', 'סלט', 'פסטה', 'אורז'];
 
@@ -18,56 +16,20 @@ interface Props {
   recipes: Recipe[];
   onClose: () => void;
   onAdd: AddToBookFn;
-  /** תוצאה מהרשת: אותה תיבה שמטפלת בקישור שהודבק */
-  onLink: (url: string) => void;
 }
 
-/** חיפוש רעיון. ברשת כשהוא מופעל, ואחרת במתכונים של האפליקציה, ותמיד אומרים מאיפה הם */
-export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) {
+/** חיפוש רעיון במתכונים של האפליקציה. אומרים מאיפה הם, ומכאן גם ממשיכים לגוגל */
+export default function SearchIdeas({ recipes, onClose, onAdd }: Props) {
   const [query, setQuery] = useSessionState('mk:ideaQuery', '');
-  /** מה שביקשה לחפש ב"לחפש" או בכפתור של מאכל */
-  const [asked, setAsked] = useState(query);
-  const [engine, setEngine] = useState<RecipeSearch | null>(null);
-  const [webFailed, setWebFailed] = useState(false);
-  /** התוצאות והמילה שלהן. בלי המילה, "אין מתכון של עוגה" היה נאמר לרגע לפני שחיפשנו עוגה */
-  const [found, setFound] = useState<{ query: string; list: FoundRecipe[] } | null>(null);
   const [chosen, setChosen] = useState<RecipeDraft | null>(null);
 
-  useEffect(() => void pickSearch().then(setEngine), []);
-
-  const demo = engine?.kind === 'demo';
-  // המתכונים של האפליקציה נמצאים בטלפון, ולכן מחפשים בהם תוך כדי כתיבה. ברשת מחכים ל"לחפש"
-  const searched = demo ? query : asked;
-
-  useEffect(() => {
-    if (!engine) return;
-    let alive = true;
-    if (engine.kind === 'web' && !searched.trim()) return;
-    engine.search(searched).then(
-      (list) => alive && setFound({ query: searched, list }),
-      (err) => {
-        if (!alive) return;
-        // הפרט הטכני למפתח. היא רואה את המתכונים של האפליקציה והסבר קצר
-        console.warn('[חיפוש ברשת]', err);
-        setWebFailed(true);
-        setEngine(demoSearch);
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [engine, searched]);
-
+  /** המתכונים נמצאים בטלפון, ולכן מחפשים בהם תוך כדי כתיבה */
+  const found = useMemo(() => searchCollection(query), [query]);
   const inBook = useMemo(() => new Map(recipes.map((r) => [normalize(r.title), r.id])), [recipes]);
-  const ask = (q: string) => {
-    setQuery(q);
-    setAsked(q);
-  };
   const choose = (f: FoundRecipe) => {
-    const own = f.recipe && inBook.get(normalize(f.title));
+    const own = inBook.get(normalize(f.title));
     if (own) navigate(`/recipe/${encodeURIComponent(own)}`);
-    else if (f.recipe) setChosen(f.recipe);
-    else if (f.url) onLink(f.url);
+    else setChosen(f.recipe);
   };
 
   if (chosen)
@@ -81,8 +43,8 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
     );
 
   // בלי מילת חיפוש מציעים רק מה שעוד לא נמצא אצלה
-  const shown = found?.query !== searched ? undefined : found.list.filter((f) => searched.trim() || !inBook.has(normalize(f.title)));
-  const nothing = shown?.length === 0 && searched.trim() !== '';
+  const shown = found.filter((f) => query.trim() || !inBook.has(normalize(f.title)));
+  const nothing = shown.length === 0 && query.trim() !== '';
   return (
     <Sheet title="לחפש רעיון" onClose={onClose} tall>
       <form
@@ -90,7 +52,6 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          ask(query);
           (document.activeElement as HTMLElement | null)?.blur();
         }}
       >
@@ -99,8 +60,7 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
           enterKeyHint="search"
           autoComplete="off"
           value={query}
-          // עוד לא יודעים איזה חיפוש יש, ועל המסך כתוב "מחפשים": מה שכתוב עכשיו ייחפש ברגע שהוא מוכן
-          onChange={(e) => (engine ? setQuery : ask)(e.target.value)}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder="למשל: פשטידה"
           aria-label="מה בא לך לבשל?"
         />
@@ -108,31 +68,27 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
       </form>
       <div className="chips ideas-chips">
         {IDEAS.map((idea) => (
-          <button key={idea} className="chip" aria-pressed={searched === idea} onClick={() => ask(searched === idea ? '' : idea)}>
+          <button key={idea} className="chip" aria-pressed={query === idea} onClick={() => setQuery(query === idea ? '' : idea)}>
             {idea}
           </button>
         ))}
       </div>
 
-      {webFailed && <p className="paste-tip">החיפוש באינטרנט לא עובד כרגע. בינתיים יש כאן מתכונים מהאפליקציה.</p>}
-
-      {!shown ? (
-        (!engine || searched.trim()) && <Waiting title="רגע, מחפשים" slow="זה לוקח קצת יותר מהרגיל." />
-      ) : shown.length > 0 ? (
+      {shown.length > 0 ? (
         <section>
           <h3 className="ideas-title" aria-live="polite">
-            {demo ? 'מתכונים שכתובים באפליקציה' : 'מתכונים מהאינטרנט'}
+            מתכונים שכתובים באפליקציה
           </h3>
           <ul className="ideas">
             {shown.map((f) => (
-              <Idea key={f.id} found={f} inBook={!!f.recipe && inBook.has(normalize(f.title))} onChoose={() => choose(f)} />
+              <Idea key={f.id} found={f} inBook={inBook.has(normalize(f.title))} onChoose={() => choose(f)} />
             ))}
           </ul>
         </section>
       ) : (
         nothing && (
           <p className="ideas-none" role="status">
-            {demo ? `אין באפליקציה מתכון של "${searched.trim()}". אפשר לחפש אותו בגוגל.` : `לא מצאתי מתכון של "${searched.trim()}". אפשר לנסות מילה אחרת.`}
+            {`אין באפליקציה מתכון של "${query.trim()}". אפשר לחפש אותו בגוגל.`}
           </p>
         )
       )}
@@ -148,15 +104,12 @@ export default function SearchIdeas({ recipes, onClose, onAdd, onLink }: Props) 
 }
 
 function Idea({ found, inBook, onChoose }: { found: FoundRecipe; inBook: boolean; onChoose: () => void }) {
-  const picture = found.recipe ?? { categories: guessCategories(found.title) };
   return (
     <li className="idea">
       <button onClick={onChoose}>
-        <RecipeImage recipe={{ ...picture, title: found.title, categories: picture.categories ?? [DEFAULT_CATEGORY] }} />
+        <RecipeImage recipe={{ ...found.recipe, title: found.title, categories: found.recipe.categories ?? [DEFAULT_CATEGORY] }} />
         <span className="idea-text">
           <span className="idea-title">{found.title}</span>
-          {/* מאיפה: בתוצאות מהאפליקציה הכותרת כבר אומרת את זה */}
-          {found.url && <span className="idea-site">{found.site}</span>}
           <span className="idea-sub">{inBook ? 'כבר בספר שלך' : found.summary}</span>
         </span>
       </button>

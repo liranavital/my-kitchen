@@ -1,13 +1,13 @@
 /** עזרים משותפים לפונקציות שב-functions/api */
 
-export const json = (data: unknown, status = 200, cache = 'no-store') =>
+export const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache, 'x-content-type-options': 'nosniff' },
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
   });
 
 /**
- * האם הבקשה הגיעה מהאפליקציה עצמה. בלי זה כל אתר היה יכול להשתמש בפונקציות שלנו (ובמכסה של החיפוש) דרך הדפדפן של המבקרים בו.
+ * האם הבקשה הגיעה מהאפליקציה עצמה. בלי זה כל אתר היה יכול להשתמש בפונקציות שלנו (ובמפתח של הצילום) דרך הדפדפן של המבקרים בו.
  * כתובת שהוקלדה ישירות (none) ודפדפנים ישנים שלא שולחים את הכותרת מותרים.
  */
 export function fromOurApp(request: Request): boolean {

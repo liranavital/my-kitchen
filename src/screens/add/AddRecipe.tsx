@@ -25,7 +25,7 @@ type Open = 'paste' | 'search' | 'scan' | null;
 export default function AddRecipe({ recipes, onAdd }: { recipes: Recipe[]; onAdd: AddToBookFn }) {
   const toast = useToast();
   const [open, setOpen] = useState<Open>(null);
-  /** מה שהתיבה תתחיל לעבוד עליו מיד: שיתוף מאפליקציה אחרת, או תוצאה מהחיפוש */
+  /** מה שהתיבה תתחיל לעבוד עליו מיד: שיתוף מאפליקציה אחרת */
   const [incoming, setIncoming] = useState('');
   const [scanEnabled, setScanEnabled] = useState(false);
 
@@ -61,7 +61,7 @@ export default function AddRecipe({ recipes, onAdd }: { recipes: Recipe[]; onAdd
       </div>
 
       {open === 'paste' && <PasteBox incoming={incoming} onClose={close} onDraft={openForm} />}
-      {open === 'search' && <SearchIdeas recipes={recipes} onClose={close} onAdd={onAdd} onLink={paste} />}
+      {open === 'search' && <SearchIdeas recipes={recipes} onClose={close} onAdd={onAdd} />}
       {open === 'scan' && <ScanRecipe onClose={close} onDraft={openForm} />}
     </div>
   );

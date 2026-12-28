@@ -233,11 +233,6 @@ section + .choices {
   font-weight: 700;
   line-height: 1.2;
 }
-.idea-site {
-  color: var(--accent-text);
-  font-size: var(--text-m);
-  font-weight: 600;
-}
 .idea-sub {
   color: var(--label-2);
   font-size: var(--text-m);
