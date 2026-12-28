@@ -1,6 +1,6 @@
 /** מביא מתכון מכתובת של אתר: הדף, המתכון שבתוכו, והתמונה. נבדק עם fetch מדומה */
 import type { ImportedRecipe, ImportErrorCode, ImportReply } from '../src/lib/importTypes';
-import { decodeHtml } from './html';
+import { decodeHtml, textLine } from './html';
 import { extractPage } from './recipeFromHtml';
 import { FetchFailure, publicUrl, safeFetch, type FetchFn } from './safeFetch';
 
@@ -47,6 +47,8 @@ export async function importRecipe(rawUrl: string | null, opts: ImportOptions = 
   }
 
   const { recipe, title, site, images } = extractPage(html, url);
+  // דף ריק שיש בו רק קוד: במקום לסרב, האתר שלח בדיקה אם פונה אליו אדם
+  if (!recipe && !title && !textLine(html)) return fail('blocked');
   const source = { url: url.href, site };
   const image = await firstImage(images, url, { fetchFn, selfHost, imageTimeoutMs });
   if (!recipe) return fail('no_recipe', title ? { title, image, source } : undefined);

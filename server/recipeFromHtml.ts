@@ -8,9 +8,9 @@ import { cleanLine, mergeStepHeaders, tidyTitle } from '../src/lib/smartPaste';
 import { isNode, list, servingsOf, textOf, timesOf, type Node } from './fields';
 import { withGroups } from './groups';
 import { attr, metaContent, tags, textLine, textLines, upToLastTag } from './html';
-import { readData } from './pageData';
+import { readData, streamed } from './pageData';
 import { cleanText, openPage, pageLines } from './pageLines';
-import { recipeFromText, splitNumbered } from './recipeFromText';
+import { isPan, recipeFromText, splitNumbered } from './recipeFromText';
 
 export { minutesOf, servingsOf } from './fields';
 
@@ -42,9 +42,33 @@ export function extractPage(html: string, url: URL): PageContent {
   const tidy = best && toRecipe(best, title, names);
   const recipe =
     tidy && isFull(best)
-      ? { ...tidy, ingredients: withGroups(tidy.ingredients, pageLines(openPage(html), { strict: false })) }
+      ? complete(tidy, html)
       : (withText(html, title, names, tidy) ?? fromData(html, title, names) ?? tidy ?? null);
-  return { recipe, title, site, images: [...new Set(images.filter(Boolean))] };
+  return { recipe: recipe && { ...recipe, ingredients: oneByOne(recipe.ingredients), servings: recipe.servings ?? servingsOf(recipe.ingredients.find((l) => FOR_HOW_MANY.test(l))) }, title, site, images: [...new Set(images.filter(Boolean))] };
+}
+
+/** שמות של חלקים, ומה שכתוב בדף וחסר בנתונים. אם הוספנו, או שיש שם משהו שלא הבנו, היא מתבקשת לבדוק */
+function complete(tidy: Recipe, html: string): Recipe {
+  const { ingredients, unsure } = withGroups(tidy.ingredients, pageLines(openPage(html), { strict: false }));
+  return { ...tidy, ingredients, ...(unsure && { guessed: true }) };
+}
+
+/** "(4-6 מנות):" מעל הרשימה הוא לא שם של חלק */
+const FOR_HOW_MANY = /^\(?ל?-?\s?\d[\d\s–-]*(?:מנות|סועדים)\)?:$/;
+/** "1/2 כפית שטוחה כורכום": כפיות, כפות וכוסות בלבד. "חצי כבש" ו"2 קצוצים" הם תיאור של מה שלפניהם, וגם "כף לטיגון" */
+const SPOONFUL = /^(?:(?:\d[\d./½¼¾⅓⅔ ]*|חצי|רבע|שליש|שלושת רבעי|שני שליש)\s+)?(?:כפית|כפיות|כף|כפות|כוס|כוסות|קורט|קמצוץ)(?: (?:שטוח|גדוש)(?:ה|ות))?\s+(?!ל)[א-ת]{2}/;
+/** רק שמות שאינם יכולים להיות מצרך: "ליקר" שהופך לכותרת נעלם מרשימת הקניות */
+const BARE_PART = /^ל(?:הגשה|קישוט|עיטור|ציפוי|מילוי|מלית|רוטב|בצק|קרם|קצפת|זיגוג|סירופ|תיבול|מרינדה|בסיס|טיגון|פיזור)$/;
+/** מצרך אחד בכל שורה. "חצי כפית כורכום, כפית פפריקה, רבע כפית פלפל" בשורה אחת לא משתנה נכון עם מספר המנות */
+function oneByOne(ingredients: string[]): string[] {
+  const lines = ingredients.filter((line) => !FOR_HOW_MANY.test(line)).flatMap((line, i) => {
+    const parts = line.replace(/\.$/, '').split(/,\s+/);
+    if (parts.length > 2 && parts.every((t) => SPOONFUL.test(t))) return parts;
+    return [i + 1 < ingredients.length && BARE_PART.test(line) ? `${line}:` : line];
+  });
+  // כותרת שאין תחתיה כלום: "לפני שמתחילים:"
+  while (lines.length > 1 && lines.at(-1)!.endsWith(':')) lines.pop();
+  return lines;
 }
 
 type Recipe = NonNullable<PageContent['recipe']>;
@@ -78,13 +102,13 @@ function withText(html: string, title: string, names: string[], partial?: Recipe
     prepMinutes: partial?.prepMinutes ?? found.prepMinutes ?? null,
     cookMinutes: partial?.cookMinutes ?? found.cookMinutes ?? null,
     guessed: true,
-    ...(found.notes && { notes: found.notes.slice(0, LIMITS.step) }),
+    ...((partial?.notes || found.notes) && { notes: [...new Set([partial?.notes, found.notes].filter(Boolean).join('\n').split('\n'))].join('\n').slice(0, LIMITS.step) }),
   };
 }
 
 /** הדף ריק, והמתכון נמצא רק בנתונים שהדפדפן מצייר ממנו */
 function fromData(html: string, title: string, names: string[]): Recipe | null {
-  const roots = scripts(html).flatMap(({ attrs, body }) => (/application\/json/i.test(attrs) ? [parseJson(body)] : []));
+  const roots = [...scripts(html).flatMap(({ attrs, body }) => (/application\/json/i.test(attrs) ? [parseJson(body)] : [])), ...streamed(html)];
   if (roots.length === 0) return null;
   const { recipes, html: post } = readData(roots);
   const best = bestOf(recipes, title);
@@ -120,13 +144,19 @@ function topHeadings(html: string): string[] {
   return found;
 }
 
+/** באתרים מסוימים גם "תבנית בקוטר 24" ו"יש להשתמש בכוס של 240 מ\"ל" רשומים כמצרך. זה חשוב, אבל לא ברשימת הקניות */
+const isAdvice = (line: string) => isPan(line) || (/^יש ל[א-ת]{3,} /.test(line) && !line.endsWith(':'));
+
 function toRecipe(r: Node, pageTitle: string, siteNames: string[]): Recipe {
+  const listed = ingredientsOf(r);
+  const notes = listed.filter(isAdvice);
   return {
     title: cleanTitle(textOf(list(r.name ?? r.headline)[0]), siteNames) || pageTitle,
-    ingredients: limit(ingredientsOf(r), LIMITS.ingredients, LIMITS.ingredient),
+    ingredients: limit(listed.filter((l) => !notes.includes(l)), LIMITS.ingredients, LIMITS.ingredient),
     steps: limit(stepsOf(r.recipeInstructions), LIMITS.steps, LIMITS.step),
     servings: servingsOf(r.recipeYield ?? r.yield),
     ...timesOf(r),
+    ...(notes.length > 0 && { notes: notes.join('\n').slice(0, LIMITS.step) }),
   };
 }
 
@@ -336,11 +366,32 @@ function ingredientText(v: unknown): string {
   return count && !hasAmount(name) ? [count, count.includes(unit) ? '' : unit, name].filter(Boolean).join(' ') : name;
 }
 
+/**
+ * "⟨סימן⟩כפות סוכר⟨סימן⟩ 2": האתר חיבר שדות לשורה אחת, והכמות בסוף. הסימן הנסתר מראה איפה נגמר השם.
+ * בלי הסימן לא נוגעים: "בשר כתף מס' 5" ו"ספגטי מספר 5" נראים אותו דבר, והמספר שם הוא לא כמות.
+ */
+const AMOUNT_LAST = /^\u200e\s*([א-ת]+) ([^\u200e]+?)\s*\u200e\s*(\d+(?:[./]\d+)?(?: \d+(?:\/\d+)?)?)\s*$/;
+const amountFirst = (raw: string): string => raw.replace(AMOUNT_LAST, (_, unit: string, name: string, n: string) => `${n} ${unit === 'זכוכית' ? 'כוס' : unit} ${name}`);
+/** רק בנתונים: אדם לא כותב ככה */
+const inOrder = (line: string): string =>
+  line
+    // "0.5 יחידות 1 כוסות עדשים": המספר השלם הוקלד בשם, והשבר בשדה של הכמות
+    .replace(/^0?(\.\d+) יחידות (\d{1,2}) (?=[א-ת]+ )/, '$2$1 ')
+    .replace(/^0 (?:יחידות |יחידה )?(?=[א-ת])/, '');
+
+/** "500", "גרם" ו"קמח" בשלוש שורות של אותו מצרך */
+const oneItem = (lines: string[]): string[] => (lines.length > 1 && lines.length <= 3 && /^\d+(?:[./]\d+)?$/.test(lines[0].trim()) ? [lines.join(' ')] : lines);
+
 function ingredientsOf(r: Node): string[] {
-  const lines = list(r.recipeIngredient ?? r.ingredients).flatMap((v) => textLines(ingredientText(v)));
-  return cleanLines(lines.length === 1 && lines[0].split(', ').length > 2 ? lines[0].split(', ') : lines, LIST_HEADING, hasAmount);
+  const lines = list(r.recipeIngredient ?? r.ingredients).flatMap((v) => oneItem(textLines(ingredientText(v))).map((l) => inOrder(cleanText(amountFirst(l)))));
+  // מספר לבד ממש מעל שם של חלק הוא כמה שורות יש בו, ואז גם זה שבסוף הרשימה. בכל מקום אחר הוא כמות
+  const isCount = (i: number) => /^\d{1,3}$/.test(lines[i]) && !!lines[i + 1]?.endsWith(':');
+  const counted = lines.some((_, i) => isCount(i));
+  return cleanLines(lines.length === 1 && lines[0].split(', ').length > 2 ? lines[0].split(', ') : lines.filter((l, i) => !isCount(i) && !(counted && i === lines.length - 1 && /^\d{1,3}$/.test(l))), LIST_HEADING, hasAmount);
 }
 
+/** שם של שדה או עיצוב, שהאתר שפך לתוך השלבים */
+const NOT_TEXT = /^field_?[\da-f]{8,}$|^[^א-ת]*\{[^{}]*:[^{}]*;[^א-ת]*$/;
 /** "הוראות ההכנה המלאות בגוף הכתבה" הוא לא שלב */
 const POINTER = /^https?:\S+$|בגוף ה(?:כתבה|פוסט|טקסט)|בהמשך ה(?:כתבה|דף)|(?:ראו|מופיע(?:ים|ות)?|לחצו) (?:ב|ל|כאן)|see (?:the )?(?:post|recipe|website|above|below)/i;
 
@@ -350,7 +401,7 @@ export function stepsOf(v: unknown): string[] {
   const list = all.findIndex((l) => LIST_HEADING.test(l));
   const from = list < 0 ? -1 : all.findIndex((l, i) => i > list && STEPS_HEADING.test(l) && !LIST_HEADING.test(l));
   // "1" לבד בשורה הוא המספר של השלב שאחריו
-  const lines = mergeStepHeaders(cleanLines(from < 0 ? all : [...all.slice(0, list), ...all.slice(from)], STEPS_HEADING).filter((l) => !/^\d{1,2}[.)]?$/.test(l)));
+  const lines = mergeStepHeaders(cleanLines(from < 0 ? all : [...all.slice(0, list), ...all.slice(from)], STEPS_HEADING).filter((l) => !/^\d{1,2}[.)]?$/.test(l) && !NOT_TEXT.test(l)));
   if (lines.length === 1 && lines[0].length < 100 && POINTER.test(lines[0]) && !hasVerb(lines[0])) return [];
   return lines.length === 1 ? splitParagraph(lines[0]) : lines;
 }

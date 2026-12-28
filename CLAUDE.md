@@ -9,6 +9,7 @@ npm ci              # התקנה
 npm run dev         # שרת מקומי, כולל /api
 npm run check       # ESLint + בדיקות יחידה + בנייה. חייב להיות ירוק לפני כל commit
 npm run test:e2e    # בדיקות מסך (Playwright), על הגרסה הבנויה, ב-Chromium וב-WebKit
+npm run test:sites  # ייבוא מ-61 דפים של אתרים אמיתיים. לא ב-CI. להריץ אחרי כל שינוי בקריאת דפים
 ```
 
 ## מבנה
@@ -56,7 +57,8 @@ server/               לוגיקת שרת טהורה, נבדקת ב-Vitest
   scanRecipe.ts       מתכון מצילום, עם Claude. searchRecipes.ts חיפוש ברשת, כשיש מפתח
   http.ts             תשובות ובדיקת מקור לפונקציות. devApi.ts מריץ אותן גם ב-npm run dev
   pagesHeaders.ts     שולח את הכותרות מ-public/_headers גם ב-npm run preview ובבדיקות המסך
-  pages.fixtures.ts   דפים לדוגמה, במבנים של אתרים אמיתיים. הכול הומצא כאן
+  pages.fixtures.ts, pagesSeen.fixtures.ts    דפים לדוגמה, במבנים של אתרים אמיתיים. הכול הומצא כאן
+sites/                npm run test:sites. pages.json כתובות, שמות מצרכים וכמויות שנקראו מהדף בעין. compare.ts משווה בלי הקוד שלנו
 functions/api/        מעטפת דקה ל-Cloudflare Pages Functions
 e2e/                  בדיקות Playwright. audit.ts בודק ניגודיות, חיתוך וגודל כפתורים בכל מסך (layout, states)
 .claude/hooks/        חוסם עצירת תהליכים לפי שם: המחשב משותף עם פרויקט אחר

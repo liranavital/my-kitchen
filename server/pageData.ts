@@ -26,6 +26,47 @@ function flat(v: unknown): unknown {
   });
 }
 
+/**
+ * Next.js החדש שולח את הדף בחתיכות: self.__next_f.push([1,"..."]). יחד הן שורות של "מספר:נתונים",
+ * וטקסט ארוך נכתב "מספר:Tאורך,", כשהאורך נמדד בבתים ואין אחריו ירידת שורה.
+ */
+export function streamed(html: string): unknown[] {
+  const chunks: string[] = [];
+  for (const [, chunk] of html.matchAll(/__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) {
+    try {
+      chunks.push(JSON.parse(chunk) as string);
+    } catch {
+      return [];
+    }
+  }
+  const bytes = new TextEncoder().encode(chunks.join(''));
+  const read = new TextDecoder();
+  const found: unknown[] = [];
+  for (let at = 0; at < bytes.length; ) {
+    const colon = bytes.indexOf(58, at);
+    if (colon < 0 || colon - at > 8) break;
+    if (bytes[colon + 1] === 84) {
+      const comma = bytes.indexOf(44, colon);
+      const length = parseInt(read.decode(bytes.subarray(colon + 2, comma)), 16);
+      if (comma < 0 || !(length >= 0)) break;
+      at = comma + 1 + length;
+      found.push(read.decode(bytes.subarray(comma + 1, at)));
+      continue;
+    }
+    const end = bytes.indexOf(10, colon);
+    const row = read.decode(bytes.subarray(colon + 1, end < 0 ? undefined : end));
+    at = end < 0 ? bytes.length : end + 1;
+    if (/^[[{"]/.test(row)) {
+      try {
+        found.push(JSON.parse(row));
+      } catch {
+        /* שורה שהיא לא נתונים */
+      }
+    }
+  }
+  return found;
+}
+
 interface PageData {
   recipes: Node[];
   /** הטקסט של הפוסט כ-HTML פשוט, כל פסקה בשורה */
@@ -37,6 +78,13 @@ export function readData(roots: unknown[]): PageData {
   const html: string[] = [];
   let nodes = MOST_NODES;
   let room = MOST_TEXT;
+  const whole: string[] = [];
+  /** אותה כתבה מגיעה לפעמים כמה פעמים באותם נתונים: כולה, ואז שוב כל קטע ממנה */
+  const writeWhole = (s: string) => {
+    if (whole.some((w) => w.includes(s))) return;
+    whole.push(s);
+    write(`<div>${s}</div>`);
+  };
   const write = (s: string) => {
     if ((room -= s.length) >= 0) html.push(s);
   };
@@ -49,7 +97,7 @@ export function readData(roots: unknown[]): PageData {
   const visit = (v: unknown, depth: number) => {
     if (depth > 30 || nodes-- <= 0) return;
     if (typeof v === 'string') {
-      if (/<(?:p|br|li|h[1-6]|div)\b/i.test(v) && HEBREW.test(v)) write(`<div>${v}</div>`);
+      if (/<(?:p|br|li|h[1-6]|div)\b/i.test(v) && HEBREW.test(v)) writeWhole(v);
       return;
     }
     if (Array.isArray(v)) return v.forEach((x) => visit(x, depth + 1));
