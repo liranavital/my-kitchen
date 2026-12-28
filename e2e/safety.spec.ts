@@ -164,6 +164,49 @@ test('רשימת הקניות פתוחה בשני חלונות: שום דבר ל
   for (const page of [app, other]) await expect(page.getByRole('checkbox')).toHaveCount(2);
 });
 
+test('חלון שנפתח רואה מצרך שנוסף בחלון אחר בדיוק באותו רגע, ולא דורס אותו', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mk:welcomed', '2');
+    // החלון הזה כבר קרא את הרשימה, ועוד לא סיים להיפתח. ואז החלון השני מוסיף חלב
+    const read = Storage.prototype.getItem;
+    let added = false;
+    Storage.prototype.getItem = function (key) {
+      const value = read.call(this, key);
+      if (key === 'mk:shopping' && !added) {
+        added = true;
+        localStorage.setItem(key, JSON.stringify([{ name: 'חלב' }]));
+      }
+      return value;
+    };
+  });
+  await page.goto('/#/shopping');
+  await expect(page.getByRole('checkbox', { name: 'חלב' })).toBeVisible();
+  await page.getByLabel('מה להוסיף לרשימה?').fill('לחם');
+  await page.getByLabel('מה להוסיף לרשימה?').press('Enter');
+  await expect(page.getByRole('checkbox')).toHaveCount(2);
+});
+
+/** חלון אחר שינה את הרשימה, וההודעה על זה לא הגיעה לכאן: כתיבה מתוך אותו חלון לא שולחת הודעה לעצמו */
+const changedElsewhere = (page: Page, list: { id: string; name: string; checked?: boolean }[]) => page.evaluate((text) => localStorage.setItem('mk:shopping', text), JSON.stringify(list));
+
+test('חזרה לחלון שהיה ברקע מראה מה שנוסף לרשימה בינתיים', async ({ app }) => {
+  await go(app, '/shopping');
+  await changedElsewhere(app, [{ id: 'a', name: 'חלב' }]);
+  await app.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(app.getByRole('checkbox', { name: 'חלב' })).toBeVisible();
+});
+
+test('מצרך שכבר סומן בחלון אחר לא חוזר ללא מסומן כשמסמנים אותו גם כאן', async ({ app }) => {
+  await go(app, '/shopping');
+  await app.getByLabel('מה להוסיף לרשימה?').fill('חלב');
+  await app.getByLabel('מה להוסיף לרשימה?').press('Enter');
+  const milk = app.getByRole('checkbox', { name: 'חלב' });
+  await expect(milk).not.toBeChecked();
+  await app.evaluate(() => localStorage.setItem('mk:shopping', JSON.stringify(JSON.parse(localStorage.getItem('mk:shopping')!).map((i: object) => ({ ...i, checked: true })))));
+  await app.locator('.ing').click();
+  await expect(milk).toBeChecked();
+});
+
 test('תקלה במסך אחד: הסבר רגוע ודרך חזרה, ולא דף ריק', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
   await page.goto('/#/shopping');
