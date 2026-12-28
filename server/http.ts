@@ -1,9 +1,9 @@
 /** עזרים משותפים לפונקציות שב-functions/api */
 
-export const json = (data: unknown, status = 200, cache = 'no-store') =>
+export const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache, 'x-content-type-options': 'nosniff' },
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' },
   });
 
 /**

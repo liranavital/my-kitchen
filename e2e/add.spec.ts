@@ -323,18 +323,20 @@ test.describe('לחפש רעיון', () => {
   test('החיפוש לא מחכה לשום שרת: עונים מיד על מה שמקלידים, גם כשאין תשובה מהרשת', async ({ app }) => {
     const asked: string[] = [];
     await app.route('**/api/**', (r) => void asked.push(new URL(r.request().url()).pathname)); // מתקבל, ואף פעם לא נענה
+    // שם מדויק: "מרק" כתוב גם על כל רעיון של מרק
+    const dish = (name: string) => app.getByRole('button', { name, exact: true });
     await go(app, '/add');
     await button(app, 'לחפש רעיון').click();
     await app.getByRole('searchbox').fill('זזזזז');
     await expect(app.getByText('אין באפליקציה מתכון של "זזזזז"')).toBeVisible();
     await app.getByRole('searchbox').fill('עוגה');
     await expect(app.getByRole('dialog').getByRole('listitem').first()).toContainText('עוג');
-    await expect(button(app, 'עוגה')).toHaveAttribute('aria-pressed', 'true');
+    await expect(dish('עוגה')).toHaveAttribute('aria-pressed', 'true');
     // כפתור של מאכל מחפש אותו, ובלחיצה שנייה חוזרים לכל הרעיונות
-    await button(app, 'מרק').click();
+    await dish('מרק').click();
     await expect(app.getByRole('searchbox')).toHaveValue('מרק');
     await expect(app.getByRole('dialog').getByRole('listitem').first()).toContainText('מרק');
-    await button(app, 'מרק').click();
+    await dish('מרק').click();
     await expect(app.getByRole('searchbox')).toHaveValue('');
     await expect(app.getByRole('dialog').getByRole('listitem').first()).toBeVisible();
     expect(asked.filter((path) => path !== '/api/scan')).toEqual([]);
