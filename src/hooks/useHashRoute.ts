@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { watchLayers, withoutLayers } from '../lib/layers';
+import { showOnScreen } from './useNear';
 import { CATEGORIES, type CategoryId } from '../types';
 
 export type Route =
@@ -94,6 +95,7 @@ export function useHashRoute(): Route {
       transition(() => {
         flushSync(() => setRoute(parseHash(location.hash)));
         window.scrollTo(0, goingBack ? (scrolledTo.get(location.hash) ?? 0) : 0);
+        flushSync(showOnScreen);
       }, dir);
     };
     const onNav = () => apply(pending);

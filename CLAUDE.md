@@ -41,6 +41,7 @@ src/lib/              לוגיקה טהורה, בלי React. כמעט לכל ק�
 src/hooks/            useRecipes (הספר), useTimers, useShoppingList, useHashRoute (המסלולים)
   useRemoved.ts       מה יצא מהספר ואפשר להחזיר. useBringBack.ts מחזיר גרסה קודמת של מתכון
   useSessionState.ts  ערך שנשאר כשעוברים מסך וחוזרים. useNow.ts "עכשיו" שמתעדכן
+  useNear.ts          מתי תמונה קרובה מספיק למסך כדי לטעון אותה
   useVoice.ts         הקשבה והקראה. useWakeLock.ts המסך לא נכבה בזמן הבישול
 src/screens/<מסך>/    כל מסך בתיקייה משלו, עם קובץ CSS משלו
 src/components/       רכיבים משותפים לכמה מסכים. Rescue הוא המסך שמוצג כשמשהו נשבר, ואפשר לשלוח ממנו עותק של הספר. כל טקסט עם כמויות עובר ב-Words

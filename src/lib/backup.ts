@@ -129,7 +129,13 @@ function download(file: File) {
 
 // ---- מה אומרים לאמא ----
 
-export const lastCopyAt = (): Promise<number | undefined> => getMeta('lastCopyAt').catch(() => undefined);
+let known: number | undefined | null = null;
+export const lastCopyAt = (): Promise<number | undefined> =>
+  getMeta('lastCopyAt')
+    .catch(() => undefined)
+    .then((at) => (known = at));
+/** התשובה הקודמת, בלי לחכות. null: עוד לא שאלנו */
+export const knownCopyAt = (): number | undefined | null => known;
 
 /** עותק שירד לטלפון ועוד לא נשלח ממנו, או undefined */
 export async function waitingCopyAt(): Promise<number | undefined> {
