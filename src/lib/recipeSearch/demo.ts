@@ -7,18 +7,13 @@ import { notItsHoliday, suggestForToday } from '../recommend';
 import { findRecipes, normalize, searchTerms } from '../search';
 import { cookingDay } from '../sky';
 import { timeLabel } from '../waiting';
-import type { FoundRecipe, RecipeSearch } from './types';
-
-/** מחפש במתכונים שכתובים בתוך האפליקציה. עובד תמיד, גם בלי אינטרנט */
-export const demoSearch: RecipeSearch = {
-  kind: 'demo',
-  search: async (query) => searchCollection(query),
-};
+import type { FoundRecipe } from './types';
 
 const asRecipes = (collection: BookRecipe[]) => collection.map((r): Recipe => ({ ...r, createdAt: 0, updatedAt: 0 }));
 /** אותם אובייקטים בכל אות שמקלידים, כדי שהחיפוש לא יפענח את כל האוסף מחדש */
 const ideas = asRecipes(COLLECTION);
 
+/** מחפש במתכונים שכתובים בתוך האפליקציה. עובד תמיד, גם בלי אינטרנט */
 export function searchCollection(query: string, collection?: BookRecipe[]): FoundRecipe[] {
   const recipes = collection ? asRecipes(collection) : ideas;
   const { recipes: found } = findRecipes(recipes, query);
@@ -92,10 +87,10 @@ function notIn(book: Pick<Recipe, 'id' | 'title'>[], recipes: Recipe[]): Recipe[
 }
 
 /** מתכון של האפליקציה, בלי הפרטים הפנימיים, מוכן לטופס */
-export const draftOf = (r: Recipe): RecipeDraft => toFound(r).recipe!;
+export const draftOf = (r: Recipe): RecipeDraft => toFound(r).recipe;
 
 function toFound(r: Recipe): FoundRecipe {
   const { id, createdAt: _c, updatedAt: _u, cookedCount: _n, lastCooked: _l, favorite: _f, ...recipe } = r;
   delete (recipe as Partial<BookRecipe>).starter;
-  return { id, title: r.title, site: 'מהרעיונות של האפליקציה', summary: [timeLabel(r), r.tags[0]].filter(Boolean).join(' · '), recipe: recipe satisfies RecipeDraft };
+  return { id, title: r.title, summary: [timeLabel(r), r.tags[0]].filter(Boolean).join(' · '), recipe: recipe satisfies RecipeDraft };
 }

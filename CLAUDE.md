@@ -30,7 +30,7 @@ src/lib/              לוגיקה טהורה, בלי React. כמעט לכל ק�
   share.ts            מתכון כהודעת וואטסאפ. shareTarget.ts קישור ששותף לאפליקציה מכרום באנדרואיד
   dishName.ts, narrative.ts    שם וכמויות שנאמרו בתוך שיחה ("הבטחתי לך, הנה הפשטידה")
   search.ts           חיפוש בספר. normalize.ts אותה צורה לכל טקסט (בלי ניקוד ואותיות סופיות), words.ts צורות של מילה וטעויות הקלדה, meanings.ts מילים כמו "משהו מתוק"
-  recipeSearch/       הממשק RecipeSearch והמימושים שלו. demo.ts גם מציע רעיונות שעוד לא בספר
+  recipeSearch/       רעיונות מתוך מתכוני האפליקציה: חיפוש, ומה להציע שעוד לא בספר (demo.ts)
   recommend.ts        "מה לבשל?". basics.ts לפי מה שיש בבית, season.ts עונות, hebcal.ts חגים, passover.ts חמץ, sky.ts זריחה ושקיעה
   timers.ts, waiting.ts    זמנים מתוך טקסט: טיימר לשלב, וכמה זמן המתכון מחכה. timerAbout.ts על מה הטיימר, ringing.ts מתי מצלצלים
   canRefresh.ts       מתי מותר לעבור לגרסה חדשה (appUpdate.ts). away.ts בורר תמונות או שליחה פתוחים מעל הספר
@@ -56,7 +56,7 @@ server/               לוגיקת שרת טהורה, נבדקת ב-Vitest
   recipeFromHtml.ts   קורא מתכון מסודר (schema.org). fields.ts זמנים ומנות מהשדות שלו, groups.ts שמות של חלקים
   recipeFromText.ts   דף בלי סימון, לפי הכותרות שלו. details.ts מנות וזמנים שכתובים בטקסט
   pageLines.ts        הופך דף לשורות, על בסיס html.ts. pageData.ts מתכון שמוחבא בנתונים של הדף
-  scanRecipe.ts       מתכון מצילום, עם Claude. claude.ts מה מותר לקבל מתשובה של המודל. searchRecipes.ts חיפוש ברשת, כשיש מפתח
+  scanRecipe.ts       מתכון מצילום, עם Claude. claude.ts מה מותר לקבל מתשובה של המודל
   pageWithClaude.ts   דף שהקוד לא בטוח בו, עם Claude Haiku. כבוי עד IMPORT_WITH_CLAUDE=on. כל שורה נבדקת מול הדף
   http.ts             תשובות ובדיקת מקור לפונקציות. devApi.ts מריץ אותן גם ב-npm run dev
   pagesHeaders.ts     שולח את הכותרות מ-public/_headers גם ב-npm run preview ובבדיקות המסך

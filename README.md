@@ -29,6 +29,6 @@ npm run dev
 
 ## טכנולוגיה
 
-React, ‏TypeScript, ‏Vite ו-PWA. המתכונים נשמרים בטלפון (IndexedDB). שלוש פונקציות קטנות ב-Cloudflare Pages: הבאת מתכון מאתר, חיפוש, וקריאת צילום. שתי האחרונות כבויות עד שמגדירים מפתח.
+React, ‏TypeScript, ‏Vite ו-PWA. המתכונים נשמרים בטלפון (IndexedDB). שתי פונקציות קטנות ב-Cloudflare Pages: הבאת מתכון מאתר, וקריאת צילום. השנייה כבויה עד שמגדירים מפתח ומילת קוד.
 
 לעבודה בקוד: [CLAUDE.md](CLAUDE.md), ‏[DECISIONS.md](DECISIONS.md), ומה נשאר לעשות: [docs/roadmap.json](docs/roadmap.json). המחקר שמאחורי העיצוב: [docs/UX-RESEARCH.md](docs/UX-RESEARCH.md).

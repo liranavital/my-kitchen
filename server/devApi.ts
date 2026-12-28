@@ -12,7 +12,6 @@ type ApiModule = { onRequestGet?: Handler; onRequestPost?: Handler };
 const ROUTES: Record<string, () => Promise<unknown>> = {
   '/api/scan': () => import('../functions/api/scan'),
   '/api/import': () => import('../functions/api/import'),
-  '/api/search': () => import('../functions/api/search'),
 };
 
 async function handle(req: IncomingMessage, res: ServerResponse, next: Connect.NextFunction) {

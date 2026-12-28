@@ -257,13 +257,12 @@ test.describe('קישור או הודעה', () => {
 });
 
 test.describe('לחפש רעיון', () => {
-  test('בלי חיפוש ברשת: אומרים שהמתכונים מהאפליקציה, ובלחיצה אחד מהם בספר, בלי טופס', async ({ page }) => {
+  test('אומרים שהמתכונים מהאפליקציה, ובלחיצה אחד מהם בספר, בלי טופס', async ({ page }) => {
     // ספר ריק, כדי שכל הרעיונות יהיו חדשים בשבילה
     await page.addInitScript(() => {
       localStorage.setItem('mk:welcomed', '2');
       localStorage.setItem('my-kitchen:seeded', '1');
     });
-    await page.route('**/api/search*', (r) => r.fulfill({ json: { enabled: false } }));
     await page.goto('/#/add');
     await button(page, 'לחפש רעיון').click();
     const dialog = page.getByRole('dialog');
@@ -313,7 +312,6 @@ test.describe('לחפש רעיון', () => {
   });
 
   test('לא נמצא: גוגל עם מה שחיפשה', async ({ app }) => {
-    await app.route('**/api/search*', (r) => r.fulfill({ json: { enabled: false } }));
     await go(app, '/add');
     await button(app, 'לחפש רעיון').click();
     await app.getByRole('searchbox').fill('זזזזז');
@@ -322,54 +320,27 @@ test.describe('לחפש רעיון', () => {
     expect(new URL(href!).searchParams.get('q')).toBe('מתכון זזזזז');
   });
 
-  test('שרת איטי: מה שהקלידה בזמן ההמתנה נחפש כשהחיפוש מוכן', async ({ app }) => {
-    let answer = () => {};
-    const waiting = new Promise<void>((resolve) => (answer = resolve));
-    await app.route('**/api/search*', async (r) => {
-      await waiting;
-      await r.fulfill({ json: { enabled: false } });
-    });
+  test('החיפוש לא מחכה לשום שרת: עונים מיד על מה שמקלידים, גם כשאין תשובה מהרשת', async ({ app }) => {
+    const asked: string[] = [];
+    await app.route('**/api/**', (r) => void asked.push(new URL(r.request().url()).pathname)); // מתקבל, ואף פעם לא נענה
     await go(app, '/add');
     await button(app, 'לחפש רעיון').click();
     await app.getByRole('searchbox').fill('זזזזז');
-    await expect(app.getByText('רגע, מחפשים')).toBeVisible();
-    answer();
     await expect(app.getByText('אין באפליקציה מתכון של "זזזזז"')).toBeVisible();
-    // ומכאן ממשיכים לחפש תוך כדי כתיבה
     await app.getByRole('searchbox').fill('עוגה');
     await expect(app.getByRole('dialog').getByRole('listitem').first()).toContainText('עוג');
     await expect(button(app, 'עוגה')).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  test('שרת איטי עם חיפוש ברשת: מה שהקלידה בזמן ההמתנה נחפש ברשת, ולא המילה מהפעם הקודמת', async ({ app }) => {
-    let answer = () => {};
-    const waiting = new Promise<void>((resolve) => (answer = resolve));
-    const asked: string[] = [];
-    await app.route('**/api/search*', async (r) => {
-      const q = new URL(r.request().url()).searchParams.get('q');
-      if (q === null) {
-        await waiting;
-        return r.fulfill({ json: { enabled: true } });
-      }
-      asked.push(q);
-      await r.fulfill({ json: { results: [{ id: q, title: `מתכון של ${q}`, site: 'מתכונים לדוגמה', summary: '', url: LINK }] } });
-    });
-    await app.evaluate(() => sessionStorage.setItem('mk:ideaQuery', JSON.stringify('עוגה')));
-    await app.reload();
-    await go(app, '/add');
-    await button(app, 'לחפש רעיון').click();
-    await app.getByRole('searchbox').fill('פשטידה');
-    answer();
-    await expect(button(app, /מתכון של פשטידה/)).toBeVisible();
-    // מכאן כל חיפוש עולה מכסה, ולכן מחכים ל"לחפש"
-    await app.getByRole('searchbox').fill('מרק');
-    await button(app, 'לחפש').last().click();
-    await expect(button(app, /מתכון של מרק/)).toBeVisible();
-    expect(asked).toEqual(['פשטידה', 'מרק']);
+    // כפתור של מאכל מחפש אותו, ובלחיצה שנייה חוזרים לכל הרעיונות
+    await button(app, 'מרק').click();
+    await expect(app.getByRole('searchbox')).toHaveValue('מרק');
+    await expect(app.getByRole('dialog').getByRole('listitem').first()).toContainText('מרק');
+    await button(app, 'מרק').click();
+    await expect(app.getByRole('searchbox')).toHaveValue('');
+    await expect(app.getByRole('dialog').getByRole('listitem').first()).toBeVisible();
+    expect(asked.filter((path) => path !== '/api/scan')).toEqual([]);
   });
 
   test('"אין מתכון כזה" נאמר רק על מילה שכבר נבדקה', async ({ app }) => {
-    await app.route('**/api/search*', (r) => r.fulfill({ json: { enabled: false } }));
     await go(app, '/add');
     await button(app, 'לחפש רעיון').click();
     await app.getByRole('searchbox').fill('זזזזז');
@@ -381,48 +352,6 @@ test.describe('לחפש רעיון', () => {
     await app.getByRole('searchbox').fill('עוגה');
     await expect(app.getByRole('dialog').getByRole('listitem').first()).toBeVisible();
     expect(await app.evaluate(() => (window as unknown as { said: string[] }).said.filter((t) => t.includes('עוגה')))).toEqual([]);
-  });
-
-  test('החיפוש ברשת נפל אחרי שהמשיכה להקליד: מחפשים את מה שכתוב עכשיו', async ({ app }) => {
-    let fail = () => {};
-    const waiting = new Promise<void>((resolve) => (fail = resolve));
-    await app.route('**/api/search*', async (r) => {
-      if (!r.request().url().includes('q=')) return r.fulfill({ json: { enabled: true } });
-      await waiting;
-      await r.fulfill({ status: 503, json: { error: 'failed' } });
-    });
-    await go(app, '/add');
-    await button(app, 'לחפש רעיון').click();
-    await button(app, 'עוגה').click();
-    await app.getByRole('searchbox').fill('זזזזז');
-    fail();
-    await expect(app.getByText('החיפוש באינטרנט לא עובד כרגע')).toBeVisible();
-    await expect(app.getByText('אין באפליקציה מתכון של "זזזזז"')).toBeVisible();
-  });
-
-  test('חיפוש ברשת: בוחרים תוצאה והיא נפתחת בטופס', async ({ app }) => {
-    await app.route('**/api/search*', (r) =>
-      r.fulfill({
-        json: r.request().url().includes('q=') ? { results: [{ id: '1', title: 'קוגל אטריות', site: 'מתכונים לדוגמה', summary: 'מתוק ופשוט', url: LINK }] } : { enabled: true },
-      }),
-    );
-    await app.route('**/api/import*', (r) => r.fulfill({ json: { recipe: IMPORTED } }));
-    await go(app, '/add');
-    await button(app, 'לחפש רעיון').click();
-    await app.getByRole('searchbox').fill('קוגל');
-    await button(app, 'לחפש').last().click();
-    await expect(app.getByRole('heading', { name: 'מתכונים מהאינטרנט' })).toBeVisible();
-    await button(app, /קוגל אטריות.*מתכונים לדוגמה/).click();
-    await expect(form(app).title).toHaveValue(IMPORTED.title);
-  });
-
-  test('החיפוש ברשת נפל: מתכוני האפליקציה, בלי להעמיד פנים', async ({ app }) => {
-    await app.route('**/api/search*', (r) => (r.request().url().includes('q=') ? r.fulfill({ status: 503, json: { error: 'bad_key' } }) : r.fulfill({ json: { enabled: true } })));
-    await go(app, '/add');
-    await button(app, 'לחפש רעיון').click();
-    await button(app, 'עוגה').click();
-    await expect(app.getByText('החיפוש באינטרנט לא עובד כרגע')).toBeVisible();
-    await expect(app.getByRole('heading', { name: 'מתכונים שכתובים באפליקציה' })).toBeVisible();
   });
 });
 
