@@ -54,9 +54,15 @@ export function useShoppingList() {
     };
     const onChange = (e: StorageEvent) => e.key === KEY && show();
     window.addEventListener('storage', onChange);
+    // חלון שהיה ברקע לא תמיד מקבל את ההודעה. כשחוזרים אליו קוראים שוב
+    const onReturn = () => !document.hidden && show();
+    document.addEventListener('visibilitychange', onReturn);
     // ומה שנוסף אחרי שקראנו את הרשימה, ולפני שהתחלנו להקשיב
     show();
-    return () => window.removeEventListener('storage', onChange);
+    return () => {
+      window.removeEventListener('storage', onChange);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
   }, [catchUp]);
 
   return {
@@ -64,7 +70,8 @@ export function useShoppingList() {
     /** all: כל המצרכים של המתכון, גם אלה שלא בחרה */
     addLines: useCallback((picked: string[], title: string, all = picked) => change((l) => addFromRecipe(l, picked, all, title)), [change]),
     addText: useCallback((text: string) => change((l) => addManual(l, text)), [change]),
-    toggle: useCallback((id: string) => change((l) => l.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i))), [change]),
+    /** מה שהיא ביקשה, ולא "להפוך": ייתכן שבחלון אחר זה כבר סומן */
+    check: useCallback((id: string, checked: boolean) => change((l) => l.map((i) => (i.id === id ? { ...i, checked } : i))), [change]),
     clearChecked: useCallback(() => change((l) => l.filter((i) => !i.checked)), [change]),
     clearAll: useCallback(() => change(() => []), [change]),
     /** ביטול של ניקוי: מחזיר את מה שהוסר, בלי לדרוס מה שנוסף בינתיים */

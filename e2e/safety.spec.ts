@@ -186,6 +186,27 @@ test('חלון שנפתח רואה מצרך שנוסף בחלון אחר בדי�
   await expect(page.getByRole('checkbox')).toHaveCount(2);
 });
 
+/** חלון אחר שינה את הרשימה, וההודעה על זה לא הגיעה לכאן: כתיבה מתוך אותו חלון לא שולחת הודעה לעצמו */
+const changedElsewhere = (page: Page, list: { id: string; name: string; checked?: boolean }[]) => page.evaluate((text) => localStorage.setItem('mk:shopping', text), JSON.stringify(list));
+
+test('חזרה לחלון שהיה ברקע מראה מה שנוסף לרשימה בינתיים', async ({ app }) => {
+  await go(app, '/shopping');
+  await changedElsewhere(app, [{ id: 'a', name: 'חלב' }]);
+  await app.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(app.getByRole('checkbox', { name: 'חלב' })).toBeVisible();
+});
+
+test('מצרך שכבר סומן בחלון אחר לא חוזר ללא מסומן כשמסמנים אותו גם כאן', async ({ app }) => {
+  await go(app, '/shopping');
+  await app.getByLabel('מה להוסיף לרשימה?').fill('חלב');
+  await app.getByLabel('מה להוסיף לרשימה?').press('Enter');
+  const milk = app.getByRole('checkbox', { name: 'חלב' });
+  await expect(milk).not.toBeChecked();
+  await app.evaluate(() => localStorage.setItem('mk:shopping', JSON.stringify(JSON.parse(localStorage.getItem('mk:shopping')!).map((i: object) => ({ ...i, checked: true })))));
+  await app.locator('.ing').click();
+  await expect(milk).toBeChecked();
+});
+
 test('תקלה במסך אחד: הסבר רגוע ודרך חזרה, ולא דף ריק', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('mk:welcomed', '2'));
   await page.goto('/#/shopping');

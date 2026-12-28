@@ -67,7 +67,7 @@ export default function ShoppingList({ list }: { list: ShoppingApi }) {
                 {aisle.items.map((i) => (
                   <li key={i.id}>
                     <label className="ing">
-                      <input type="checkbox" checked={i.checked} onChange={() => list.toggle(i.id)} />
+                      <input type="checkbox" checked={i.checked} onChange={(e) => list.check(i.id, e.target.checked)} />
                       <span className="ing-check" aria-hidden="true" />
                       <span className="ing-text">
                         <Words>{itemLabel(i)}</Words>
