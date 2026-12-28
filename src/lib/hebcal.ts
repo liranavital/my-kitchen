@@ -143,16 +143,6 @@ export function featuredOccasion(today: Date): OccasionMoment | null {
   return null;
 }
 
-export function occasionHeadline(m: OccasionMoment): string {
-  const { occasion, daysUntil, dayOf, length } = m;
-  if (daysUntil === 0) {
-    if (occasion.id === 'shabbat') return `${occasion.greeting} ${occasion.emoji}`;
-    return length > 1 && dayOf ? `${occasion.greeting}! יום ${dayOf} מתוך ${length} ${occasion.emoji}` : `${occasion.greeting}! ${occasion.emoji}`;
-  }
-  const when = daysUntil === 1 ? 'מחר' : daysUntil === 2 ? 'בעוד יומיים' : `בעוד ${daysUntil} ימים`;
-  return `${occasion.label} ${when} ${occasion.emoji}`;
-}
-
 /** היום העברי מתחיל בערב. שעה קבועה מספיקה כאן: רק מחליטים מתי האפליקציה נרגעת */
 const EVENING = 18;
 const tonight = (date: Date): Date => new Date(date.getFullYear(), date.getMonth(), date.getDate() + (date.getHours() >= EVENING ? 1 : 0));

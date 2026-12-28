@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysUntilShabbat, hebrewDateLabel, hebrewNumeral, featuredOccasion, hebrewDate, nextHoliday, isMimouna, isQuietDay, isYomKippur, occasionHeadline } from './hebcal';
+import { daysUntilShabbat, hebrewDateLabel, hebrewNumeral, featuredOccasion, hebrewDate, nextHoliday, isMimouna, isQuietDay, isYomKippur } from './hebcal';
 
 const d = (s: string) => {
   const [y, m, day] = s.split('-').map(Number);
@@ -22,7 +22,7 @@ describe('nextHoliday', () => {
   it('knows which day of a multi-day holiday it is', () => {
     const m = nextHoliday(d('2026-12-07'))!;
     expect(m).toMatchObject({ daysUntil: 0, dayOf: 3, length: 8 });
-    expect(occasionHeadline(m)).toBe('חנוכה שמח! יום 3 מתוך 8 🕎');
+    expect(m.occasion).toMatchObject({ greeting: 'חנוכה שמח', emoji: '🕎' });
   });
   it('handles Purim in a leap year (Adar II)', () => {
     expect(nextHoliday(d('2027-03-15'))).toMatchObject({ occasion: { id: 'purim' }, daysUntil: 8 });
@@ -52,7 +52,7 @@ describe('shabbat', () => {
     expect(featuredOccasion(d('2026-12-24'))).toMatchObject({ occasion: { id: 'shabbat' }, daysUntil: 1 });
     expect(featuredOccasion(d('2026-12-25'))).toMatchObject({ occasion: { id: 'shabbat' }, daysUntil: 0 });
     for (const day of ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23']) expect(featuredOccasion(d(day)), day).toBeNull();
-    expect(occasionHeadline(featuredOccasion(d('2026-12-25'))!)).toBe('שבת שלום 🕯️');
+    expect(featuredOccasion(d('2026-12-25'))!.occasion).toMatchObject({ greeting: 'שבת שלום', emoji: '🕯️' });
   });
   it('features Tu BiShvat two weeks ahead', () => {
     expect(featuredOccasion(d('2027-01-13'))).toMatchObject({ occasion: { id: 'tu-bishvat' }, daysUntil: 10 });

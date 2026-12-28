@@ -62,8 +62,6 @@ export const copyLetter = (now = Date.now(), address = location.origin) =>
 export const RESTORE_BOOK = 'כבר יש לי ספר. להחזיר אותו';
 
 /** פותח עותק, חדש או ישן. מתכון שמופיע פעמיים נשאר פעם אחת, בגרסה החדשה */
-export const parseCopy = (text: string): Recipe[] => openCopy(text).recipes;
-
 export function openCopy(text: string): CopyContent {
   let data: unknown;
   try {

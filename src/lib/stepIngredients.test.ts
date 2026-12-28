@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ingredientsForStep, ingredientsForSteps } from './stepIngredients';
+import { ingredientsForSteps } from './stepIngredients';
 import { mentions } from './ingredientName';
+
+/** מתכון של שלב אחד */
+const oneStep = (text: string, ingredients: string[]) => ingredientsForSteps([{ text }], ingredients)[0];
 
 const shakshuka = ['3 כפות שמן זית', '1 בצל בינוני קצוץ', '4 שיני שום פרוסות', '6 עגבניות בשלות מאוד, מגוררות', '6 ביצים', 'מלח ופלפל שחור לפי הטעם'];
 
@@ -14,11 +17,11 @@ describe('mentions', () => {
   });
 });
 
-describe('ingredientsForStep', () => {
+describe('מתכון של שלב אחד', () => {
   it('returns the scaled ingredient lines used in a step', () => {
-    expect(ingredientsForStep('מחממים שמן זית במחבת ומטגנים את הבצל 5 דקות.', shakshuka)).toEqual(['3 כפות שמן זית', '1 בצל בינוני קצוץ']);
-    expect(ingredientsForStep('שוברים לתוכן את הביצים וממליחים', shakshuka)).toEqual(['6 ביצים']);
-    expect(ingredientsForStep('מגישים חם', shakshuka)).toEqual([]);
+    expect(oneStep('מחממים שמן זית במחבת ומטגנים את הבצל 5 דקות.', shakshuka)).toEqual(['3 כפות שמן זית', '1 בצל בינוני קצוץ']);
+    expect(oneStep('שוברים לתוכן את הביצים וממליחים', shakshuka)).toEqual(['6 ביצים']);
+    expect(oneStep('מגישים חם', shakshuka)).toEqual([]);
   });
 });
 
@@ -56,7 +59,7 @@ describe('מילה שלמה, ולא כל מה שמתחיל אותו דבר', () 
     for (const [step, name] of cases) expect(mentions(step, name), `${name} ב"${step}"`).toBe(true);
   });
   it('בשלב של החלבונים לא מופיע החלב', () => {
-    expect(ingredientsForStep('מקציפים את החלבונים עם הסוכר', ['1 כוס חלב', '4 חלבונים', '½ כוס סוכר'])).toEqual(['4 חלבונים', '½ כוס סוכר']);
+    expect(oneStep('מקציפים את החלבונים עם הסוכר', ['1 כוס חלב', '4 חלבונים', '½ כוס סוכר'])).toEqual(['4 חלבונים', '½ כוס סוכר']);
   });
 });
 
@@ -64,29 +67,29 @@ describe('שלב שמדבר על קבוצה ולא על כל מצרך בשמו',
   const meatballs = ['לקציצות:', '700 גרם בשר טחון', '1 ביצה', '1 כפית מלח', 'לרוטב:', '1 בצל קצוץ', '2 כפות רסק עגבניות', '1 כפית מלח'];
 
   it('"כל מצרכי הקציצות" הם כל מה שתחת הכותרת "לקציצות"', () => {
-    expect(ingredientsForStep('מערבבים בידיים את כל מצרכי הקציצות', meatballs)).toEqual(['700 גרם בשר טחון', '1 ביצה', '1 כפית מלח']);
-    expect(ingredientsForStep('מבשלים את מצרכי הרוטב 10 דקות', meatballs)).toEqual(['1 בצל קצוץ', '2 כפות רסק עגבניות', '1 כפית מלח']);
-    expect(ingredientsForStep('מערבבים את כל המצרכים לרוטב', meatballs)).toEqual(['1 בצל קצוץ', '2 כפות רסק עגבניות', '1 כפית מלח']);
-    expect(ingredientsForStep('מערבבים את מצרכי הציפוי', meatballs)).toEqual([]);
+    expect(oneStep('מערבבים בידיים את כל מצרכי הקציצות', meatballs)).toEqual(['700 גרם בשר טחון', '1 ביצה', '1 כפית מלח']);
+    expect(oneStep('מבשלים את מצרכי הרוטב 10 דקות', meatballs)).toEqual(['1 בצל קצוץ', '2 כפות רסק עגבניות', '1 כפית מלח']);
+    expect(oneStep('מערבבים את כל המצרכים לרוטב', meatballs)).toEqual(['1 בצל קצוץ', '2 כפות רסק עגבניות', '1 כפית מלח']);
+    expect(oneStep('מערבבים את מצרכי הציפוי', meatballs)).toEqual([]);
   });
   it('בלי כותרות אלה כל המצרכים', () => {
     const pancakes = ['1 כוס קמח', '1 כוס חלב', '1 ביצה'];
-    expect(ingredientsForStep('מערבבים את כל המצרכים', pancakes)).toEqual(pancakes);
-    expect(ingredientsForStep('טורפים את כל מצרכי הבלילה', pancakes)).toEqual(pancakes);
+    expect(oneStep('מערבבים את כל המצרכים', pancakes)).toEqual(pancakes);
+    expect(oneStep('טורפים את כל מצרכי הבלילה', pancakes)).toEqual(pancakes);
   });
   it('"התבלינים" הם כל התבלינים שברשימה', () => {
     const list = ['3 כפות שמן זית', '6 עגבניות', '1 כפית פפריקה מתוקה', '1 כפית כמון', '½ כפית סוכר', 'מלח ופלפל שחור לפי הטעם'];
-    expect(ingredientsForStep('מוסיפים את העגבניות, התבלינים והסוכר', list)).toEqual(list.slice(1));
+    expect(oneStep('מוסיפים את העגבניות, התבלינים והסוכר', list)).toEqual(list.slice(1));
   });
   it('"כל הירקות" ו"המצרכים היבשים"', () => {
-    expect(ingredientsForStep('חותכים את כל הירקות', ['3 גזרים', '2 קישואים', '1 עוף', '1 כף מלח'])).toEqual(['3 גזרים', '2 קישואים']);
-    expect(ingredientsForStep('מערבבים את כל המצרכים היבשים', ['2 כוסות קמח', '1 כוס סוכר', '1 כפית קינמון', '3 ביצים', '1 כוס שמן'])).toEqual(['2 כוסות קמח', '1 כוס סוכר', '1 כפית קינמון']);
+    expect(oneStep('חותכים את כל הירקות', ['3 גזרים', '2 קישואים', '1 עוף', '1 כף מלח'])).toEqual(['3 גזרים', '2 קישואים']);
+    expect(oneStep('מערבבים את כל המצרכים היבשים', ['2 כוסות קמח', '1 כוס סוכר', '1 כפית קינמון', '3 ביצים', '1 כוס שמן'])).toEqual(['2 כוסות קמח', '1 כוס סוכר', '1 כפית קינמון']);
   });
   it('פלפל אדום הוא לא הפלפל שליד המלח', () => {
     const list = ['1 פלפל אדום', '1 כפית פלפל שחור'];
-    expect(ingredientsForStep('מוסיפים מלח ופלפל', list)).toEqual(['1 כפית פלפל שחור']);
-    expect(ingredientsForStep('מוסיפים את המלח והפלפל', list)).toEqual(['1 כפית פלפל שחור']);
-    expect(ingredientsForStep('ממלאים את הפלפלים', ['8 פלפלים בינוניים', '1 כפית פלפל שחור'])).toEqual(['8 פלפלים בינוניים']);
+    expect(oneStep('מוסיפים מלח ופלפל', list)).toEqual(['1 כפית פלפל שחור']);
+    expect(oneStep('מוסיפים את המלח והפלפל', list)).toEqual(['1 כפית פלפל שחור']);
+    expect(oneStep('ממלאים את הפלפלים', ['8 פלפלים בינוניים', '1 כפית פלפל שחור'])).toEqual(['8 פלפלים בינוניים']);
   });
 });
 
@@ -94,15 +97,15 @@ describe('אותו מצרך בשתי קבוצות', () => {
   const challah = ['לבצק:', '1 ק"ג קמח', '2 ביצים', '½ כוס שמן', '1 כף מלח', 'להברשה:', '1 ביצה טרופה', 'שומשום'];
 
   it('בכל שלב רק מה ששייך אליו', () => {
-    expect(ingredientsForStep('מוסיפים ביצים, שמן ומלח ולשים', challah)).toEqual(['2 ביצים', '½ כוס שמן', '1 כף מלח']);
-    expect(ingredientsForStep('מברישים בביצה ומפזרים שומשום', challah)).toEqual(['1 ביצה טרופה', 'שומשום']);
+    expect(oneStep('מוסיפים ביצים, שמן ומלח ולשים', challah)).toEqual(['2 ביצים', '½ כוס שמן', '1 כף מלח']);
+    expect(oneStep('מברישים בביצה ומפזרים שומשום', challah)).toEqual(['1 ביצה טרופה', 'שומשום']);
   });
   it('גם כשהשם זהה: הבצל של הרוטב ולא של הקציצות', () => {
     const list = ['לקציצות:', 'חצי קילו בשר', '1 בצל', 'לרוטב:', '2 בצלים', '6 עגבניות'];
-    expect(ingredientsForStep('מטגנים את הבצל ומוסיפים את העגבניות', list)).toEqual(['2 בצלים', '6 עגבניות']);
+    expect(oneStep('מטגנים את הבצל ומוסיפים את העגבניות', list)).toEqual(['2 בצלים', '6 עגבניות']);
   });
   it('כשאי אפשר לדעת מראים את שניהם', () => {
-    expect(ingredientsForStep('טורפים את הביצים', challah)).toEqual(['2 ביצים', '1 ביצה טרופה']);
+    expect(oneStep('טורפים את הביצים', challah)).toEqual(['2 ביצים', '1 ביצה טרופה']);
   });
 });
 
@@ -157,7 +160,7 @@ describe('כל כמות פעם אחת, בשלב שבו משתמשים בה לר�
     for (const [step, later, line] of cases) expect(ingredientsForSteps([{ text: step }, { text: later }], [line]), step).toEqual([[], [line]]);
   });
   it('מה שנאמר רק כך מופיע בכל זאת, ולא נעלם', () => {
-    expect(ingredientsForStep('מפזרים מעט קינמון', ['½ כפית קינמון'])).toEqual(['½ כפית קינמון']);
+    expect(oneStep('מפזרים מעט קינמון', ['½ כפית קינמון'])).toEqual(['½ כפית קינמון']);
     perStep(['1 כוס סוכר', '3 כפות פטרוזיליה', 'פלפל שחור'], [
       ['ממיסים את הסוכר', ['1 כוס סוכר']],
       ['מוסיפים את עשבי התיבול', ['3 כפות פטרוזיליה']],
@@ -197,7 +200,7 @@ describe('מצרכים ששמם דומה', () => {
       ['שמים בסיר', '2 כוסות מים'],
       ['פותחים את הבצק', '2 כוסות קמח'],
     ];
-    for (const [step, line] of cases) expect(ingredientsForStep(step, [line]), `${line} ב"${step}"`).toEqual([]);
+    for (const [step, line] of cases) expect(oneStep(step, [line]), `${line} ב"${step}"`).toEqual([]);
   });
   it('כך קוראים לו בשלב', () => {
     const cases: [step: string, line: string][] = [
@@ -212,7 +215,7 @@ describe('מצרכים ששמם דומה', () => {
       ['מקציפים את אבקת הפודינג', '1 חבילה פודינג וניל'],
       ['קולפים את התפו"א', '1 ק"ג תפוחי אדמה'],
     ];
-    for (const [step, line] of cases) expect(ingredientsForStep(step, [line]), `${line} ב"${step}"`).toEqual([line]);
+    for (const [step, line] of cases) expect(oneStep(step, [line]), `${line} ב"${step}"`).toEqual([line]);
   });
 });
 
@@ -254,7 +257,7 @@ describe('שום כמות לא מופיעה בשלב הלא נכון', () => {
     const list = ['לבצק:', '3 כוסות קמח', '1 כוס מים', 'לקרם:', '250 גרם גבינה', '1 כוס סוכר'];
     const all = 'מערבבים את כל המצרכים';
     expect(ingredientsForSteps([{ text: all, section: 'לקרם' }, { text: all, section: 'לבצק' }], list)).toEqual([list.slice(4), list.slice(1, 3)]);
-    expect(ingredientsForStep('מערבבים את כל מצרכי הציפוי', list)).toEqual([]); // אין קבוצה כזו, ולא מנחשים
+    expect(oneStep('מערבבים את כל מצרכי הציפוי', list)).toEqual([]); // אין קבוצה כזו, ולא מנחשים
   });
   it('מה שנאמר להשאיר בחוץ מחכה לשלב שלו', () => {
     perStep(['לבצק:', '1 ק"ג קמח', '1 כף שמרים', '1 כף מלח'], [
@@ -278,7 +281,7 @@ describe('שום כמות לא מופיעה בשלב הלא נכון', () => {
     ]);
   });
   it('"מתבלים" בלי לומר במה: רק מה שמתבלים בו', () => {
-    expect(ingredientsForStep('מתבלים ומגישים', ['500 גרם פסטה', '1 כפית כמון'])).toEqual(['1 כפית כמון']);
+    expect(oneStep('מתבלים ומגישים', ['500 גרם פסטה', '1 כפית כמון'])).toEqual(['1 כפית כמון']);
   });
 });
 
@@ -301,9 +304,9 @@ describe('מתכון כמו שכותבים בבית', () => {
     ]);
   });
   it('מיץ מלימון, וקוביות מרק שנקראות אבקת מרק', () => {
-    expect(ingredientsForStep('סוחטים את הלימון', ['מיץ מלימון 1'])).toEqual(['מיץ מלימון 1']);
-    expect(ingredientsForStep('סוחטים את הלימון', ['מיץ מחצי לימון'])).toEqual(['מיץ מחצי לימון']);
-    expect(ingredientsForStep('מוסיפים אבקת מרק', ['2 קוביות מרק עוף'])).toEqual(['2 קוביות מרק עוף']);
-    expect(ingredientsForStep('מחזירים את העוף למרק וחותכים לקוביות', ['2 קוביות מרק עוף'])).toEqual([]);
+    expect(oneStep('סוחטים את הלימון', ['מיץ מלימון 1'])).toEqual(['מיץ מלימון 1']);
+    expect(oneStep('סוחטים את הלימון', ['מיץ מחצי לימון'])).toEqual(['מיץ מחצי לימון']);
+    expect(oneStep('מוסיפים אבקת מרק', ['2 קוביות מרק עוף'])).toEqual(['2 קוביות מרק עוף']);
+    expect(oneStep('מחזירים את העוף למרק וחותכים לקוביות', ['2 קוביות מרק עוף'])).toEqual([]);
   });
 });

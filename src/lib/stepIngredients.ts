@@ -196,6 +196,3 @@ export function ingredientsForSteps(steps: CookStep[], scaledIngredients: string
   }
   return shown.map((set) => lines.filter((l) => set.has(l)).map((l) => l.text));
 }
-
-/** שלב אחד לבדו, בלי לדעת מה היה קודם */
-export const ingredientsForStep = (step: string, scaledIngredients: string[]): string[] => ingredientsForSteps([{ text: step }], scaledIngredients)[0];

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY, newPhone, openApp, PHOTO, recipe } from '../test/phone';
 import { FIXTURES } from '../test/fixtures';
-import { bringsMarks, buildCopy, CopyError, copyLetter, copyName, copyReminder, isNewBook, lastCopyText, mergeText, olderVersions, openCopy, parseCopy, previewMerge, readCopy, RESTORE_BOOK } from './backup';
+import { bringsMarks, buildCopy, CopyError, copyLetter, copyName, copyReminder, isNewBook, lastCopyText, mergeText, olderVersions, openCopy, previewMerge, readCopy, RESTORE_BOOK } from './backup';
 import type { Recipe } from '../types';
 
 const APP = 'https://kitchen.example.com';
@@ -27,19 +27,19 @@ const full: Recipe = recipe({
 
 describe('עותק של הספר', () => {
   it('הולך וחוזר בלי לאבד שום שדה', () => {
-    expect(parseCopy(buildCopy([full, recipe({ id: 'b' })], NOW))).toEqual([full, recipe({ id: 'b' })]);
+    expect(openCopy(buildCopy([full, recipe({ id: 'b' })], NOW)).recipes).toEqual([full, recipe({ id: 'b' })]);
   });
 
   it('עותק שנשמר בגרסה הקודמת של האפליקציה עדיין נפתח', () => {
     const { categories: _, tags: _t, notes, ...rest } = full;
     const old = { app: 'my-kitchen', version: 1, exportedAt: '2026-09-01T10:00:00.000Z', recipes: [{ ...rest, category: 'soups', secretNotes: notes }] };
-    expect(parseCopy(JSON.stringify(old, null, 2))).toEqual([{ ...full, categories: ['soups'], tags: [] }]);
-    expect(parseCopy(JSON.stringify(old.recipes))).toHaveLength(1);
+    expect(openCopy(JSON.stringify(old, null, 2)).recipes).toEqual([{ ...full, categories: ['soups'], tags: [] }]);
+    expect(openCopy(JSON.stringify(old.recipes)).recipes).toHaveLength(1);
   });
 
   it('מה שהוא לא עותק מקבל הסבר פשוט', async () => {
     for (const bad of ['', 'שלום', '{', 'null', '7', '{}', '{"recipes":{}}', '[]', '{"recipes":[]}', '[1,null,"x",{"a":1}]']) {
-      expect(() => parseCopy(bad), bad).toThrow(CopyError);
+      expect(() => openCopy(bad), bad).toThrow(CopyError);
     }
     const huge = { size: 3e9, text: vi.fn() } as unknown as File;
     await expect(readCopy(huge)).rejects.toThrow(CopyError);
@@ -53,12 +53,12 @@ describe('עותק של הספר', () => {
 
   it('מתכון שמופיע פעמיים נכנס פעם אחת, בגרסה החדשה', () => {
     const list = [recipe({ title: 'ישן', updatedAt: 1 }), recipe({ title: 'חדש', updatedAt: 3 }), recipe({ title: 'אמצע', updatedAt: 2 })];
-    expect(parseCopy(JSON.stringify(list)).map((r) => r.title)).toEqual(['חדש']);
+    expect(openCopy(JSON.stringify(list)).recipes.map((r) => r.title)).toEqual(['חדש']);
   });
 
   it('עותק זדוני לא משפיע על שום דבר חוץ מהמתכונים שבו', () => {
     const evil = `[{"title":"א","__proto__":{"polluted":true},"id":"__proto__"},{"title":"ב","id":"constructor","image":"javascript:alert(1)","source":{"url":"javascript:alert(1)"}}]`;
-    const list = parseCopy(evil);
+    const list = openCopy(evil).recipes;
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(list.map((r) => r.title)).toEqual(['א', 'ב']);
     expect(list.some((r) => r.id in {})).toBe(false);
@@ -141,7 +141,7 @@ describe('שליחה', () => {
     await (await openApp()).sendCopy([full], NOW);
     const [{ files, text }] = share.mock.calls[0];
     expect(files[0].name).toBe('המטבח של אמא - עותק של הספר 25.12.2026.txt');
-    expect(parseCopy(await files[0].text())).toEqual([full]);
+    expect(openCopy(await files[0].text()).recipes).toEqual([full]);
     expect(text).toBe(copyLetter(NOW));
   });
 
