@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Recipe } from '../../types';
 import { navigate } from '../../hooks/useHashRoute';
-import { copyReminder, lastCopyAt } from '../../lib/backup';
+import { copyReminder, knownCopyAt, lastCopyAt } from '../../lib/backup';
 
 const LATER_KEY = 'mk:copyLater';
 const REST = 14 * 24 * 60 * 60 * 1000;
@@ -9,8 +9,8 @@ const resting = () => Date.now() - Number(localStorage.getItem(LATER_KEY) ?? 0) 
 
 /** הספר נמצא רק בטלפון אחד. כשיש מה לאבד מזכירים בעדינות, ו"לא עכשיו" משתיק לשבועיים */
 export default function CopyReminder({ recipes }: { recipes: Recipe[] }) {
-  /** null: עוד לא יודעים */
-  const [last, setLast] = useState<number | undefined | null>(null);
+  // כשחוזרים ממתכון התזכורת כבר כאן בציור הראשון. אם היא מגיעה רגע אחר כך, הרשימה שמתחתיה זזה
+  const [last, setLast] = useState(knownCopyAt);
   const [quiet, setQuiet] = useState(resting);
   useEffect(() => void lastCopyAt().then(setLast), []);
 
